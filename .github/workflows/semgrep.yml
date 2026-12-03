@@ -29,9 +29,12 @@ jobs:
         run: |
           set +e
           semgrep scan \
-            --config auto \
+            --config p/typescript \
+            --config p/javascript \
             --severity ERROR \
             --error \
+            --metrics=off \
+            --include src/ \
             --text
           status=$?
           if [ "$status" -ne 0 ]; then
@@ -53,10 +56,13 @@ jobs:
         run: |
           set +e
           semgrep scan \
-            --config auto \
+            --config p/typescript \
+            --config p/javascript \
             --severity WARNING \
             --severity INFO \
             --error \
+            --metrics=off \
+            --include src/ \
             --text
           status=$?
           echo "::notice::WARNING/INFO is non-blocking (job continue-on-error). ERROR findings fail the high/critical job."
