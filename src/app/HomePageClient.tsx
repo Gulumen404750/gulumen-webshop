@@ -7,6 +7,7 @@ import { FeaturedProductsGrid } from '@/components/FeaturedProductsGrid'
 import { HeroCat } from '@/components/HeroCat'
 import { HeroProductMarquee } from '@/components/HeroProductMarquee'
 import { RecentlyViewed } from '@/components/RecentlyViewed'
+import { VisitorStarRating } from '@/components/VisitorStarRating'
 import { useLocale } from '@/context/LocaleContext'
 import { useAuth } from '@/context/AuthContext'
 import { getRegistrationCouponPercentDisplay } from '@/lib/coupon-config'
@@ -156,15 +157,20 @@ export default function HomePageClient({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {reviews.map((r) => (
               <blockquote key={r.name} className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)]">
-                <div className="flex gap-0.5 mb-3" aria-hidden>
+                <div className="flex gap-0.5 mb-3" aria-label={t('visitorRating.starPick', { n: r.stars })}>
                   {Array.from({ length: r.stars }).map((_, i) => (
-                    <span key={i} className="text-amber-400">★</span>
+                    <span key={i} className="text-amber-400" aria-hidden>
+                      ★
+                    </span>
                   ))}
                 </div>
                 <p className="text-foreground leading-relaxed">&ldquo;{r.text}&rdquo;</p>
                 <footer className="mt-4 text-sm font-medium text-muted">— {r.name}</footer>
               </blockquote>
             ))}
+          </div>
+          <div className="mt-10 max-w-xl mx-auto">
+            <VisitorStarRating variant="site" />
           </div>
         </div>
       </section>

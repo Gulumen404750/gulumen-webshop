@@ -1007,5 +1007,18 @@
     "monitorOff": "Oprește monitorul",
     "monitorOn": "Monitor (robotul îl va reporni)",
     "coffeeAria": "Cafea în mâna robotului – click ca să o scapi; robotul o va ridica mai târziu"
+  },
+  "visitorRating": {
+    "titleSite": "Evaluează magazinul Gulumen",
+    "titleProduct": "Evaluează acest produs",
+    "hint": "Alege stele – un comentariu scurt este opțional.",
+    "starsLabel": "Evaluare cu stele",
+    "starPick": "Selectează {n} stele",
+    "commentLabel": "Recenzie scurtă (opțional)",
+    "commentPlaceholder": "Scrie experiența ta în câteva cuvinte…",
+    "submit": "Salvează evaluarea",
+    "thanks": "Mulțumim! Evaluarea ta a fost salvată.",
+    "yourStars": "Evaluarea ta: {n} / 5 stele",
+    "edit": "Modifică evaluarea"
   }
 }

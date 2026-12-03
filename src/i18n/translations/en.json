@@ -1007,5 +1007,18 @@
     "monitorOff": "Turn off monitor",
     "monitorOn": "Monitor (the robot will turn it back on)",
     "coffeeAria": "Coffee in the robot’s hand – click to drop it; the robot will pick it up later"
+  },
+  "visitorRating": {
+    "titleSite": "Rate the Gulumen shop",
+    "titleProduct": "Rate this product",
+    "hint": "Pick stars to show how much you like it; a short comment is optional.",
+    "starsLabel": "Star rating",
+    "starPick": "Select {n} stars",
+    "commentLabel": "Short review (optional)",
+    "commentPlaceholder": "Share your experience in a few words…",
+    "submit": "Save rating",
+    "thanks": "Thank you! Your rating was saved.",
+    "yourStars": "Your rating: {n} / 5 stars",
+    "edit": "Edit rating"
   }
 }

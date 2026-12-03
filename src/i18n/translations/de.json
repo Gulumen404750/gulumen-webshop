@@ -1007,5 +1007,18 @@
     "monitorOff": "Monitor ausschalten",
     "monitorOn": "Monitor (der Roboter schaltet ihn wieder ein)",
     "coffeeAria": "Kaffee in der Hand des Roboters – klicken zum Ablegen; der Roboter hebt ihn später auf"
+  },
+  "visitorRating": {
+    "titleSite": "Bewerte den Gulumen-Shop",
+    "titleProduct": "Bewerte dieses Produkt",
+    "hint": "Wähle Sterne – ein kurzer Kommentar ist optional.",
+    "starsLabel": "Sternebewertung",
+    "starPick": "{n} Sterne auswählen",
+    "commentLabel": "Kurze Bewertung (optional)",
+    "commentPlaceholder": "Beschreibe deine Erfahrung in wenigen Worten…",
+    "submit": "Bewertung speichern",
+    "thanks": "Danke! Deine Bewertung wurde gespeichert.",
+    "yourStars": "Deine Bewertung: {n} / 5 Sterne",
+    "edit": "Bewertung bearbeiten"
   }
 }

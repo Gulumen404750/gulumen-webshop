@@ -1007,5 +1007,18 @@
     "monitorOff": "Monitor kikapcsolása",
     "monitorOn": "Monitor (a robot visszakapcsolja)",
     "coffeeAria": "Kávé a robot kezében – kattints, kiköpöd, a robot később felveszi"
+  },
+  "visitorRating": {
+    "titleSite": "Értékeld a Gulumen webshopot",
+    "titleProduct": "Értékeld ezt a terméket",
+    "hint": "Csillaggal jelezheted, mennyire tetszett; a vélemény opcionális.",
+    "starsLabel": "Csillagos értékelés",
+    "starPick": "{n} csillag kiválasztása",
+    "commentLabel": "Rövid vélemény (opcionális)",
+    "commentPlaceholder": "Írd le néhány szóban az élményedet…",
+    "submit": "Értékelés mentése",
+    "thanks": "Köszönjük! Az értékelésed elmentettük.",
+    "yourStars": "A te értékelésed: {n} / 5 csillag",
+    "edit": "Értékelés módosítása"
   }
 }

@@ -15,6 +15,7 @@ import {
 } from '@/lib/cdn'
 import { SafeProductImage } from '@/components/SafeProductImage'
 import { ProductTabs } from '@/components/ProductTabs'
+import { VisitorStarRating } from '@/components/VisitorStarRating'
 import { SourcingDealBox } from '@/components/SourcingDealBox'
 import { Breadcrumbs, productBreadcrumbs } from '@/components/Breadcrumbs'
 import { ProductJsonLd } from '@/components/ProductJsonLd'
@@ -699,7 +700,8 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
             </>
           )}
 
-          <div className="mt-10">
+          <div className="mt-10 space-y-10">
+            <VisitorStarRating variant="product" productId={product.id} />
             <ProductTabs product={product} />
           </div>
         </div>
