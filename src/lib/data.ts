@@ -349,6 +349,9 @@ export const threeDSubcategories = [
   { slug: '3d-eszkozok', name: 'Eszközök', nameEn: 'Tools', nameDe: 'Werkzeuge', nameRo: 'Unelte', icon: '🔧' },
   { slug: '3d-kreativ', name: 'Kreatív', nameEn: 'Creative', nameDe: 'Kreativ', nameRo: 'Creativ', icon: '🧩' },
   { slug: '3d-ajandek', name: 'Ajándék', nameEn: 'Gift', nameDe: 'Geschenk', nameRo: 'Cadou', icon: '🎁' },
+  { slug: '3d-kacsa', name: 'Kacsa', nameEn: 'Duck', nameDe: 'Ente', nameRo: 'Rață', icon: '🦆' },
+  { slug: '3d-kisallat', name: 'Kisállat', nameEn: 'Pets', nameDe: 'Haustiere', nameRo: 'Animale de companie', icon: '🐾' },
+  { slug: '3d-allatok', name: 'Állatfigurák', nameEn: 'Animal figures', nameDe: 'Tierfiguren', nameRo: 'Figurine animale', icon: '🦊' },
 ] as const
 
 export type ThreeDSubcategorySlug = (typeof threeDSubcategories)[number]['slug']
