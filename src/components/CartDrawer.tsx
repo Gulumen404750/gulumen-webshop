@@ -10,6 +10,7 @@ import { useProducts } from '@/context/ProductsContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useDisplayMoney } from '@/hooks/useDisplayMoney'
 import { useAuth } from '@/context/AuthContext'
+import { useCatCoupon } from '@/context/CatCouponContext'
 import { useLuckySpin } from '@/hooks/useLuckySpin'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { CheckoutSourcingModal } from '@/components/CheckoutSourcingModal'
@@ -18,6 +19,8 @@ import {
   applyLuckySpinLockedPrices,
 } from '@/lib/checkout'
 import { resolveCartLine, resolveCartLinePriceHuf } from '@/lib/cart-line'
+import { buildCartCouponPreviewInputs } from '@/lib/cart-coupon-preview'
+import { useStoredTypedCoupon } from '@/hooks/useStoredTypedCoupon'
 
 type Props = { isOpen: boolean; onClose: () => void }
 
@@ -28,6 +31,8 @@ export function CartDrawer({ isOpen, onClose }: Props) {
   const pathname = usePathname()
   const onCartPage = pathname === '/kosar'
   const { items, removeItem } = useCart()
+  const { isDiscountActive, discountPercent: promoPercent } = useCatCoupon()
+  const typedCoupon = useStoredTypedCoupon(items)
   const { getProductById: getProductByIdFromContext } = useProducts()
   const getProductById = (id: string) => getProductByIdFromContext(id) ?? getProductByIdFromData(id)
   const { userId } = useAuth()
@@ -73,17 +78,23 @@ export function CartDrawer({ isOpen, onClose }: Props) {
       }
     })
     const lockedLines = applyLuckySpinLockedPrices(cartLines, luckySpinRecord)
-    // Kosár előnézet: nincs automatikus kupon – a kiválasztás a fizetésnél történik.
+    const couponInputs = buildCartCouponPreviewInputs({
+      promoActive: isDiscountActive,
+      promoPercent: promoPercent,
+      typedCoupon,
+    })
     return computeCheckoutTotals({
       lines: lockedLines,
-      coupon: { percent: 0 },
+      coupon: couponInputs.coupon,
+      abandonedCart: couponInputs.abandonedCart,
       luckySpin: luckySpinRecord,
     })
-  }, [items, getProductById, luckySpinRecord, locale])
+  }, [items, getProductById, luckySpinRecord, locale, isDiscountActive, promoPercent, typedCoupon])
 
   const {
     subtotalHuf,
     luckySpinDiscountHuf,
+    couponDiscountHuf,
     merchandiseTotalHuf,
   } = checkoutPreview
   const luckySpinDiscountActive = checkoutPreview.luckySpin.active
@@ -224,6 +235,12 @@ export function CartDrawer({ isOpen, onClose }: Props) {
               <span>{t('cart.subtotal')}</span>
               <span>{money(subtotalHuf)}</span>
             </div>
+            {couponDiscountHuf > 0 && (
+              <div className="flex justify-between text-sm text-discount">
+                <span>{t('payment.couponDiscountLine')}</span>
+                <span>−{money(couponDiscountHuf)}</span>
+              </div>
+            )}
             {luckySpinDiscountHuf > 0 && (
               <div className="flex justify-between text-sm text-discount">
                 <span>{t('luckySpin.cartDiscount')}</span>

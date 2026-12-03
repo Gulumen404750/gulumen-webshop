@@ -9,6 +9,7 @@ import { useCart, type CartItem } from '@/context/CartContext'
 import { useProducts } from '@/context/ProductsContext'
 import { resolveCartLine, resolveCartLinePriceHuf } from '@/lib/cart-line'
 import { useAuth } from '@/context/AuthContext'
+import { useCatCoupon } from '@/context/CatCouponContext'
 import { useSourcingDealOrders } from '@/context/SourcingDealOrdersContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useToast } from '@/context/ToastContext'
@@ -23,6 +24,8 @@ import {
   applyLuckySpinLockedPrices,
 } from '@/lib/checkout'
 import { getLuckySpinNextTierRemaining } from '@/lib/gamification/lucky-spin'
+import { buildCartCouponPreviewInputs, cartCouponDiscountPercent } from '@/lib/cart-coupon-preview'
+import { useStoredTypedCoupon } from '@/hooks/useStoredTypedCoupon'
 
 const CART_ADD_CONSUMED_PREFIX = 'gulumen-cart-add-consumed:'
 
@@ -42,6 +45,8 @@ export default function CartPage() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const { items, addItem, removeItem, updateQty, clearCart } = useCart()
+  const { isDiscountActive, discountPercent: promoPercent } = useCatCoupon()
+  const typedCoupon = useStoredTypedCoupon(items)
   const { getProductById: getProductByIdFromContext, products, productsLoaded } = useProducts()
   const getProductById = (id: string) => getProductByIdFromContext(id) ?? getProductByIdFromData(id)
   const { t, locale } = useLocale()
@@ -83,6 +88,18 @@ export default function CartPage() {
     [spinProductIds]
   )
 
+  const cartCouponInputs = useMemo(
+    () =>
+      buildCartCouponPreviewInputs({
+        promoActive: isDiscountActive,
+        promoPercent: promoPercent,
+        typedCoupon,
+      }),
+    [isDiscountActive, promoPercent, typedCoupon]
+  )
+
+  const cartCouponPercentFraction = cartCouponDiscountPercent(cartCouponInputs)
+
   const checkoutPreview = useMemo(() => {
     const cartLines = items.map((item) => {
       const p = getProductById(item.productId)
@@ -96,18 +113,19 @@ export default function CartPage() {
       }
     })
     const lockedLines = applyLuckySpinLockedPrices(cartLines, luckySpinRecord)
-    // Nincs automatikus kupon a kosárban – a kiválasztás a fizetésnél történik.
     return computeCheckoutTotals({
       lines: lockedLines,
-      coupon: { percent: 0 },
+      coupon: cartCouponInputs.coupon,
+      abandonedCart: cartCouponInputs.abandonedCart,
       luckySpin: luckySpinRecord,
     })
-  }, [items, getProductById, luckySpinRecord, locale])
+  }, [items, getProductById, luckySpinRecord, locale, cartCouponInputs])
 
   const {
     subtotalHuf,
     luckySpinDiscountHuf,
     merchandiseTotalHuf,
+    couponDiscountHuf,
     freeShippingRemainingHuf,
   } = checkoutPreview
   const luckySpinDiscountActive = checkoutPreview.luckySpin.active
@@ -141,13 +159,14 @@ export default function CartPage() {
 
   const hasSourcingItems = sourcingItems.length > 0
 
-  const { subtotalEur, luckySpinDiscountEur, totalEur } = useMemo(() => {
+  const { subtotalEur, luckySpinDiscountEur, couponDiscountEur, totalEur } = useMemo(() => {
     return {
       subtotalEur: hufToEur(subtotalHuf),
       luckySpinDiscountEur: hufToEur(luckySpinDiscountHuf),
+      couponDiscountEur: hufToEur(couponDiscountHuf),
       totalEur: hufToEur(displayTotalHuf),
     }
-  }, [subtotalHuf, luckySpinDiscountHuf, displayTotalHuf, hufToEur])
+  }, [subtotalHuf, luckySpinDiscountHuf, couponDiscountHuf, displayTotalHuf, hufToEur])
 
   useEffect(() => {
     const addId = searchParams.get('add')
@@ -437,6 +456,23 @@ export default function CartPage() {
           <span>{t('cart.subtotal')}</span>
           <span>{money(subtotalHuf)}{locale === 'hu' ? <span className="text-muted"> (€{formatEur(subtotalEur)})</span> : null}</span>
         </div>
+        {couponDiscountHuf > 0 && (
+          <div className="flex justify-between text-discount">
+            <span>
+              {cartCouponPercentFraction > 0
+                ? t('payment.couponDiscountWithCode', {
+                    percent: Math.round(cartCouponPercentFraction * 100),
+                  })
+                : t('payment.couponDiscountLine')}
+            </span>
+            <span>
+              −{money(couponDiscountHuf)}
+              {locale === 'hu' ? (
+                <span className="text-muted"> (€{formatEur(couponDiscountEur)})</span>
+              ) : null}
+            </span>
+          </div>
+        )}
         {luckySpinDiscountHuf > 0 && (
           <div className="flex justify-between text-discount">
             <span>

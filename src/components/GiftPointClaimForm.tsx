@@ -61,6 +61,8 @@ type Props = {
   initialToken?: string
   /** Elrejti a token mezőt, ha a token az URL-ből jön. */
   hideTokenInput?: boolean
+  /** Belépés / visszatérés után automatikus beváltás (e-mail link). */
+  autoRedeemWhenLoggedIn?: boolean
   className?: string
   onSuccess?: (result: CodeRedeemSuccess) => void
 }
@@ -175,6 +177,7 @@ function GiftClaimHelpHint() {
 export function GiftPointClaimForm({
   initialToken = '',
   hideTokenInput = false,
+  autoRedeemWhenLoggedIn = false,
   className = '',
   onSuccess,
 }: Props) {
@@ -188,6 +191,7 @@ export function GiftPointClaimForm({
   const [error, setError] = useState<LocaleNotice | null>(null)
   const [giftSuccess, setGiftSuccess] = useState<GiftClaimSuccess | null>(null)
   const [couponSuccess, setCouponSuccess] = useState<CouponClaimSuccess | null>(null)
+  const autoRedeemStarted = useRef(false)
 
   const nextPath =
     typeof window !== 'undefined'
@@ -213,6 +217,13 @@ export function GiftPointClaimForm({
       })
       const data = await res.json().catch(() => ({}))
       if (res.status === 401) {
+        const code = typeof data.code === 'string' ? data.code : ''
+        if (code === 'coupon_login_required' || code === 'login_required') {
+          if (typeof window !== 'undefined') {
+            window.location.assign(`/profil?next=${encodeURIComponent(nextPath)}`)
+          }
+          return
+        }
         setError({ key: 'giftClaim.loginRequired' })
         return
       }
@@ -270,6 +281,23 @@ export function GiftPointClaimForm({
       setBusy(false)
     }
   }
+
+  useEffect(() => {
+    if (!autoRedeemWhenLoggedIn || !authChecked || !isLoggedIn) return
+    const trimmed = token.trim()
+    if (!trimmed || busy || couponSuccess || giftSuccess) return
+    if (autoRedeemStarted.current) return
+    autoRedeemStarted.current = true
+    void redeem(trimmed)
+  }, [
+    autoRedeemWhenLoggedIn,
+    authChecked,
+    isLoggedIn,
+    token,
+    busy,
+    couponSuccess,
+    giftSuccess,
+  ])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
