@@ -9,6 +9,7 @@ import {
 } from '@/lib/marketing-consent'
 import { sendMailRequired } from '@/lib/mail'
 import { formatAbandonedCartValidityEmailDate } from '@/lib/abandoned-cart-validity'
+import { buildGulumenEmailDarkHeaderRow } from '@/lib/email-branding'
 
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu').replace(/\/$/, '')
 
@@ -87,11 +88,11 @@ function wrapGulumenEmail(innerRows: string): string {
       <tr>
         <td align="center" style="padding:0 12px">
           <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#111827;border:1px solid ${BORDER};border-radius:20px;overflow:hidden;font-family:Inter,Segoe UI,system-ui,sans-serif;color:${TEXT}">
-            <tr>
-              <td style="padding:22px 28px;background:#0f172a;border-bottom:1px solid ${BORDER}">
-                <p style="margin:0;font-size:13px;letter-spacing:0.18em;text-transform:uppercase;color:${ACCENT};font-weight:700">Gulumen</p>
-              </td>
-            </tr>
+            ${buildGulumenEmailDarkHeaderRow({
+              background: '#0f172a',
+              borderColor: BORDER,
+              baseUrl: APP_URL,
+            })}
             ${innerRows}
           </table>
         </td>

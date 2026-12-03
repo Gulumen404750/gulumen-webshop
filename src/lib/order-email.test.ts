@@ -89,6 +89,8 @@ describe('order confirmation email content', () => {
     expect(html).toContain('Baross út 5')
     expect(html).toContain('Győr')
     expect(html).toContain('Kérjük, ellenőrizd az adataidat!')
+    expect(html).toContain('alt="Gulumen"')
+    expect(html).toContain('/icon.png')
 
     expect(text).toContain('Rendelésszám: ord_test_1')
     expect(text).toContain('Teszt termék')

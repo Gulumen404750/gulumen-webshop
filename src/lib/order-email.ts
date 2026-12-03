@@ -20,6 +20,7 @@ import {
   buildOrderShippingEditUrl,
   DEFAULT_SUPPORT_INBOX,
 } from './support-email'
+import { buildGulumenEmailLogoHeader } from './email-branding'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu'
 const CONTACT_URL = `${APP_URL}/kapcsolat`
@@ -325,6 +326,7 @@ export function buildOrderGroupConfirmationHtml(
 <html>
 <head><meta charset="utf-8"><title>Rendelés megerősítés</title></head>
 <body style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #111;">
+  ${buildGulumenEmailLogoHeader({ baseUrl: APP_URL })}
   <h1>Köszönjük a rendelésed!</h1>
   <p>A fizetés sikeresen megtörtént. Az alábbiakban a rendelésed részletei találhatók.</p>
   ${groupLine}
