@@ -165,7 +165,9 @@
     "productFallback": "Product",
     "restoreLoading": "Restoring your cart…",
     "restoreFailedTitle": "This cart link is no longer valid",
-    "restoreFailedBody": "The restore link has expired or is invalid. Open your cart, or request a new reminder."
+    "restoreFailedBody": "The restore link has expired or is invalid. Open your cart, or request a new reminder.",
+    "abandonedOfferLineDiscount": "{qty} pcs −{percent}% discount (−{amount})",
+    "abandonedOfferLineExtraQty": "{qty} pcs at full price (no coupon)"
   },
   "payment": {
     "title": "Payment",

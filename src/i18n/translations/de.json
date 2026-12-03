@@ -165,7 +165,9 @@
     "productFallback": "Produkt",
     "restoreLoading": "Warenkorb wird wiederhergestellt…",
     "restoreFailedTitle": "Dieser Warenkorb-Link ist ungültig",
-    "restoreFailedBody": "Der Wiederherstellungslink ist abgelaufen oder ungültig. Öffne den Warenkorb oder fordere eine neue Erinnerung an."
+    "restoreFailedBody": "Der Wiederherstellungslink ist abgelaufen oder ungültig. Öffne den Warenkorb oder fordere eine neue Erinnerung an.",
+    "abandonedOfferLineDiscount": "{qty} Stk. −{percent}% Rabatt (−{amount})",
+    "abandonedOfferLineExtraQty": "{qty} Stk. zum vollen Preis (kein Gutschein)"
   },
   "payment": {
     "title": "Zahlung",

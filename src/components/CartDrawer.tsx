@@ -19,7 +19,7 @@ import {
   applyLuckySpinLockedPrices,
 } from '@/lib/checkout'
 import { resolveCartLine, resolveCartLinePriceHuf } from '@/lib/cart-line'
-import { buildCartCouponPreviewInputs } from '@/lib/cart-coupon-preview'
+import { buildCartCouponPreviewInputs, cartCouponDiscountPercent } from '@/lib/cart-coupon-preview'
 import { useStoredTypedCoupon } from '@/hooks/useStoredTypedCoupon'
 import { isAbandonedCartSource } from '@/lib/abandoned-cart-offer'
 import { formatAbandonedCartValidityEmailDate } from '@/lib/abandoned-cart-validity'
@@ -67,6 +67,18 @@ export function CartDrawer({ isOpen, onClose }: Props) {
     [luckySpinRecord]
   )
 
+  const cartCouponInputs = useMemo(
+    () =>
+      buildCartCouponPreviewInputs({
+        promoActive: isDiscountActive,
+        promoPercent: promoPercent,
+        typedCoupon,
+      }),
+    [isDiscountActive, promoPercent, typedCoupon]
+  )
+
+  const cartCouponPercentFraction = cartCouponDiscountPercent(cartCouponInputs)
+
   const checkoutPreview = useMemo(() => {
     const cartLines = items.map((item) => {
       const p = getProductById(item.productId)
@@ -80,18 +92,13 @@ export function CartDrawer({ isOpen, onClose }: Props) {
       }
     })
     const lockedLines = applyLuckySpinLockedPrices(cartLines, luckySpinRecord)
-    const couponInputs = buildCartCouponPreviewInputs({
-      promoActive: isDiscountActive,
-      promoPercent: promoPercent,
-      typedCoupon,
-    })
     return computeCheckoutTotals({
       lines: lockedLines,
-      coupon: couponInputs.coupon,
-      abandonedCart: couponInputs.abandonedCart,
+      coupon: cartCouponInputs.coupon,
+      abandonedCart: cartCouponInputs.abandonedCart,
       luckySpin: luckySpinRecord,
     })
-  }, [items, getProductById, luckySpinRecord, locale, isDiscountActive, promoPercent, typedCoupon])
+  }, [items, getProductById, luckySpinRecord, locale, cartCouponInputs])
 
   const {
     subtotalHuf,
@@ -245,7 +252,13 @@ export function CartDrawer({ isOpen, onClose }: Props) {
             {couponDiscountHuf > 0 && (
               <>
                 <div className="flex justify-between text-sm text-discount">
-                  <span>{t('payment.couponDiscountLine')}</span>
+                  <span>
+                    {cartCouponPercentFraction > 0
+                      ? t('payment.couponDiscountWithCode', {
+                          percent: Math.round(cartCouponPercentFraction * 100),
+                        })
+                      : t('payment.couponDiscountLine')}
+                  </span>
                   <span>−{money(couponDiscountHuf)}</span>
                 </div>
                 {abandonedOfferValidityLabel && (

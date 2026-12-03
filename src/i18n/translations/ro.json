@@ -150,7 +150,9 @@
     "productFallback": "Produs",
     "restoreLoading": "Se restaurează coșul…",
     "restoreFailedTitle": "Linkul coșului nu mai este valid",
-    "restoreFailedBody": "Linkul de restaurare a expirat sau este invalid. Deschide coșul sau cere un nou memento."
+    "restoreFailedBody": "Linkul de restaurare a expirat sau este invalid. Deschide coșul sau cere un nou memento.",
+    "abandonedOfferLineDiscount": "{qty} buc. −{percent}% reducere (−{amount})",
+    "abandonedOfferLineExtraQty": "{qty} buc. la preț întreg (fără cupon)"
   },
   "payment": {
     "title": "Plată",

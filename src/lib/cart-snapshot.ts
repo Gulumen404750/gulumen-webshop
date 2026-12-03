@@ -1,7 +1,11 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import { normalizeCartItem, type CartItem } from '@/lib/cart-storage'
 import { absoluteFirstPartyProductImages } from '@/lib/product-image-urls'
-import { eligibleItemsFromCart, parseEligibleItems } from '@/lib/abandoned-cart-offer'
+import {
+  coalesceAbandonedCartEligibleItems,
+  eligibleItemsFromCart,
+  parseEligibleItems,
+} from '@/lib/abandoned-cart-offer'
 import {
   abandonedCartRestoreUrl,
   generateRestoreToken,
@@ -513,7 +517,11 @@ export async function loadAbandonedCartByRestoreToken(
         discountValue: row.discountValue,
         minOrderHuf: row.minOrderHuf,
         source: row.source || 'abandoned_cart',
-        eligibleItems: parseEligibleItems(row.eligibleItems),
+        eligibleItems: coalesceAbandonedCartEligibleItems(
+          parseEligibleItems(row.eligibleItems),
+          frozen,
+          offerBase
+        ),
         validUntil: row.validUntil?.toISOString() ?? null,
       }
     }

@@ -7,6 +7,7 @@ import { writeTypedCoupon } from '@/lib/typed-coupon-storage'
 import { useLocale } from '@/context/LocaleContext'
 import { loadPersistedCart, type CartItem } from '@/lib/cart-storage'
 import { resolveRestoredCartLines } from '@/lib/abandoned-cart-restore'
+import { coalesceAbandonedCartEligibleItems } from '@/lib/abandoned-cart-offer'
 
 function RestoreCartInner() {
   const searchParams = useSearchParams()
@@ -53,6 +54,14 @@ function RestoreCartInner() {
           return
         }
         if (data.coupon?.code) {
+          const fromApi = Array.isArray(data.coupon.eligibleItems)
+            ? data.coupon.eligibleItems.map((item) => ({
+                productId: item.productId,
+                qty: item.qty,
+                options: item.options,
+              }))
+            : []
+          const frozen = Array.isArray(data.frozenItems) ? data.frozenItems : []
           writeTypedCoupon({
             code: data.coupon.code,
             discountType: data.coupon.discountType,
@@ -60,13 +69,7 @@ function RestoreCartInner() {
             minOrderHuf: data.coupon.minOrderHuf,
             source: data.coupon.source ?? 'abandoned_cart',
             validUntil: data.coupon.validUntil ?? null,
-            eligibleItems: Array.isArray(data.coupon.eligibleItems)
-              ? data.coupon.eligibleItems.map((item) => ({
-                  productId: item.productId,
-                  qty: item.qty,
-                  options: item.options,
-                }))
-              : [],
+            eligibleItems: coalesceAbandonedCartEligibleItems(fromApi, frozen, merged),
           })
         }
         replaceItems(merged)
