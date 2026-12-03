@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useCart } from '@/context/CartContext'
 import { writeTypedCoupon } from '@/lib/typed-coupon-storage'
 import { useLocale } from '@/context/LocaleContext'
-import type { CartItem } from '@/lib/cart-storage'
+import { loadPersistedCart, type CartItem } from '@/lib/cart-storage'
+import { mergeLiveCartWithFrozenOffer } from '@/lib/abandoned-cart-restore'
 
 function RestoreCartInner() {
   const searchParams = useSearchParams()
@@ -27,6 +28,8 @@ function RestoreCartInner() {
         const data = (await res.json().catch(() => null)) as {
           ok?: boolean
           items?: CartItem[]
+          frozenItems?: CartItem[]
+          liveItems?: CartItem[]
           coupon?: {
             code: string
             discountType: 'percent' | 'fixed'
@@ -37,11 +40,26 @@ function RestoreCartInner() {
           } | null
         } | null
         if (cancelled) return
-        if (!res.ok || !data?.ok || !Array.isArray(data.items) || data.items.length === 0) {
+        if (!res.ok || !data?.ok) {
           setStatus('error')
           return
         }
-        replaceItems(data.items)
+        const frozen = Array.isArray(data.frozenItems) ? data.frozenItems : []
+        const liveFromServer = Array.isArray(data.liveItems) ? data.liveItems : []
+        const liveUnion = mergeLiveCartWithFrozenOffer(loadPersistedCart(), liveFromServer)
+        const merged =
+          frozen.length > 0
+            ? mergeLiveCartWithFrozenOffer(liveUnion, frozen)
+            : liveUnion.length > 0
+              ? liveUnion
+              : Array.isArray(data.items)
+                ? data.items
+                : []
+        if (merged.length === 0) {
+          setStatus('error')
+          return
+        }
+        replaceItems(merged)
         if (data.coupon?.code) {
           writeTypedCoupon({
             code: data.coupon.code,

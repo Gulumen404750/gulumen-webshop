@@ -27,3 +27,37 @@ export type FrozenCartPayload = {
   items: CartItem[]
   couponCode?: string | null
 }
+
+function cartLineKey(item: CartItem): string {
+  const o = item.options
+  const color = (o?.colorHex ?? o?.colorName ?? '').trim().toLowerCase()
+  const mat = (o?.materialName ?? '').trim().toLowerCase()
+  return `${item.productId}::${color}::${mat}`
+}
+
+export function sameAbandonedCartLine(a: CartItem, b: CartItem): boolean {
+  return cartLineKey(a) === cartLineKey(b)
+}
+
+/**
+ * Befagyasztott ajánlat + élő kosár: az élő darabszám és a később hozzáadott tételek megmaradnak.
+ */
+export function mergeLiveCartWithFrozenOffer(live: CartItem[], frozen: CartItem[]): CartItem[] {
+  if (frozen.length === 0) return live.map((item) => ({ ...item }))
+  const result = live.map((item) => ({ ...item }))
+  for (const frozenItem of frozen) {
+    const idx = result.findIndex((line) => sameAbandonedCartLine(line, frozenItem))
+    if (idx < 0) {
+      result.push({ ...frozenItem })
+      continue
+    }
+    const current = result[idx]
+    result[idx] = {
+      ...frozenItem,
+      ...current,
+      qty: current.qty,
+      options: current.options ?? frozenItem.options,
+    }
+  }
+  return result
+}
