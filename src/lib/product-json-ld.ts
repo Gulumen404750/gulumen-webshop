@@ -1,6 +1,7 @@
 import type { Product } from '@/lib/data'
-import { categories, getProductDescription } from '@/lib/data'
+import { categories, getDisplayStock, getProductDescription, isUnlimitedStock } from '@/lib/data'
 import { absoluteFirstPartyProductImages } from '@/lib/product-image-urls'
+import { isSaleActive } from '@/lib/storefront-config'
 
 const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://www.gulumen.com').replace(/\/$/, '')
 
@@ -22,8 +23,31 @@ export type ProductJsonLd = {
   }
 }
 
-export function buildProductJsonLd(product: Product): ProductJsonLd {
-  const priceHuf = product.discountPriceHuf ?? product.priceHuf
+export function jsonLdSku(product: Product): string {
+  const sku = product.sku?.trim()
+  return sku && sku.length > 0 ? sku : product.id
+}
+
+export function jsonLdOfferAvailability(product: Product): string {
+  if (product.type === 'sourcing_deal') {
+    return 'https://schema.org/LimitedAvailability'
+  }
+  const stock = getDisplayStock(product)
+  if (!isUnlimitedStock(product) && stock <= 0) {
+    return 'https://schema.org/OutOfStock'
+  }
+  return 'https://schema.org/InStock'
+}
+
+export function jsonLdOfferPriceHuf(product: Product, now: Date = new Date()): number {
+  if (isSaleActive(product, now) && product.discountPriceHuf != null) {
+    return product.discountPriceHuf
+  }
+  return product.priceHuf
+}
+
+export function buildProductJsonLd(product: Product, now: Date = new Date()): ProductJsonLd {
+  const priceHuf = jsonLdOfferPriceHuf(product, now)
   const cat = categories.find((c) => c.slug === product.category)
   const images = absoluteFirstPartyProductImages(product)
   const schema: ProductJsonLd = {
@@ -31,16 +55,13 @@ export function buildProductJsonLd(product: Product): ProductJsonLd {
     '@type': 'Product',
     name: product.name,
     description: getProductDescription(product, 'hu') || product.name,
-    sku: product.id,
+    sku: jsonLdSku(product),
     brand: { '@type': 'Brand', name: 'Gulumen' },
     offers: {
       '@type': 'Offer',
       price: priceHuf,
       priceCurrency: 'HUF',
-      availability:
-        product.type === 'sourcing_deal'
-          ? 'https://schema.org/LimitedAvailability'
-          : 'https://schema.org/InStock',
+      availability: jsonLdOfferAvailability(product),
       url: `${BASE_URL}/termek/${product.slug}`,
     },
   }

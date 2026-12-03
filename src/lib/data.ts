@@ -68,11 +68,10 @@ export interface Product {
   likesCount?: number
   /** 3D termék színezhető (filament színválasztó megjelenik, kosárba megy a kiválasztott szín). */
   isColorable?: boolean
-  /**
-   * Elérhető nyomtatóanyagok (PLA, PETG, TPU). Üres = nincs anyagválasztó.
-   * A belső SKU ide nem kerül – az csak admin / gyártási JSON.
-   */
+  /** Elérhető nyomtatóanyagok (PLA, PETG, TPU). Üres = nincs anyagválasztó. */
   materials?: string[]
+  /** Belső termékkód (pl. GUL-0000001454) – SEO JSON-LD, vásárlói UI-ban nem jelenik meg. */
+  sku?: string
 }
 
 /** Mock mód: egyetlen időpont a sourcing deal saleFrom/saleTo generáláshoz; node folyamat életében stabil (első hívásnál rögzítve). */

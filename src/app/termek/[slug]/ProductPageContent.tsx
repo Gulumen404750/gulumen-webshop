@@ -56,6 +56,7 @@ import { SaleCountdown } from '@/components/SaleCountdown'
 import { useSaleActive } from '@/hooks/useSaleActive'
 import { useProductLikeToggle } from '@/hooks/useProductLikeToggle'
 import type { Product } from '@/lib/data'
+import { buildProductImageAlt } from '@/lib/product-image-alt'
 
 const RECENTLY_VIEWED_KEY = 'gulumen-recently-viewed'
 const RECENTLY_VIEWED_MAX = 6
@@ -164,6 +165,12 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
   const canAddToCart = !showColorPicker || selectedColor !== null
   const canShareConfiguration = showColorPicker && selectedColor !== null
   const adminMaterial = defaultMaterialForProduct(product.materials)
+  const selectedColorName = effectiveColor ? getFilamentColorName(effectiveColor, locale) : undefined
+  const galleryMainAlt = buildProductImageAlt(productName, {
+    context: 'gallery-main',
+    index: mainImageIndex + 1,
+    colorName: selectedColorName,
+  })
 
   const availableColorIds = availableColors.map((c) => c.id).join(',')
 
@@ -298,12 +305,15 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
           <div className="space-y-2">
             {has3DModel && show3DViewer ? (
               <div className="space-y-3">
-                <ProductModelViewer
-                  src={product.modelUrl!}
-                  alt={productName}
-                  selectedColorHex={selectedColor?.hex}
-                  enableFullscreen
-                />
+                <div className="relative aspect-[3/4] sm:aspect-square rounded-xl border border-[var(--border)] bg-[var(--card-bg)] overflow-hidden">
+                  <ProductModelViewer
+                    src={product.modelUrl!}
+                    alt={buildProductImageAlt(productName, { context: 'model3d' })}
+                    className="absolute inset-0 w-full h-full"
+                    selectedColorHex={selectedColor?.hex}
+                    enableFullscreen
+                  />
+                </div>
                 <p className="text-center text-sm text-muted">
                   {t('product.view360Hint')}
                 </p>
@@ -371,7 +381,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
               >
                 <SafeProductImage
                   src={cdnGalleryMainUrl(mainImage)}
-                  alt={productName}
+                  alt={galleryMainAlt}
                   fit="contain"
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
@@ -456,7 +466,10 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                   {/* Csak 80px thumbnail (~KB) – a nagy kép a kattintáskor töltődik a főnézetbe */}
                   <SafeProductImage
                     src={cdnThumbnailUrl(img)}
-                    alt=""
+                    alt={buildProductImageAlt(productName, {
+                      context: 'gallery-thumb',
+                      index: i + 1,
+                    })}
                     fit="cover"
                     fill
                     sizes="80px"
