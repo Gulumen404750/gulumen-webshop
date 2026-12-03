@@ -3,6 +3,13 @@ import { parseEligibleItems } from '@/lib/abandoned-cart-offer'
 
 const STORAGE_KEY = 'gulumen.typedCouponCode'
 
+export const TYPED_COUPON_STORAGE_EVENT = 'gulumen-typed-coupon-change'
+
+function notifyTypedCouponChange(): void {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new Event(TYPED_COUPON_STORAGE_EVENT))
+}
+
 export type StoredTypedCoupon = {
   code: string
   discountType: 'percent' | 'fixed'
@@ -40,6 +47,7 @@ export function writeTypedCoupon(coupon: StoredTypedCoupon | null): void {
   try {
     if (!coupon) window.localStorage.removeItem(STORAGE_KEY)
     else window.localStorage.setItem(STORAGE_KEY, JSON.stringify(coupon))
+    notifyTypedCouponChange()
   } catch {
     /* ignore quota / private mode */
   }
