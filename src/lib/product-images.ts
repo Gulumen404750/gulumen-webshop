@@ -106,7 +106,6 @@ export function sanitizeColorImages(
   colorImages: unknown
 ): unknown {
   if (colorImages == null) return colorImages
-  if (colorImages == null) return colorImages
   let cleaned: unknown
   if (Array.isArray(colorImages)) {
     cleaned = colorImages.map((v) => {
