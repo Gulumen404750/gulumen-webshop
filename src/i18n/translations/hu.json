@@ -165,7 +165,9 @@
     "productFallback": "Termék",
     "restoreLoading": "Kosár visszaállítása…",
     "restoreFailedTitle": "A kosár linkje már nem érvényes",
-    "restoreFailedBody": "Ez a visszaállító link lejárt vagy hibás. Nyisd meg a kosarat, vagy kérj új emlékeztetőt."
+    "restoreFailedBody": "Ez a visszaállító link lejárt vagy hibás. Nyisd meg a kosarat, vagy kérj új emlékeztetőt.",
+    "abandonedOfferLineDiscount": "{qty} db −{percent}% kedvezmény (−{amount})",
+    "abandonedOfferLineExtraQty": "{qty} db teljes áron (nincs kupon)"
   },
   "payment": {
     "title": "Fizetés",

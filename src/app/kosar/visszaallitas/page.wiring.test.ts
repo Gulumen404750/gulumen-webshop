@@ -16,5 +16,6 @@ describe('abandoned cart restore page', () => {
     expect(src).toMatch(/replaceItems/)
     expect(src).toMatch(/writeTypedCoupon/)
     expect(src).toMatch(/abandoned_cart/)
+    expect(src).toMatch(/coalesceAbandonedCartEligibleItems/)
   })
 })

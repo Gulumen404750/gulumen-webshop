@@ -12,6 +12,8 @@ describe('cart page coupon preview wiring', () => {
     expect(src).toContain('gamification.couponValidUntil')
     expect(src).toContain('useCatCoupon')
     expect(src).toContain('couponDiscountHuf')
+    expect(src).toContain('computeAbandonedCartLineDiscounts')
+    expect(src).toContain('abandonedOfferLineDiscount')
     expect(src).not.toMatch(/coupon:\s*\{\s*percent:\s*0\s*\}/)
   })
 })

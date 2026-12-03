@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  coalesceAbandonedCartEligibleItems,
   computeAbandonedCartDiscountHuf,
+  computeAbandonedCartLineDiscounts,
   computeEligibleSubtotalHuf,
   eligibleItemsFromCart,
   eligibleOptionsMatch,
@@ -63,5 +65,43 @@ describe('computeAbandonedCartDiscountHuf', () => {
       eligibleItems: [{ productId: 'a', qty: 1 }],
     })
     expect(discount).toBe(1_500)
+  })
+})
+
+describe('coalesceAbandonedCartEligibleItems', () => {
+  it('falls back to frozen cart lines when the coupon JSON is empty', () => {
+    expect(
+      coalesceAbandonedCartEligibleItems(
+        [],
+        [{ productId: 'p1', qty: 2 }],
+        [{ productId: 'p1', qty: 3 }]
+      )
+    ).toEqual([{ productId: 'p1', qty: 2 }])
+  })
+})
+
+describe('computeAbandonedCartLineDiscounts', () => {
+  const offer = { percent: 0.1, eligibleItems: [{ productId: 'a', qty: 3 }] }
+
+  it('recalculates the per-line discount when qty changes', () => {
+    const key = 'a'
+    const line = { lineKey: key, productId: 'a', qty: 1, priceHuf: 10_000 }
+    const oneQty = computeAbandonedCartLineDiscounts([line], offer)
+    const twoQty = computeAbandonedCartLineDiscounts([{ ...line, qty: 2 }], offer)
+    expect(oneQty[key].discountHuf).toBe(1_000)
+    expect(twoQty[key].discountHuf).toBe(2_000)
+  })
+
+  it('applies no discount to a newly added product', () => {
+    const map = computeAbandonedCartLineDiscounts(
+      [
+        { lineKey: 'a', productId: 'a', qty: 1, priceHuf: 10_000 },
+        { lineKey: 'b', productId: 'b', qty: 2, priceHuf: 5_000 },
+      ],
+      { percent: 0.1, eligibleItems: [{ productId: 'a', qty: 1 }] }
+    )
+    expect(map.a.discountHuf).toBe(1_000)
+    expect(map.b.discountHuf).toBe(0)
+    expect(map.b.fullPriceQty).toBe(2)
   })
 })
