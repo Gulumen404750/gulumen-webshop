@@ -73,6 +73,8 @@ export interface Product {
    * A belső SKU ide nem kerül – az csak admin / gyártási JSON.
    */
   materials?: string[]
+  /** Nem CC0: kötelező tervező / alkotó feltüntetés a vásárlónak. */
+  requiresCreatorAttribution?: boolean
 }
 
 /** Mock mód: egyetlen időpont a sourcing deal saleFrom/saleTo generáláshoz; node folyamat életében stabil (első hívásnál rögzítve). */

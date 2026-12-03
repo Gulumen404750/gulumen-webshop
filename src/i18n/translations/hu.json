@@ -385,6 +385,8 @@
     "likesCount": "{count} kedveli",
     "popular": "Népszerű termék",
     "badge3D": "3D Nyomtatott",
+    "creatorAttributionBadgeLabel": "A tervezőt / alkotót fel kell tüntetni",
+    "creatorAttributionLegend": "Ez a lila csillag azt jelenti, hogy a tervezőt / alkotót fel kell tüntetni.",
     "selectColorToAdd": "Válaszd ki a színt a kosárba tétel előtt.",
     "selectColorHint": "A kosárba a kiválasztott szín kerül; a termékfotó csak illusztráció.",
     "selectColorHintWithPhotos": "A kiválasztott színhez tartozó termékfotók jelennek meg; a kosárba is ez a szín kerül.",

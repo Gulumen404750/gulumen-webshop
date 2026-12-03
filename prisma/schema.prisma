@@ -53,6 +53,8 @@ model Product {
   active           Boolean  @default(true)
   archived         Boolean  @default(false)
   isColorable      Boolean  @default(false)
+  /// Nem CC0: a tervező / alkotó feltüntetése kötelező (storefront jelvény).
+  requiresCreatorAttribution Boolean @default(false)
   likesCount       Int      @default(0)
   /// Termékoldal megtekintések (kattintások) – bot/admin nélkül növelve.
   viewsCount       Int      @default(0)

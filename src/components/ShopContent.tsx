@@ -12,6 +12,7 @@ import { SearchNoResultsEmptyState } from '@/components/empty-states/SearchNoRes
 import { ShopFiltersDrawer } from '@/components/ShopFiltersDrawer'
 import { useLocale } from '@/context/LocaleContext'
 import { matchesProductSearch } from '@/lib/product-search'
+import { CreatorAttributionLegend } from '@/components/CreatorAttributionLegend'
 
 const defaultStockProducts = mockProducts.filter((p) => p.type !== 'sourcing_deal')
 /** Összes termék és a többi kategória: csak nem 3D termékek. 3D kategória: csak 3D termékek – külön "doboz". */
@@ -112,6 +113,10 @@ export function ShopContent({ initialProducts }: ShopContentProps = {}) {
   const saleAlternativesAreOnSale = useMemo(
     () => saleAlternatives.some((p) => isSaleActive(p)),
     [saleAlternatives]
+  )
+  const showCreatorAttributionLegend = useMemo(
+    () => filtered.some((p) => p.requiresCreatorAttribution === true),
+    [filtered]
   )
 
   const INITIAL_PAGE_SIZE = 12
@@ -224,6 +229,7 @@ export function ShopContent({ initialProducts }: ShopContentProps = {}) {
               </ProductStaggerItem>
             ))}
           </div>
+          {showCreatorAttributionLegend && filtered.length > 0 && <CreatorAttributionLegend />}
           {hasMore && (
             <div className="mt-8 text-center">
               <button

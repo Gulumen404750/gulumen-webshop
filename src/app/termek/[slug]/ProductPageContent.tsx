@@ -24,6 +24,7 @@ import { Lightbox } from '@/components/Lightbox'
 import dynamic from 'next/dynamic'
 import { Product360Viewer } from '@/components/Product360Viewer'
 import { SoldImpactOverlay } from '@/components/SoldImpactOverlay'
+import { CreatorAttributionBadge } from '@/components/CreatorAttributionBadge'
 
 import { ModelLoadingPlaceholder } from '@/components/ModelLoadingPlaceholder'
 
@@ -282,6 +283,8 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
   }, [product.id, showLikes, userId])
 
   const displayLikes = likesCount
+  const showCreatorAttribution = product.requiresCreatorAttribution === true
+  const creatorAttributionLabel = t('product.creatorAttributionBadgeLabel')
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -299,6 +302,12 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
             {has3DModel && show3DViewer ? (
               <div className="space-y-3">
                 <div className="relative aspect-[3/4] sm:aspect-square rounded-xl border border-[var(--border)] bg-[var(--card-bg)] overflow-hidden">
+                  {showCreatorAttribution && (
+                    <CreatorAttributionBadge
+                      label={creatorAttributionLabel}
+                      className="absolute top-3 right-3 z-20"
+                    />
+                  )}
                   <ProductModelViewer
                     src={product.modelUrl!}
                     alt={productName}
@@ -372,6 +381,12 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                 onKeyDown={(e) => e.key === 'Enter' && setLightboxOpen(true)}
                 aria-label={t('product.openGallery')}
               >
+                {showCreatorAttribution && (
+                  <CreatorAttributionBadge
+                    label={creatorAttributionLabel}
+                    className="absolute top-3 right-3 z-20"
+                  />
+                )}
                 <SafeProductImage
                   src={cdnGalleryMainUrl(mainImage)}
                   alt={productName}
