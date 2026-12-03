@@ -348,6 +348,11 @@ export const threeDSubcategories = [
   { slug: '3d-eszkozok', name: 'Eszközök', nameEn: 'Tools', nameDe: 'Werkzeuge', nameRo: 'Unelte', icon: '🔧' },
   { slug: '3d-kreativ', name: 'Kreatív', nameEn: 'Creative', nameDe: 'Kreativ', nameRo: 'Creativ', icon: '🧩' },
   { slug: '3d-ajandek', name: 'Ajándék', nameEn: 'Gift', nameDe: 'Geschenk', nameRo: 'Cadou', icon: '🎁' },
+  { slug: '3d-kisallat', name: 'Kisállat', nameEn: 'Pets', nameDe: 'Haustiere', nameRo: 'Animale de companie', icon: '🐾' },
+  { slug: '3d-iroda', name: 'Iroda', nameEn: 'Office', nameDe: 'Büro', nameRo: 'Birou', icon: '🗂️' },
+  { slug: '3d-furdoszoba', name: 'Fürdőszoba', nameEn: 'Bathroom', nameDe: 'Badezimmer', nameRo: 'Baie', icon: '🛁' },
+  { slug: '3d-szezonalis', name: 'Szezonális', nameEn: 'Seasonal', nameDe: 'Saisonal', nameRo: 'Sezonier', icon: '🎄' },
+  { slug: '3d-hobbi', name: 'Hobbi', nameEn: 'Hobby', nameDe: 'Hobby', nameRo: 'Hobby', icon: '🎯' },
 ] as const
 
 export type ThreeDSubcategorySlug = (typeof threeDSubcategories)[number]['slug']
@@ -355,6 +360,16 @@ export type ThreeDSubcategorySlug = (typeof threeDSubcategories)[number]['slug']
 /** Termék 3D nyomtatott, ha category 3d- prefixű. */
 export function is3DProduct(product: Product): boolean {
   return (product.category?.startsWith?.('3d-') ?? false)
+}
+
+/** Érvényes GLB / model URL (nem üres). */
+export function hasValidModelUrl(modelUrl?: string | null): boolean {
+  return Boolean((modelUrl ?? '').trim())
+}
+
+/** Termékoldali 3D viewer, ha van betölthető modell (új 3d-* kategóriák is). */
+export function productHas3DViewer(product: Product): boolean {
+  return hasValidModelUrl(product.modelUrl)
 }
 
 /** Kategória neve a kiválasztott nyelv szerint. */

@@ -32,7 +32,7 @@ const ProductModelViewer = dynamic(
   () => import('@/components/ProductModelViewer').then((m) => m.ProductModelViewer),
   { ssr: false, loading: () => <ModelLoadingPlaceholder /> }
 )
-import { is3DProduct } from '@/lib/data'
+import { productHas3DViewer } from '@/lib/data'
 import {
   getAvailableColorVariants,
   shouldShowStorefrontColorPicker,
@@ -153,7 +153,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
   )
   const hasMultipleImages = images.length > 1
   const has360 = product.images360 && product.images360.length > 0
-  const has3DModel = is3DProduct(product) && product.modelUrl
+  const has3DModel = productHas3DViewer(product)
 
   const saleActive = useSaleActive(product)
   const priceHuf = saleActive && product.discountPriceHuf ? product.discountPriceHuf : product.priceHuf

@@ -8,6 +8,7 @@ import {
   marketingUnsubscribeUrl,
 } from '@/lib/marketing-consent'
 import { sendMail } from '@/lib/mail'
+import { buildGulumenEmailLogoHeader } from '@/lib/email-branding'
 
 export type BulkEmailRecipient = {
   email: string
@@ -26,6 +27,17 @@ function escapeHtml(s: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+}
+
+export function buildAdminBulkRecipientEmailHtml(params: {
+  greeting: string
+  bodyHtml: string
+  unsubFooterHtml: string
+}): string {
+  return `${buildGulumenEmailLogoHeader()}
+<p>${escapeHtml(params.greeting)}</p>
+${params.bodyHtml}
+<p style="color:#666;font-size:13px;">— Gulumen</p>${params.unsubFooterHtml}`
 }
 
 function toHtmlFromPlain(text: string): string {
@@ -77,7 +89,11 @@ export async function sendAdminBulkEmail(params: {
     }
 
     const text = `${greeting}\n\n${body}\n\n— Gulumen${unsubFooterText}`
-    const fullHtml = `<p>${escapeHtml(greeting)}</p>\n${html}\n<p style="color:#666;font-size:13px;">— Gulumen</p>${unsubFooterHtml}`
+    const fullHtml = buildAdminBulkRecipientEmailHtml({
+      greeting,
+      bodyHtml: html,
+      unsubFooterHtml,
+    })
 
     const result = await sendOne({
       to: r.email,

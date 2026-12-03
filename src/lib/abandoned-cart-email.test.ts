@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildAbandonedCartOfferEmail, buildAbandonedCartReminderEmail } from './abandoned-cart-email'
+import { getGulumenEmailLogoUrl } from './email-branding'
 
 const lines = [
   {
@@ -28,6 +29,8 @@ describe('abandoned cart email', () => {
     expect(subject).toContain('15%')
     expect(html).toContain('#0b1220')
     expect(html).toContain('#38bdf8')
+    expect(html).toContain('alt="Gulumen"')
+    expect(html).toContain(getGulumenEmailLogoUrl('https://gulumen.hu'))
     expect(html).toContain('Gulumen minta')
     expect(html).toContain('https://gulumen.b-cdn.net/p1.jpg')
     expect(html).toContain(restoreUrl)
@@ -48,6 +51,8 @@ describe('abandoned cart email', () => {
     })
     expect(html).toContain(restoreUrl)
     expect(html).toContain('#111827')
+    expect(html).toContain('alt="Gulumen"')
+    expect(html).toContain('/icon.png')
     expect(html).toContain('2026. szeptember 3.')
     expect(html).toContain('visszaállító link')
   })

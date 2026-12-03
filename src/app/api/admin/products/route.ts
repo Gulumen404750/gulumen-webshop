@@ -15,6 +15,7 @@ import { z } from 'zod'
 import { isValidProductSku, normalizeProductSku, skuZodMessage } from '@/lib/product-sku'
 import { allocateNextProductSku, isSkuUniqueConstraintError } from '@/lib/product-sku-db'
 import { resolveProductMaterials } from '@/lib/filamentMaterials'
+import { sanitizeMediaUrl } from '@/lib/sanitize-media-url'
 
 async function uniqueProductSlug(base: string): Promise<string> {
   const root = slugifyProduct(base)
@@ -237,7 +238,7 @@ export async function POST(request: Request) {
     images: ingested.images ?? images.images,
     images360: ingested.images360 ?? images.images360,
     colorImages,
-    modelUrl: d.modelUrl ?? null,
+    modelUrl: d.modelUrl != null ? sanitizeMediaUrl(d.modelUrl, 'persist') : null,
     priceHuf: d.priceHuf,
     priceEur: d.priceEur,
     discountPriceHuf: d.discountPriceHuf ?? null,

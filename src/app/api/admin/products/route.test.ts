@@ -85,6 +85,30 @@ describe('POST /api/admin/products image ingest', () => {
     expect(payload.data.sku).toBe('GUL-0000000001')
   })
 
+  it('strips AccessKey from pasted CDN URLs before persisting', async () => {
+    const { POST } = await import('@/app/api/admin/products/route')
+    const res = await POST(
+      new Request('http://localhost/api/admin/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug: 'cdn-key-test',
+          name: 'CDN key test',
+          category: 'hatizsak',
+          priceHuf: 12000,
+          priceEur: 30,
+          image: 'https://gulumen.b-cdn.net/products/x.webp?AccessKey=must-not-store',
+          images: ['https://gulumen.b-cdn.net/products/x.webp?AccessKey=must-not-store'],
+        }),
+      })
+    )
+    expect(res.status).toBe(200)
+    const payload = create.mock.calls[0][0] as { data: { image: string; images: string[] } }
+    const stored = JSON.stringify(payload.data).toLowerCase()
+    expect(stored).not.toContain('accesskey')
+    expect(payload.data.image).toBe('https://gulumen.b-cdn.net/products/x.webp')
+  })
+
   it('returns 400 and does not create the product when ingest fails', async () => {
     const { RemoteImageIngestError } = await import('@/lib/ingest-remote-image')
     ingestRemoteImageUrl.mockRejectedValue(
