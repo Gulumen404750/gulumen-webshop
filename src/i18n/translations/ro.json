@@ -370,6 +370,8 @@
     "likesCount": "{count} apreciază",
     "popular": "Produs popular",
     "badge3D": "Printat 3D",
+    "creatorAttributionBadgeLabel": "Designerul / creatorul trebuie menționat",
+    "creatorAttributionLegend": "Această stea mov înseamnă că designerul / creatorul trebuie creditat.",
     "selectColorToAdd": "Selectează culoarea înainte de adăugare în coș.",
     "selectColorHint": "În coș se adaugă culoarea selectată; fotografia produsului este doar ilustrativă.",
     "selectColorHintWithPhotos": "Se afișează fotografiile culorii selectate; aceeași culoare ajunge și în coș.",

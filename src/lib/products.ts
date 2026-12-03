@@ -45,6 +45,7 @@ function dbProductToProduct(row: {
   saleStartAt: Date | null
   saleEndAt: Date | null
   isColorable: boolean
+  requiresCreatorAttribution: boolean
   likesCount: number
   type: string
   sourcingEnabled: boolean
@@ -106,6 +107,7 @@ function dbProductToProduct(row: {
     maxOrders: row.maxOrders ?? undefined,
     likesCount: row.likesCount,
     isColorable: row.isColorable,
+    requiresCreatorAttribution: row.requiresCreatorAttribution,
     materials: Array.isArray(row.materials)
       ? row.materials.filter((m): m is string => typeof m === 'string' && m.trim().length > 0)
       : undefined,

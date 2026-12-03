@@ -385,6 +385,8 @@
     "likesCount": "{count} like this",
     "popular": "Popular product",
     "badge3D": "3D Printed",
+    "creatorAttributionBadgeLabel": "The designer / creator must be credited",
+    "creatorAttributionLegend": "This purple star means the designer/creator must be credited.",
     "selectColorToAdd": "Select a colour before adding to cart.",
     "selectColorHint": "The selected colour will be added to the cart; the product photo is for illustration only.",
     "selectColorHintWithPhotos": "Photos for the selected colour are shown; that colour is also added to the cart.",

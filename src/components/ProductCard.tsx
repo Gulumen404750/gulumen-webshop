@@ -19,6 +19,7 @@ import { StorefrontPrice } from '@/components/StorefrontPrice'
 import { useToast } from '@/context/ToastContext'
 import { useWishlist } from '@/context/WishlistContext'
 import { Lock } from 'lucide-react'
+import { CreatorAttributionBadge } from '@/components/CreatorAttributionBadge'
 
 /** Elérhető készlet: stock = product.stock (getDisplayStock); sourcing_deal = maxOrders - ordersCount (0 ha nem vehető). serverNow = hydration egyezés listán. */
 function getAvailableStock(product: Product, serverNow?: number): number {
@@ -163,6 +164,8 @@ export function ProductCard({
   const imageSrc = cdnCardUrl(product.image || getGalleryImagesForColor(product)[0] || '')
   const displayName = getProductName(product, locale)
   const likesGlow = likesCount > 25 ? 'product-likes-glow-strong' : likesCount > 10 ? 'product-likes-glow' : ''
+  const showCreatorAttribution = product.requiresCreatorAttribution === true
+  const creatorAttributionLabel = t('product.creatorAttributionBadgeLabel')
 
   return (
     <Link
@@ -183,7 +186,15 @@ export function ProductCard({
             priority={priority}
             optimize
           />
-          <div className="absolute top-3 right-3 z-10 flex items-center gap-1">
+          {showCreatorAttribution && (
+            <CreatorAttributionBadge
+              label={creatorAttributionLabel}
+              className="absolute top-3 right-3 z-20"
+            />
+          )}
+          <div
+            className={`absolute z-10 flex items-center gap-1 ${showCreatorAttribution ? 'top-14 right-3' : 'top-3 right-3'}`}
+          >
             <button
               type="button"
               onClick={onWishlistLikeClick}
