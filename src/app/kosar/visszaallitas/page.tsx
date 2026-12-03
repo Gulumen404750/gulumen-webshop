@@ -38,6 +38,7 @@ function RestoreCartInner() {
             discountValue: number
             minOrderHuf: number | null
             source?: string
+            validUntil?: string | null
             eligibleItems?: { productId: string; qty: number; options?: CartItem['options'] }[]
           } | null
         } | null
@@ -58,6 +59,7 @@ function RestoreCartInner() {
             discountValue: data.coupon.discountValue,
             minOrderHuf: data.coupon.minOrderHuf,
             source: data.coupon.source ?? 'abandoned_cart',
+            validUntil: data.coupon.validUntil ?? null,
             eligibleItems: Array.isArray(data.coupon.eligibleItems)
               ? data.coupon.eligibleItems.map((item) => ({
                   productId: item.productId,

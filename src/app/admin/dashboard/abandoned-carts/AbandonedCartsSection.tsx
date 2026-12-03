@@ -6,6 +6,7 @@ import {
   type AbandonedCartOfferPercent,
   type AdminCartSnapshotRow,
 } from '@/lib/cart-snapshot'
+import { formatAbandonedCartValidityAdmin } from '@/lib/abandoned-cart-validity'
 import { MarketingBadge } from '@/components/admin/MarketingBadge'
 
 type Filter = 'abandoned' | 'all'
@@ -16,14 +17,7 @@ function formatHuf(n: number): string {
 }
 
 function formatDt(iso: string | null): string {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleString('hu-HU', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatAbandonedCartValidityAdmin(iso)
 }
 
 function CartLines({ lines }: { lines: AdminCartSnapshotRow['lines'] }) {
@@ -126,9 +120,17 @@ export function AbandonedCartsSection() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Küldési hiba')
       if (data.emailSent) {
+        const until =
+          typeof data.restoreExpiresAt === 'string'
+            ? formatAbandonedCartValidityAdmin(data.restoreExpiresAt)
+            : typeof data.validUntil === 'string'
+              ? formatAbandonedCartValidityAdmin(data.validUntil)
+              : null
         setToast({
           type: 'ok',
-          text: `Kedvezmény e-mail elküldve (${percent}%): ${data.couponCode}`,
+          text: `Kedvezmény e-mail elküldve (${percent}%): ${data.couponCode}${
+            until ? ` · érvényes: ${until}-ig (kupon + visszaállító link)` : ''
+          }`,
         })
       } else {
         const detail =
@@ -159,9 +161,15 @@ export function AbandonedCartsSection() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Küldési hiba')
+      const until =
+        typeof data.restoreExpiresAt === 'string'
+          ? formatAbandonedCartValidityAdmin(data.restoreExpiresAt)
+          : null
       setToast({
         type: 'ok',
-        text: `Alap emlékeztető e-mail elküldve: ${data.to ?? 'a vásárló címére'}`,
+        text: `Alap emlékeztető e-mail elküldve: ${data.to ?? 'a vásárló címére'}${
+          until ? ` · visszaállító link érvényes: ${until}-ig` : ''
+        }`,
       })
     } catch (e) {
       setToast({ type: 'error', text: e instanceof Error ? e.message : 'Küldési hiba' })
@@ -310,6 +318,31 @@ export function AbandonedCartsSection() {
                       {cart.lastOfferCouponCode && ` (${cart.lastOfferCouponCode})`}
                     </p>
                   )}
+                  {cart.restoreExpiresAt && (
+                    <p className="text-xs text-muted mt-1">
+                      Visszaállító link érvényes:{' '}
+                      <span className="text-foreground font-medium">
+                        {formatDt(cart.restoreExpiresAt)}-ig
+                      </span>
+                    </p>
+                  )}
+                  {cart.lastOfferValidUntil && (
+                    <p className="text-xs text-muted mt-1">
+                      Aktív elhagyott-kosár kupon érvényes:{' '}
+                      <span className="text-foreground font-medium">
+                        {formatDt(cart.lastOfferValidUntil)}-ig
+                      </span>
+                      {cart.restoreExpiresAt &&
+                      cart.lastOfferValidUntil !== cart.restoreExpiresAt ? (
+                        <span className="text-amber-700 dark:text-amber-400">
+                          {' '}
+                          (eltér a legutóbbi visszaállító link lejáratától)
+                        </span>
+                      ) : cart.restoreExpiresAt ? (
+                        <span> (megegyezik a visszaállító linkkel)</span>
+                      ) : null}
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {cart.isAbandoned && (
@@ -385,7 +418,9 @@ export function AbandonedCartsSection() {
                       </div>
                       <p className="text-xs text-muted">
                         Személyes kuponkódot generál (egyszer használható, 14 nap), és elküldi a
-                        fenti e-mail címre.
+                        fenti e-mail címre. A kupon és a visszaállító link lejárata megegyezik; az
+                        admin felületen és az e-mailben ugyanaz az időpont jelenik meg (
+                        Europe/Budapest).
                       </p>
 
                       <div className="border-t border-[var(--border)] pt-3 flex flex-wrap items-center gap-2">

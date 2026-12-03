@@ -43,9 +43,12 @@ describe('abandoned cart email', () => {
       lines,
       subtotalHuf: 24_000,
       restoreUrl,
+      restoreExpiresAtStr: '2026. szeptember 3.',
       footerHtml: '',
     })
     expect(html).toContain(restoreUrl)
     expect(html).toContain('#111827')
+    expect(html).toContain('2026. szeptember 3.')
+    expect(html).toContain('visszaállító link')
   })
 })

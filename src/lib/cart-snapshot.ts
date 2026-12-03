@@ -43,6 +43,10 @@ export type AdminCartSnapshotRow = {
   lastOfferAt: string | null
   lastOfferPercent: number | null
   lastOfferCouponCode: string | null
+  /** Visszaállító deep link lejárata (ISO). Ajánlatnál megegyezik a kupon `validUntil`-tel. */
+  restoreExpiresAt: string | null
+  /** Utolsó elhagyott-kosár kupon lejárata (ISO), ha van `lastOfferCouponId`. */
+  lastOfferValidUntil: string | null
   /** Élő (szinkronizált) kosár – admin „Élő kosár”. */
   liveLines: CartSnapshotLine[]
   /** Ajánlat / emlékeztető kiküldésekor befagyasztott kosár. */
@@ -194,10 +198,13 @@ export async function listAdminCartSnapshots(options?: {
     couponIds.length > 0
       ? await prisma.coupon.findMany({
           where: { id: { in: couponIds } },
-          select: { id: true, code: true },
+          select: { id: true, code: true, validUntil: true },
         })
       : []
   const codeById = new Map(coupons.map((c) => [c.id, c.code]))
+  const validUntilById = new Map(
+    coupons.map((c) => [c.id, c.validUntil?.toISOString() ?? null])
+  )
 
   const result: AdminCartSnapshotRow[] = []
 
@@ -231,6 +238,10 @@ export async function listAdminCartSnapshots(options?: {
       lastOfferCouponCode: row.lastOfferCouponId
         ? codeById.get(row.lastOfferCouponId) ?? null
         : null,
+      restoreExpiresAt: row.restoreExpiresAt?.toISOString() ?? null,
+      lastOfferValidUntil: row.lastOfferCouponId
+        ? validUntilById.get(row.lastOfferCouponId) ?? null
+        : null,
       liveLines: lines,
       frozenLines: frozenComputed?.lines ?? null,
       frozenItemCount: frozenComputed?.itemCount ?? null,
@@ -263,7 +274,14 @@ export async function sendAbandonedCartOffer(
   userId: string,
   percent: AbandonedCartOfferPercent
 ): Promise<
-  | { ok: true; couponCode: string; emailSent: boolean; emailError?: string }
+  | {
+      ok: true
+      couponCode: string
+      emailSent: boolean
+      emailError?: string
+      validUntil: string
+      restoreExpiresAt: string
+    }
   | { ok: false; error: string }
 > {
   if (!isDbConfigured()) {
@@ -349,18 +367,24 @@ export async function sendAbandonedCartOffer(
     restoreUrl: abandonedCartRestoreUrl(restoreToken),
   })
 
+  const validUntilIso = validUntil.toISOString()
   return {
     ok: true,
     couponCode: code,
     emailSent: emailResult.ok,
     emailError: emailResult.ok ? undefined : emailResult.error,
+    validUntil: validUntilIso,
+    restoreExpiresAt: validUntilIso,
   }
 }
 
 /** Alap emlékeztető e-mail kupon nélkül a kosár e-mail címére. */
 export async function sendAbandonedCartReminder(
   userId: string
-): Promise<{ ok: true; emailSent: boolean; to: string } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; emailSent: boolean; to: string; restoreExpiresAt: string }
+  | { ok: false; error: string }
+> {
   if (!isDbConfigured()) {
     return { ok: false, error: 'Database not configured' }
   }
@@ -412,13 +436,19 @@ export async function sendAbandonedCartReminder(
     lines,
     subtotalHuf,
     restoreUrl: abandonedCartRestoreUrl(restoreToken),
+    restoreExpiresAt,
   })
 
   if (!emailResult.ok) {
     return { ok: false, error: emailResult.error }
   }
 
-  return { ok: true, emailSent: true, to: snapshot.user.email }
+  return {
+    ok: true,
+    emailSent: true,
+    to: snapshot.user.email,
+    restoreExpiresAt: restoreExpiresAt.toISOString(),
+  }
 }
 
 export type AbandonedCartRestoreCoupon = {

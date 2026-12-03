@@ -17,6 +17,8 @@ export type StoredTypedCoupon = {
   minOrderHuf: number | null
   source?: string | null
   eligibleItems?: AbandonedCartEligibleItem[]
+  /** ISO – elhagyott-kosár ajánlat / visszaállító link (ugyanaz, mint a kupon `validUntil`). */
+  validUntil?: string | null
 }
 
 export function readTypedCoupon(): StoredTypedCoupon | null {
@@ -36,6 +38,10 @@ export function readTypedCoupon(): StoredTypedCoupon | null {
       minOrderHuf: parsed.minOrderHuf == null ? null : Math.floor(parsed.minOrderHuf),
       source: parsed.source ? String(parsed.source) : undefined,
       eligibleItems: parseEligibleItems(parsed.eligibleItems),
+      validUntil:
+        parsed.validUntil != null && String(parsed.validUntil).trim()
+          ? String(parsed.validUntil).trim()
+          : undefined,
     }
   } catch {
     return null
