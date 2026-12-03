@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildCartCouponPreviewInputs,
   cartCouponDiscountPercent,
+  checkoutPercentCouponLabelFraction,
 } from './cart-coupon-preview'
 import { computeCheckoutTotals } from './checkout'
 
@@ -80,5 +81,28 @@ describe('buildCartCouponPreviewInputs', () => {
     expect(oneQty.couponDiscountHuf).toBe(1000)
     expect(twoQty.couponDiscountHuf).toBe(2000)
     expect(twoQty.couponDiscountHuf).toBeGreaterThan(oneQty.couponDiscountHuf)
+  })
+})
+
+describe('checkoutPercentCouponLabelFraction', () => {
+  it('shows abandoned-cart percent when no other percent coupon is active', () => {
+    expect(checkoutPercentCouponLabelFraction(0, 0.1)).toBe(0.1)
+    expect(checkoutPercentCouponLabelFraction(0, 0.15)).toBe(0.15)
+    expect(Math.round(checkoutPercentCouponLabelFraction(0, 0.1) * 100)).toBe(10)
+  })
+
+  it('shows selected or typed percent when one is active', () => {
+    expect(checkoutPercentCouponLabelFraction(0.1, null)).toBe(0.1)
+    expect(checkoutPercentCouponLabelFraction(0.2, undefined)).toBe(0.2)
+  })
+
+  it('prefers extra percent over abandoned-cart for combined checkout label', () => {
+    expect(checkoutPercentCouponLabelFraction(0.1, 0.15)).toBe(0.1)
+  })
+
+  it('never yields a display percent of 0 when abandoned-cart percent applies alone', () => {
+    const label = checkoutPercentCouponLabelFraction(0, 0.1)
+    expect(label).toBeGreaterThan(0)
+    expect(Math.round(label * 100)).not.toBe(0)
   })
 })

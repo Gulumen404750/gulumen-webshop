@@ -73,3 +73,15 @@ export function cartCouponDiscountPercent(inputs: CartCouponPreviewInputs): numb
   }
   return 0
 }
+
+/**
+ * Fizetés összesítő: %-os kupon címke. Kombinált esetben a választott/extra %,
+ * csak elhagyott-kosár kuponnál pedig annak %-a (nem 0%).
+ */
+export function checkoutPercentCouponLabelFraction(
+  effectiveCouponPercent: number,
+  abandonedCartPercent: number | null | undefined
+): number {
+  if (effectiveCouponPercent > 0) return effectiveCouponPercent
+  return abandonedCartPercent ?? 0
+}
