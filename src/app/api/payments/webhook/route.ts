@@ -13,6 +13,7 @@ import { cancelPendingOrderWithStockRestore } from '@/lib/stuck-payments'
 import type { PaymentTransactionStatus } from '@/lib/payment-transactions'
 import { secureCompare } from '@/lib/secure-compare'
 import { dispatchProductionJobForPaidOrder } from '@/lib/production-dispatch'
+import { enqueueOrderForPrintingSafe } from '@/lib/print-queue/enqueue'
 import { stripeCheckoutAmountMatches } from '@/lib/checkout-payment-methods'
 
 /**
@@ -157,6 +158,7 @@ async function applyTransactionOutcome(
 
     try {
       await dispatchProductionJobForPaidOrder(order.id)
+      await enqueueOrderForPrintingSafe(order.id)
     } catch (prodErr) {
       console.error('[payments/webhook] production job failed', order.id, prodErr)
     }

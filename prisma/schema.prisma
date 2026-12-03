@@ -66,8 +66,12 @@ model Product {
   sourcingStatus   String?  // optional cache: preview | sale | soldout | closed
   /// Sorrend: kisebb = előrébb (pl. beszerzésre rendelhető listán, kategórián belül).
   sortOrder        Int?
+  /// Becsült nyomtatási idő (perc) – nyomtatási sor becsléshez.
+  estimatedPrintMinutes Int?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+
+  printQueueItems  PrintQueueItem[]
 
   @@index([active, archived])
   @@index([category, active])
@@ -291,6 +295,7 @@ model Order {
   items             OrderItem[]
   paymentTransactions PaymentTransaction[]
   cryptoPayments    CryptoPayment[]
+  printQueueItems   PrintQueueItem[]
 
   @@index([status, createdAt])
   @@index([orderGroupId])
@@ -314,6 +319,8 @@ model OrderItem {
   sku             String?  @db.VarChar(50)
   /// Egyedi gyártási paraméterek (szín, anyag, stb.) a 3D farm / AI számára.
   parameters      Json?
+
+  printQueueItems PrintQueueItem[]
 
   @@index([productId])
   @@index([orderId])
@@ -751,6 +758,37 @@ model LuckySpin {
   createdAt   DateTime @default(now())
   @@unique([userId, weekId])
   @@index([userId, expiresAt])
+}
+
+/// 3D nyomtatási sor – fizetés után automatikusan feltöltődik.
+model PrintQueueItem {
+  id                    String    @id @default(cuid())
+  orderId               String
+  order                 Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId             String?
+  product               Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+  orderItemId           String?
+  orderItem             OrderItem? @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+  productName           String
+  category              String
+  material              String    @default("PETG")
+  color                 String?
+  quantity              Int       @default(1)
+  status                String    @default("queued")
+  assignedPrinter       String?
+  assignedBot           String?
+  estimatedPrintMinutes Int       @default(120)
+  orderedAt             DateTime
+  startedAt             DateTime?
+  completedAt           DateTime?
+  priority              Int       @default(0)
+  notes                 String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([orderItemId])
+  @@index([orderId])
+  @@index([status, category, material, orderedAt])
 }
 
 /// CoinGate (vagy más provider) kriptó fizetés állapota – rendelésenként több kísérlet is lehet.
