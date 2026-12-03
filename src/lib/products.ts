@@ -6,6 +6,11 @@ import { prisma, isDbConfigured } from '@/lib/prisma'
 import type { Product, Condition } from '@/lib/data'
 import { normalizeColorImages, normalizeColorVariants } from '@/lib/filamentColors'
 import { buildProductGallery, normalizeImageUrl, isValidImageUrl } from '@/lib/product-images'
+import {
+  sanitizeColorImagesMedia,
+  sanitizeMediaUrl,
+  sanitizeMediaUrlList,
+} from '@/lib/sanitize-media-url'
 import { productSlugLookupCandidates } from '@/lib/slug'
 
 function mapCondition(c: string): Condition {
@@ -58,11 +63,26 @@ function dbProductToProduct(row: {
   const descEn = row.description_en || row.description_hu || row.description_de || row.description_ro
   const colorVariants = normalizeColorVariants(row.colorImages)
   const colorImages = normalizeColorImages(row.colorImages)
-  const mainImage =
+  const mainImageRaw =
     typeof row.image === 'string' && isValidImageUrl(normalizeImageUrl(row.image))
       ? normalizeImageUrl(row.image)
       : ''
-  const gallery = buildProductGallery(mainImage, row.images)
+  const mainImage = sanitizeMediaUrl(mainImageRaw, 'public')
+  const gallery = sanitizeMediaUrlList(buildProductGallery(mainImageRaw, row.images), 'public')
+  const images360Sanitized = row.images360?.length
+    ? sanitizeMediaUrlList(
+        row.images360.filter((u) => typeof u === 'string' && u.trim()),
+        'public'
+      )
+    : undefined
+  const colorImagesSanitized =
+    colorVariants.length > 0
+      ? (sanitizeColorImagesMedia(colorVariants, 'public') as typeof colorVariants)
+      : Object.keys(colorImages).length > 0
+        ? (sanitizeColorImagesMedia(colorImages, 'public') as typeof colorImages)
+        : undefined
+  const modelUrlSanitized =
+    row.modelUrl != null ? sanitizeMediaUrl(row.modelUrl, 'public') || undefined : undefined
   return {
     id: row.id,
     slug: row.slug,
@@ -77,16 +97,16 @@ function dbProductToProduct(row: {
     description_ro: row.description_ro || undefined,
     condition: mapCondition(row.condition),
     category: row.category,
-    image: mainImage || gallery[0] || row.image || '',
+    image: mainImage || gallery[0] || sanitizeMediaUrl(row.image, 'public') || '',
     images: gallery,
-    images360: row.images360?.length ? row.images360.filter((u) => typeof u === 'string' && u.trim()) : undefined,
+    images360: images360Sanitized?.length ? images360Sanitized : undefined,
     colorImages:
       colorVariants.length > 0
-        ? colorVariants
+        ? (colorImagesSanitized as typeof colorVariants)
         : Object.keys(colorImages).length > 0
-          ? colorImages
+          ? (colorImagesSanitized as typeof colorImages)
           : undefined,
-    modelUrl: row.modelUrl ?? undefined,
+    modelUrl: modelUrlSanitized,
     priceHuf: row.priceHuf,
     priceEur: row.priceEur,
     discountPriceHuf: row.discountPriceHuf ?? undefined,

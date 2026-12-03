@@ -2,6 +2,11 @@
  * Termékkép URL-ek tisztítása és galéria összeállítása.
  */
 import { cleanCdnUrl, cleanCdnUrls } from '@/lib/cdn'
+import {
+  sanitizeColorImagesMedia,
+  sanitizeMediaUrl,
+  sanitizeMediaUrlList,
+} from '@/lib/sanitize-media-url'
 
 /** Egy URL érvényes-e megjelenítéshez. */
 export function isValidImageUrl(url: unknown): url is string {
@@ -62,9 +67,9 @@ export function sanitizeProductImageFields(input: {
   images?: string[] | null
   images360?: string[] | null
 }): { image: string; images: string[]; images360: string[] } {
-  const image = cleanCdnUrl(input.image ?? '')
-  const images = cleanCdnUrls(input.images)
-  const images360 = cleanCdnUrls(input.images360)
+  const image = sanitizeMediaUrl(cleanCdnUrl(input.image ?? ''), 'persist')
+  const images = sanitizeMediaUrlList(cleanCdnUrls(input.images), 'persist')
+  const images360 = sanitizeMediaUrlList(cleanCdnUrls(input.images360), 'persist')
   const gallery = images.length ? images : image ? [image] : []
   return { image: image || gallery[0] || '', images: gallery, images360 }
 }
@@ -81,17 +86,17 @@ export function sanitizeProductImagePatch(input: {
 } {
   const out: { image?: string; images?: string[]; images360?: string[] } = {}
   if (input.image !== undefined) {
-    out.image = cleanCdnUrl(input.image ?? '')
+    out.image = sanitizeMediaUrl(cleanCdnUrl(input.image ?? ''), 'persist')
   }
   if (input.images !== undefined) {
-    out.images = cleanCdnUrls(input.images)
+    out.images = sanitizeMediaUrlList(cleanCdnUrls(input.images), 'persist')
     // Ha galériát mentünk, de nincs külön fő kép a patch-ben, a galéria első eleme legyen a fő
     if (input.image === undefined && out.images[0]) {
       out.image = out.images[0]
     }
   }
   if (input.images360 !== undefined) {
-    out.images360 = cleanCdnUrls(input.images360)
+    out.images360 = sanitizeMediaUrlList(cleanCdnUrls(input.images360), 'persist')
   }
   return out
 }
@@ -101,20 +106,23 @@ export function sanitizeColorImages(
   colorImages: unknown
 ): unknown {
   if (colorImages == null) return colorImages
+  if (colorImages == null) return colorImages
+  let cleaned: unknown
   if (Array.isArray(colorImages)) {
-    return colorImages.map((v) => {
+    cleaned = colorImages.map((v) => {
       if (!v || typeof v !== 'object') return v
       const variant = v as Record<string, unknown>
       const images = Array.isArray(variant.images) ? cleanCdnUrls(variant.images as string[]) : variant.images
       return { ...variant, images }
     })
-  }
-  if (typeof colorImages === 'object') {
+  } else if (typeof colorImages === 'object') {
     const out: Record<string, string[]> = {}
     for (const [key, val] of Object.entries(colorImages as Record<string, unknown>)) {
       if (Array.isArray(val)) out[key] = cleanCdnUrls(val as string[])
     }
-    return out
+    cleaned = out
+  } else {
+    return colorImages
   }
-  return colorImages
+  return sanitizeColorImagesMedia(cleaned, 'persist')
 }
