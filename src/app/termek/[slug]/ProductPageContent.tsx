@@ -32,7 +32,7 @@ const ProductModelViewer = dynamic(
   () => import('@/components/ProductModelViewer').then((m) => m.ProductModelViewer),
   { ssr: false, loading: () => <ModelLoadingPlaceholder /> }
 )
-import { is3DProduct } from '@/lib/data'
+import { productHas3DViewer } from '@/lib/data'
 import {
   getAvailableColorVariants,
   shouldShowStorefrontColorPicker,
@@ -152,7 +152,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
   )
   const hasMultipleImages = images.length > 1
   const has360 = product.images360 && product.images360.length > 0
-  const has3DModel = is3DProduct(product) && product.modelUrl
+  const has3DModel = productHas3DViewer(product)
 
   const saleActive = useSaleActive(product)
   const priceHuf = saleActive && product.discountPriceHuf ? product.discountPriceHuf : product.priceHuf
@@ -298,15 +298,12 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
           <div className="space-y-2">
             {has3DModel && show3DViewer ? (
               <div className="space-y-3">
-                <div className="relative aspect-[3/4] sm:aspect-square rounded-xl border border-[var(--border)] bg-[var(--card-bg)] overflow-hidden">
-                  <ProductModelViewer
-                    src={product.modelUrl!}
-                    alt={productName}
-                    className="absolute inset-0 w-full h-full"
-                    selectedColorHex={selectedColor?.hex}
-                    enableFullscreen
-                  />
-                </div>
+                <ProductModelViewer
+                  src={product.modelUrl!}
+                  alt={productName}
+                  selectedColorHex={selectedColor?.hex}
+                  enableFullscreen
+                />
                 <p className="text-center text-sm text-muted">
                   {t('product.view360Hint')}
                 </p>

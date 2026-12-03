@@ -358,6 +358,16 @@ export function is3DProduct(product: Product): boolean {
   return (product.category?.startsWith?.('3d-') ?? false)
 }
 
+/** Érvényes GLB / model URL (nem üres). */
+export function hasValidModelUrl(modelUrl?: string | null): boolean {
+  return Boolean((modelUrl ?? '').trim())
+}
+
+/** Termékoldali 3D viewer, ha van betölthető modell (új 3d-* kategóriák is). */
+export function productHas3DViewer(product: Product): boolean {
+  return hasValidModelUrl(product.modelUrl)
+}
+
 /** Kategória neve a kiválasztott nyelv szerint. */
 export function getCategoryName(
   cat: { name: string; nameEn: string; nameDe?: string; nameRo?: string },

@@ -3,36 +3,45 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useLocale } from '@/context/LocaleContext'
 import { applyCspNonceToScript } from '@/lib/csp-nonce-browser'
+import {
+  MODEL_VIEWER_FILAMENT_SWATCHES,
+  applyMaterialColorToAll,
+  captureOriginalBaseColors,
+  findSwatchByHex,
+  restoreOriginalBaseColors,
+  type ModelViewerMaterial,
+} from '@/lib/product-model-viewer-colors'
 
 const MODEL_VIEWER_SCRIPT = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.1.0/model-viewer.min.js'
 
 /** Model-viewer element típusa (model API a betöltés után). */
 interface ModelViewerElement extends HTMLElement {
   model?: {
-    materials?: Array<{
-      pbrMetallicRoughness?: { setBaseColorFactor: (v: string | number[]) => void }
-    }>
+    materials?: ModelViewerMaterial[]
   }
 }
 
-function applyMaterialColor(viewer: ModelViewerElement | null, hex: string | undefined) {
-  if (!viewer?.model?.materials?.length || !hex) return
-  const mat = viewer.model.materials[0]
-  if (mat?.pbrMetallicRoughness) {
-    try {
-      mat.pbrMetallicRoughness.setBaseColorFactor(hex)
-    } catch {
-      // ignore
-    }
+function applyPreviewColor(
+  viewer: ModelViewerElement | null,
+  hex: string | undefined,
+  originals: (string | number[] | undefined)[]
+) {
+  if (!viewer?.model?.materials?.length) return
+  if (!hex) {
+    restoreOriginalBaseColors(viewer.model.materials, originals)
+    return
   }
+  applyMaterialColorToAll(viewer.model.materials, hex)
 }
 
 type Props = {
   src: string
   alt: string
   className?: string
-  /** Hex szín (pl. #c41e3a); ha megadva, az első material base color-át állítja. */
+  /** Hex szín (pl. #c41e3a); ha megadva, az anyagok base color-át állítja (szülő / kosár szín). */
   selectedColorHex?: string
+  /** Filament szín sáv a viewerben (előnézet). */
+  showFilamentColorSelector?: boolean
   /** Teljes képernyős gomb megjelenítése. */
   enableFullscreen?: boolean
   /** Mobil asztali-tip hint (pl. beágyazott teljes képernyős nézetben kapcsold ki). */
@@ -41,16 +50,32 @@ type Props = {
   onLoaded?: () => void
 }
 
-export function ProductModelViewer({ src, alt, className = '', selectedColorHex, enableFullscreen = false, showMobileHint = true, onLoaded }: Props) {
+export function ProductModelViewer({
+  src,
+  alt,
+  className = '',
+  selectedColorHex,
+  showFilamentColorSelector = true,
+  enableFullscreen = false,
+  showMobileHint = true,
+  onLoaded,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<ModelViewerElement | null>(null)
+  const originalColorsRef = useRef<(string | number[] | undefined)[]>([])
   const loadingRef = useRef(false)
   const [ready, setReady] = useState(false)
   const [modelLoaded, setModelLoaded] = useState(false)
   const [modelError, setModelError] = useState(false)
   const [showSlowLoadingHint, setShowSlowLoadingHint] = useState(false)
   const [fullscreenOpen, setFullscreenOpen] = useState(false)
+  /** null = eredeti modell szín; egyébként swatch id */
+  const [activeSwatchId, setActiveSwatchId] = useState<string | null>(null)
   const { t } = useLocale()
+
+  const previewHex =
+    selectedColorHex ??
+    (activeSwatchId ? MODEL_VIEWER_FILAMENT_SWATCHES.find((s) => s.id === activeSwatchId)?.hex : undefined)
 
   useEffect(() => {
     if (typeof document === 'undefined' || !containerRef.current) return
@@ -79,6 +104,8 @@ export function ProductModelViewer({ src, alt, className = '', selectedColorHex,
     setModelError(false)
     setShowSlowLoadingHint(false)
     setModelLoaded(false)
+    setActiveSwatchId(null)
+    originalColorsRef.current = []
     loadingRef.current = true
 
     const srcTrimmed = (src || '').trim()
@@ -96,7 +123,6 @@ export function ProductModelViewer({ src, alt, className = '', selectedColorHex,
         if (cancelled) return
       })
 
-    // Csak akkor mutatjuk a "Nagy modell…" üzenetet, ha 2–3 mp után még tényleg tölt
     const SLOW_HINT_DELAY_MS = 3000
     const slowTimer = window.setTimeout(() => {
       if (cancelled) return
@@ -114,7 +140,6 @@ export function ProductModelViewer({ src, alt, className = '', selectedColorHex,
     el.setAttribute('touch-action', 'pan-y')
     el.setAttribute('shadow-intensity', '0.8')
     el.setAttribute('auto-rotate', '')
-    // Tall phone-case models: pull camera back + wider FOV so top/bottom are not clipped on mobile.
     el.setAttribute('camera-orbit', '0deg 75deg 105%')
     el.setAttribute('min-camera-orbit', 'auto auto 90%')
     el.setAttribute('max-camera-orbit', 'auto auto 300%')
@@ -139,7 +164,15 @@ export function ProductModelViewer({ src, alt, className = '', selectedColorHex,
       } catch {
         // ignore
       }
-      applyMaterialColor(el, selectedColorHex)
+      originalColorsRef.current = captureOriginalBaseColors(el.model?.materials)
+      const externalHex = selectedColorHex?.trim()
+      if (externalHex) {
+        applyPreviewColor(el, externalHex, originalColorsRef.current)
+        const match = findSwatchByHex(externalHex)
+        setActiveSwatchId(match?.id ?? null)
+      } else {
+        applyPreviewColor(el, undefined, originalColorsRef.current)
+      }
       onLoaded?.()
     }
     const onError = () => {
@@ -165,24 +198,123 @@ export function ProductModelViewer({ src, alt, className = '', selectedColorHex,
       el.removeEventListener('error', onError)
       containerRef.current?.replaceChildren()
     }
-  }, [ready, src, alt])
+  }, [ready, src, alt, onLoaded])
 
-  // Szín frissítése betöltés után (pl. felhasználó betöltés előtt választott színt)
   useEffect(() => {
-    if (!modelLoaded || !selectedColorHex) return
-    applyMaterialColor(viewerRef.current, selectedColorHex)
+    if (!modelLoaded) return
+    const hex = selectedColorHex?.trim()
+    if (hex) {
+      applyPreviewColor(viewerRef.current, hex, originalColorsRef.current)
+      const match = findSwatchByHex(hex)
+      setActiveSwatchId(match?.id ?? null)
+    } else if (!activeSwatchId) {
+      applyPreviewColor(viewerRef.current, undefined, originalColorsRef.current)
+    } else {
+      const swatch = MODEL_VIEWER_FILAMENT_SWATCHES.find((s) => s.id === activeSwatchId)
+      applyPreviewColor(viewerRef.current, swatch?.hex, originalColorsRef.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- activeSwatchId: csak selectedColorHex változásra szinkronizálunk
   }, [modelLoaded, selectedColorHex])
 
+  const handleSelectSwatch = useCallback(
+    (swatchId: string, hex: string) => {
+      if (selectedColorHex?.trim()) return
+      setActiveSwatchId(swatchId)
+      applyPreviewColor(viewerRef.current, hex, originalColorsRef.current)
+    },
+    [selectedColorHex]
+  )
+
+  const handleResetColor = useCallback(() => {
+    if (selectedColorHex?.trim()) return
+    setActiveSwatchId(null)
+    applyPreviewColor(viewerRef.current, undefined, originalColorsRef.current)
+  }, [selectedColorHex])
+
   const srcTrimmed = (src || '').trim()
-  const attemptedUrl = typeof window !== 'undefined' && srcTrimmed ? (srcTrimmed.startsWith('http') ? srcTrimmed : `${window.location.origin}${srcTrimmed.startsWith('/') ? '' : '/'}${srcTrimmed}`) : ''
+  const attemptedUrl =
+    typeof window !== 'undefined' && srcTrimmed
+      ? srcTrimmed.startsWith('http')
+        ? srcTrimmed
+        : `${window.location.origin}${srcTrimmed.startsWith('/') ? '' : '/'}${srcTrimmed}`
+      : ''
+
+  const filamentSelectorLocked = Boolean(selectedColorHex?.trim())
+  const showSelector = showFilamentColorSelector && modelLoaded && !modelError
+
+  const filamentColorBar = showSelector ? (
+    <div
+      className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-3"
+      data-testid="model-viewer-filament-colors"
+    >
+      <p id="model-viewer-filament-label" className="text-sm font-medium text-foreground mb-2">
+        {t('product.modelFilamentPreview')}
+      </p>
+      <div
+        role="radiogroup"
+        aria-labelledby="model-viewer-filament-label"
+        className="flex flex-wrap gap-2"
+      >
+        <button
+          type="button"
+          role="radio"
+          aria-checked={activeSwatchId === null && !filamentSelectorLocked}
+          aria-label={t('product.modelFilamentReset')}
+          title={t('product.modelFilamentReset')}
+          disabled={filamentSelectorLocked}
+          onClick={handleResetColor}
+          className={`flex items-center gap-2 rounded-lg border-2 px-2.5 py-1.5 text-xs sm:text-sm transition-colors ${
+            activeSwatchId === null && !filamentSelectorLocked
+              ? 'border-accent bg-accent/10 text-foreground'
+              : 'border-[var(--border)] bg-background text-foreground hover:border-accent/50 disabled:opacity-60'
+          }`}
+        >
+          <span
+            className="w-5 h-5 rounded-full shrink-0 border border-[var(--border)] bg-gradient-to-br from-[var(--border)] to-background shadow-inner"
+            aria-hidden
+          />
+          <span>{t('product.modelFilamentReset')}</span>
+        </button>
+        {MODEL_VIEWER_FILAMENT_SWATCHES.map((swatch) => {
+          const isSelected = activeSwatchId === swatch.id
+          return (
+            <button
+              key={swatch.id}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              aria-label={swatch.name}
+              title={swatch.name}
+              disabled={filamentSelectorLocked}
+              onClick={() => handleSelectSwatch(swatch.id, swatch.hex)}
+              className={`flex items-center gap-2 rounded-lg border-2 px-2.5 py-1.5 text-xs sm:text-sm transition-colors ${
+                isSelected
+                  ? 'border-accent bg-accent/10 text-foreground'
+                  : 'border-[var(--border)] bg-background text-foreground hover:border-accent/50 disabled:opacity-60'
+              }`}
+            >
+              <span
+                className="w-5 h-5 rounded-full shrink-0 border border-[var(--border)] shadow-inner"
+                style={{ backgroundColor: swatch.hex }}
+                aria-hidden
+              />
+              <span className="hidden sm:inline">{swatch.name}</span>
+            </button>
+          )
+        })}
+      </div>
+      {filamentSelectorLocked ? (
+        <p className="mt-2 text-xs text-muted">{t('product.modelFilamentFromSelection')}</p>
+      ) : (
+        <p className="mt-2 text-xs text-muted">{t('product.modelFilamentHint')}</p>
+      )}
+    </div>
+  ) : null
 
   const renderViewerArea = useCallback(
     (isFullscreen = false) => (
       <div className={isFullscreen ? 'relative w-full h-full min-h-[60vh]' : 'absolute inset-0'}>
-        <div
-          ref={isFullscreen ? undefined : containerRef}
-          className="absolute inset-0 w-full h-full"
-        />
+        <div ref={isFullscreen ? undefined : containerRef} className="absolute inset-0 w-full h-full" />
         {enableFullscreen && !isFullscreen && (
           <button
             type="button"
@@ -201,7 +333,9 @@ export function ProductModelViewer({ src, alt, className = '', selectedColorHex,
 
   if (modelError) {
     return (
-      <div className={`${className} min-h-[280px] rounded-xl border border-[var(--border)] bg-[var(--card-bg)] flex flex-col items-center justify-center gap-3 p-6 text-center`}>
+      <div
+        className={`${className} min-h-[280px] rounded-xl border border-[var(--border)] bg-[var(--card-bg)] flex flex-col items-center justify-center gap-3 p-6 text-center`}
+      >
         <span className="text-destructive font-medium">{t('product.modelLoadError')}</span>
         <p className="text-sm text-muted max-w-sm">{t('product.modelLoadErrorHint')}</p>
         {process.env.NODE_ENV === 'development' && attemptedUrl ? (
@@ -218,18 +352,21 @@ export function ProductModelViewer({ src, alt, className = '', selectedColorHex,
 
   return (
     <>
-      <div className={`${className} relative w-full h-full`}>
-        {renderViewerArea(false)}
-        {!ready && (
-          <div className="absolute inset-0 flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card-bg)] text-muted">
-            {t('product.loadingModel')}
-          </div>
-        )}
-        {ready && showSlowLoadingHint && (
-          <div className="absolute bottom-2 left-2 right-2 z-10 text-center text-sm text-muted bg-[var(--card-bg)]/90 rounded py-1">
-            {t('product.modelStillLoading')}
-          </div>
-        )}
+      <div className={`${className} w-full flex flex-col`}>
+        <div className="relative w-full aspect-[3/4] sm:aspect-square min-h-[240px] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card-bg)]">
+          {renderViewerArea(false)}
+          {!ready && (
+            <div className="absolute inset-0 flex items-center justify-center text-muted z-[1]">
+              {t('product.loadingModel')}
+            </div>
+          )}
+          {ready && showSlowLoadingHint && (
+            <div className="absolute bottom-2 left-2 right-2 z-10 text-center text-sm text-muted bg-[var(--card-bg)]/90 rounded py-1">
+              {t('product.modelStillLoading')}
+            </div>
+          )}
+        </div>
+        {filamentColorBar}
       </div>
 
       {showMobileHint && (
@@ -255,7 +392,7 @@ export function ProductModelViewer({ src, alt, className = '', selectedColorHex,
           aria-modal="true"
           aria-label={t('product.fullscreen3D')}
         >
-          <div className="w-full max-w-4xl h-[80vh] min-h-[320px] rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--card-bg)] flex flex-col">
+          <div className="w-full max-w-4xl max-h-[90vh] rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--card-bg)] flex flex-col">
             <div className="flex justify-end p-2 border-b border-[var(--border)]">
               <button
                 type="button"
@@ -266,12 +403,13 @@ export function ProductModelViewer({ src, alt, className = '', selectedColorHex,
                 <CloseIcon className="w-6 h-6" />
               </button>
             </div>
-            <div className="flex-1 min-h-0 relative">
+            <div className="flex-1 min-h-0 relative p-2 flex flex-col">
               <ProductModelViewer
                 src={src}
                 alt={alt}
-                selectedColorHex={selectedColorHex}
-                className="absolute inset-0"
+                selectedColorHex={previewHex}
+                showFilamentColorSelector={showFilamentColorSelector}
+                className="flex-1 min-h-[50vh]"
                 showMobileHint={false}
               />
             </div>
@@ -292,7 +430,12 @@ export function ProductModelViewer({ src, alt, className = '', selectedColorHex,
 function ExpandIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"
+      />
     </svg>
   )
 }
