@@ -16,6 +16,7 @@ import { z } from 'zod'
 import { isValidProductSku, normalizeProductSku, skuZodMessage } from '@/lib/product-sku'
 import { isSkuUniqueConstraintError } from '@/lib/product-sku-db'
 import { resolveProductMaterials } from '@/lib/filamentMaterials'
+import { sanitizeMediaUrl } from '@/lib/sanitize-media-url'
 
 async function uniqueProductSlug(base: string, excludeId: string): Promise<string> {
   const root = slugifyProduct(base)
@@ -222,7 +223,9 @@ export async function PATCH(
             ? Prisma.JsonNull
             : (ingested.colorImages as Prisma.InputJsonValue),
       }),
-      ...(d.modelUrl !== undefined && { modelUrl: d.modelUrl }),
+      ...(d.modelUrl !== undefined && {
+        modelUrl: d.modelUrl === null ? null : sanitizeMediaUrl(d.modelUrl, 'persist'),
+      }),
       ...(d.priceHuf !== undefined && { priceHuf: d.priceHuf }),
       ...(d.priceEur !== undefined && { priceEur: d.priceEur }),
       ...(d.discountPriceHuf !== undefined && { discountPriceHuf: d.discountPriceHuf }),
