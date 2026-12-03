@@ -13,6 +13,8 @@ describe('checkoutErrorI18nKey', () => {
     expect(checkoutErrorI18nKey('out_of_stock', 409)).toBe('payment.errorOutOfStock')
     expect(checkoutErrorI18nKey(undefined, 429)).toBe('payment.errorRateLimited')
     expect(checkoutErrorI18nKey(undefined, 500)).toBe('payment.errorCreateSession')
+    expect(checkoutErrorI18nKey('coupon_login_required', 400)).toBe('giftClaim.loginRequired')
+    expect(checkoutErrorI18nKey('coupon_not_owned', 403)).toBe('giftClaim.errorCouponWrongUser')
   })
 })
 

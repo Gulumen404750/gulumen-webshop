@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useCart } from '@/context/CartContext'
 import { writeTypedCoupon } from '@/lib/typed-coupon-storage'
 import { useLocale } from '@/context/LocaleContext'
+import { useAuth } from '@/context/AuthContext'
 import type { CartItem } from '@/lib/cart-storage'
 
 function RestoreCartInner() {
@@ -12,7 +13,10 @@ function RestoreCartInner() {
   const router = useRouter()
   const { replaceItems } = useCart()
   const { t } = useLocale()
+  const { isLoggedIn, authChecked } = useAuth()
   const [status, setStatus] = useState<'loading' | 'error'>('loading')
+  const [restoreDone, setRestoreDone] = useState(false)
+  const [needsLoginForCoupon, setNeedsLoginForCoupon] = useState(false)
 
   useEffect(() => {
     const token = searchParams.get('token')?.trim() ?? ''
@@ -58,7 +62,8 @@ function RestoreCartInner() {
               : [],
           })
         }
-        router.replace('/kosar')
+        setNeedsLoginForCoupon(Boolean(data.coupon?.code))
+        setRestoreDone(true)
       })
       .catch(() => {
         if (!cancelled) setStatus('error')
@@ -67,7 +72,16 @@ function RestoreCartInner() {
     return () => {
       cancelled = true
     }
-  }, [searchParams, replaceItems, router])
+  }, [searchParams, replaceItems])
+
+  useEffect(() => {
+    if (!restoreDone || !authChecked) return
+    const next =
+      needsLoginForCoupon && !isLoggedIn
+        ? `/profil?next=${encodeURIComponent('/fizetes')}`
+        : '/kosar'
+    router.replace(next)
+  }, [restoreDone, authChecked, isLoggedIn, needsLoginForCoupon, router])
 
   if (status === 'error') {
     return (

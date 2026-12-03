@@ -26,6 +26,12 @@ describe('QR coupon scanner wiring', () => {
     expect(form).toContain("setError({ key: 'giftClaim.scanEmpty' })")
   })
 
+  it('redirects to login on coupon_login_required and auto-redeems after auth', () => {
+    expect(form).toContain('autoRedeemWhenLoggedIn')
+    expect(form).toContain('coupon_login_required')
+    expect(form).toContain('window.location.assign')
+  })
+
   it('hides the scanner when the token comes from the claim URL', () => {
     expect(form).toMatch(/!hideTokenInput \? \(/)
     expect(form).toContain('QrCodeScannerModal')

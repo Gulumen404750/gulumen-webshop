@@ -16,7 +16,10 @@ export function checkoutErrorI18nKey(code: string | undefined, status: number): 
     case 'coupon_used':
       return 'giftClaim.errorCouponUsed'
     case 'coupon_wrong_user':
+    case 'coupon_not_owned':
       return 'giftClaim.errorCouponWrongUser'
+    case 'coupon_login_required':
+      return 'giftClaim.loginRequired'
     case 'coupon_stack_disabled':
       return 'payment.couponCatRegStackBlocked'
     case 'points_promo_stack_disabled':
