@@ -53,6 +53,7 @@ function dbProductToProduct(row: {
   previewFrom: Date | null
   maxOrders: number | null
   sourcingStatus: string | null
+  sku?: string | null
 }): Product {
   const variants = row.variants as { size?: string; color?: string }[] | null
   const descEn = row.description_en || row.description_hu || row.description_de || row.description_ro
@@ -109,6 +110,7 @@ function dbProductToProduct(row: {
     materials: Array.isArray(row.materials)
       ? row.materials.filter((m): m is string => typeof m === 'string' && m.trim().length > 0)
       : undefined,
+    sku: row.sku?.trim() || undefined,
   }
 }
 

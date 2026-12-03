@@ -19,6 +19,7 @@ import { StorefrontPrice } from '@/components/StorefrontPrice'
 import { useToast } from '@/context/ToastContext'
 import { useWishlist } from '@/context/WishlistContext'
 import { Lock } from 'lucide-react'
+import { buildProductImageAlt } from '@/lib/product-image-alt'
 
 /** Elérhető készlet: stock = product.stock (getDisplayStock); sourcing_deal = maxOrders - ordersCount (0 ha nem vehető). serverNow = hydration egyezés listán. */
 function getAvailableStock(product: Product, serverNow?: number): number {
@@ -176,7 +177,7 @@ export function ProductCard({
         <div className="relative w-full aspect-square bg-[var(--border)] overflow-hidden">
           <SafeProductImage
             src={imageSrc}
-            alt={displayName}
+            alt={buildProductImageAlt(displayName, { context: 'card' })}
             fit="cover"
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"

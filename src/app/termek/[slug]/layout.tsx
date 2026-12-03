@@ -1,10 +1,6 @@
 import type { Metadata } from 'next'
 import { getProductBySlugAsync, getProductDescription, getProductName, getCategoryName, categories } from '@/lib/data'
-import {
-  getProductOgImageUrl,
-  OG_IMAGE_HEIGHT,
-  OG_IMAGE_WIDTH,
-} from '@/lib/product-og-image'
+import { buildProductOpenGraphImages } from '@/lib/product-og-image'
 import { getServerLocale } from '@/lib/locale-server'
 import { getConditionLabel } from '@/lib/condition-label'
 import { BASE_URL, OG_LOCALE, buildLanguageAlternates, getSiteCopy } from '@/lib/site-metadata'
@@ -39,7 +35,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     `${productName}. ${categoryName}. ${conditionLabel}. ${priceLabel}.`
   const path = `/termek/${encodeURIComponent(product.slug)}`
   const canonical = `${BASE_URL}${path}`
-  const ogImageUrl = getProductOgImageUrl(product.slug)
+  const ogImages = buildProductOpenGraphImages(product, productName)
+  const ogImageUrl = ogImages[0]?.url ?? ''
 
   return {
     title,
@@ -51,14 +48,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       url: canonical,
       siteName: SITE_NAME,
       type: 'website',
-      images: [
-        {
-          url: ogImageUrl,
-          width: OG_IMAGE_WIDTH,
-          height: OG_IMAGE_HEIGHT,
-          alt: productName,
-        },
-      ],
+      images: ogImages,
       locale: OG_LOCALE[locale],
     },
     twitter: {
