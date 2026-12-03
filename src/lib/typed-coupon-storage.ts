@@ -3,6 +3,13 @@ import { parseEligibleItems } from '@/lib/abandoned-cart-offer'
 
 const STORAGE_KEY = 'gulumen.typedCouponCode'
 
+export const TYPED_COUPON_STORAGE_EVENT = 'gulumen-typed-coupon-change'
+
+function notifyTypedCouponChange(): void {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new Event(TYPED_COUPON_STORAGE_EVENT))
+}
+
 export type StoredTypedCoupon = {
   code: string
   discountType: 'percent' | 'fixed'
@@ -10,6 +17,8 @@ export type StoredTypedCoupon = {
   minOrderHuf: number | null
   source?: string | null
   eligibleItems?: AbandonedCartEligibleItem[]
+  /** ISO – elhagyott-kosár ajánlat / visszaállító link (ugyanaz, mint a kupon `validUntil`). */
+  validUntil?: string | null
 }
 
 export function readTypedCoupon(): StoredTypedCoupon | null {
@@ -29,6 +38,10 @@ export function readTypedCoupon(): StoredTypedCoupon | null {
       minOrderHuf: parsed.minOrderHuf == null ? null : Math.floor(parsed.minOrderHuf),
       source: parsed.source ? String(parsed.source) : undefined,
       eligibleItems: parseEligibleItems(parsed.eligibleItems),
+      validUntil:
+        parsed.validUntil != null && String(parsed.validUntil).trim()
+          ? String(parsed.validUntil).trim()
+          : undefined,
     }
   } catch {
     return null
@@ -40,6 +53,7 @@ export function writeTypedCoupon(coupon: StoredTypedCoupon | null): void {
   try {
     if (!coupon) window.localStorage.removeItem(STORAGE_KEY)
     else window.localStorage.setItem(STORAGE_KEY, JSON.stringify(coupon))
+    notifyTypedCouponChange()
   } catch {
     /* ignore quota / private mode */
   }

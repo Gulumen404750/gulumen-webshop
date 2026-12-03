@@ -8,6 +8,8 @@ describe('cart page coupon preview wiring', () => {
   it('applies promo and typed coupons via computeCheckoutTotals', () => {
     expect(src).toContain('buildCartCouponPreviewInputs')
     expect(src).toContain('useStoredTypedCoupon')
+    expect(src).toContain('formatAbandonedCartValidityEmailDate')
+    expect(src).toContain('gamification.couponValidUntil')
     expect(src).toContain('useCatCoupon')
     expect(src).toContain('couponDiscountHuf')
     expect(src).not.toMatch(/coupon:\s*\{\s*percent:\s*0\s*\}/)

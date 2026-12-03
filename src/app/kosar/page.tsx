@@ -26,6 +26,8 @@ import {
 import { getLuckySpinNextTierRemaining } from '@/lib/gamification/lucky-spin'
 import { buildCartCouponPreviewInputs, cartCouponDiscountPercent } from '@/lib/cart-coupon-preview'
 import { useStoredTypedCoupon } from '@/hooks/useStoredTypedCoupon'
+import { isAbandonedCartSource } from '@/lib/abandoned-cart-offer'
+import { formatAbandonedCartValidityEmailDate } from '@/lib/abandoned-cart-validity'
 
 const CART_ADD_CONSUMED_PREFIX = 'gulumen-cart-add-consumed:'
 
@@ -99,6 +101,11 @@ export default function CartPage() {
   )
 
   const cartCouponPercentFraction = cartCouponDiscountPercent(cartCouponInputs)
+
+  const abandonedOfferValidityLabel = useMemo(() => {
+    if (!typedCoupon?.validUntil || !isAbandonedCartSource(typedCoupon.source)) return null
+    return formatAbandonedCartValidityEmailDate(typedCoupon.validUntil)
+  }, [typedCoupon])
 
   const checkoutPreview = useMemo(() => {
     const cartLines = items.map((item) => {
@@ -457,21 +464,28 @@ export default function CartPage() {
           <span>{money(subtotalHuf)}{locale === 'hu' ? <span className="text-muted"> (€{formatEur(subtotalEur)})</span> : null}</span>
         </div>
         {couponDiscountHuf > 0 && (
-          <div className="flex justify-between text-discount">
-            <span>
-              {cartCouponPercentFraction > 0
-                ? t('payment.couponDiscountWithCode', {
-                    percent: Math.round(cartCouponPercentFraction * 100),
-                  })
-                : t('payment.couponDiscountLine')}
-            </span>
-            <span>
-              −{money(couponDiscountHuf)}
-              {locale === 'hu' ? (
-                <span className="text-muted"> (€{formatEur(couponDiscountEur)})</span>
-              ) : null}
-            </span>
-          </div>
+          <>
+            <div className="flex justify-between text-discount">
+              <span>
+                {cartCouponPercentFraction > 0
+                  ? t('payment.couponDiscountWithCode', {
+                      percent: Math.round(cartCouponPercentFraction * 100),
+                    })
+                  : t('payment.couponDiscountLine')}
+              </span>
+              <span>
+                −{money(couponDiscountHuf)}
+                {locale === 'hu' ? (
+                  <span className="text-muted"> (€{formatEur(couponDiscountEur)})</span>
+                ) : null}
+              </span>
+            </div>
+            {abandonedOfferValidityLabel && (
+              <p className="text-xs text-muted">
+                {t('gamification.couponValidUntil', { date: abandonedOfferValidityLabel })}
+              </p>
+            )}
+          </>
         )}
         {luckySpinDiscountHuf > 0 && (
           <div className="flex justify-between text-discount">

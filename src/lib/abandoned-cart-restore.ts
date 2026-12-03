@@ -61,3 +61,27 @@ export function mergeLiveCartWithFrozenOffer(live: CartItem[], frozen: CartItem[
   }
   return result
 }
+
+type RestoreCartApiPayload = {
+  items?: CartItem[]
+  frozenItems?: CartItem[]
+  liveItems?: CartItem[]
+}
+
+/**
+ * Visszaállított kosár a restore API + lokális kosár alapján.
+ * A szerver által összevont `items` az elsődleges (PR #148); üres esetén kliens merge.
+ */
+export function resolveRestoredCartLines(
+  data: RestoreCartApiPayload,
+  persistedLive: CartItem[]
+): CartItem[] {
+  const serverItems = Array.isArray(data.items) ? data.items : []
+  if (serverItems.length > 0) return serverItems
+
+  const frozen = Array.isArray(data.frozenItems) ? data.frozenItems : []
+  const liveFromServer = Array.isArray(data.liveItems) ? data.liveItems : []
+  const liveUnion = mergeLiveCartWithFrozenOffer(persistedLive, liveFromServer)
+  if (frozen.length > 0) return mergeLiveCartWithFrozenOffer(liveUnion, frozen)
+  return liveUnion
+}

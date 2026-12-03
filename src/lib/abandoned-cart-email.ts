@@ -8,6 +8,7 @@ import {
   marketingUnsubscribeUrl,
 } from '@/lib/marketing-consent'
 import { sendMailRequired } from '@/lib/mail'
+import { formatAbandonedCartValidityEmailDate } from '@/lib/abandoned-cart-validity'
 
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu').replace(/\/$/, '')
 
@@ -140,6 +141,7 @@ export type SendAbandonedCartReminderEmailParams = {
   lines: CartSnapshotLine[]
   subtotalHuf: number
   restoreUrl: string
+  restoreExpiresAt: Date
 }
 
 export function buildAbandonedCartReminderEmail(params: {
@@ -147,12 +149,14 @@ export function buildAbandonedCartReminderEmail(params: {
   lines: CartSnapshotLine[]
   subtotalHuf: number
   restoreUrl: string
+  restoreExpiresAtStr: string
   footerHtml: string
 }): { subject: string; html: string } {
   const inner = `
     <tr><td style="padding:28px 28px 8px">
       <p style="margin:0 0 12px;font-size:22px;font-weight:700;color:${TEXT}">${escapeHtml(params.greeting)}</p>
       <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:${MUTED}">Észrevettük, hogy termékeket hagytál a kosaradban. Egy kattintással visszaállítjuk a kosarat, és folytathatod a vásárlást.</p>
+      <p style="margin:0 0 18px;font-size:13px;color:${MUTED}">A visszaállító link <strong style="color:${TEXT}">${escapeHtml(params.restoreExpiresAtStr)}</strong>-ig érvényes.</p>
     </td></tr>
     <tr><td style="padding:0 28px 8px">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${productCardsHtml(params.lines)}</table>
@@ -197,7 +201,7 @@ export function buildAbandonedCartOfferEmail(params: {
     </td></tr>
     <tr><td style="padding:18px 28px 8px">${ctaButtonHtml(params.restoreUrl, 'Kosár megnyitása és vásárlás')}</td></tr>
     <tr><td style="padding:8px 28px 24px">
-      <p style="margin:0;font-size:12px;color:${MUTED}">Referenciakód: <span style="color:${TEXT}">${escapeHtml(params.couponCode)}</span> – nem kell begépelned, a rendszer automatikusan aktiválja.</p>
+      <p style="margin:0;font-size:12px;color:${MUTED}">Referenciakód: <span style="color:${TEXT}">${escapeHtml(params.couponCode)}</span> – nem kell begépelned, a rendszer automatikusan aktiválja. A visszaállító link is <strong style="color:${TEXT}">${escapeHtml(params.validUntilStr)}</strong>-ig érvényes.</p>
     </td></tr>
     ${params.footerHtml}
   `
@@ -213,12 +217,14 @@ export async function sendAbandonedCartReminderEmail(
 ): Promise<SendAbandonedCartOfferEmailResult> {
   const greeting = params.name?.trim() ? `Kedves ${params.name.trim()}!` : 'Kedves Vásárlónk!'
   const restoreUrl = params.restoreUrl || `${APP_URL}/kosar`
+  const restoreExpiresAtStr = formatAbandonedCartValidityEmailDate(params.restoreExpiresAt)
   const footer = await marketingFooter(params.to)
   const built = buildAbandonedCartReminderEmail({
     greeting,
     lines: params.lines,
     subtotalHuf: params.subtotalHuf,
     restoreUrl,
+    restoreExpiresAtStr,
     footerHtml: footer.html,
   })
   const itemsText = productCardsText(params.lines)
@@ -233,6 +239,8 @@ export async function sendAbandonedCartReminderEmail(
     `Részösszeg: ${formatHuf(params.subtotalHuf)}`,
     '',
     `Kosár: ${restoreUrl}`,
+    '',
+    `Visszaállító link érvényes: ${restoreExpiresAtStr}-ig`,
     footer.text,
   ].join('\n')
 
@@ -243,11 +251,7 @@ export async function sendAbandonedCartOfferEmail(
   params: SendAbandonedCartOfferEmailParams
 ): Promise<SendAbandonedCartOfferEmailResult> {
   const greeting = params.name?.trim() ? `Kedves ${params.name.trim()}!` : 'Kedves Vásárlónk!'
-  const validUntilStr = params.validUntil.toLocaleDateString('hu-HU', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+  const validUntilStr = formatAbandonedCartValidityEmailDate(params.validUntil)
   const restoreUrl = params.restoreUrl || `${APP_URL}/kosar`
   const footer = await marketingFooter(params.to)
   const built = buildAbandonedCartOfferEmail({
@@ -276,6 +280,8 @@ export async function sendAbandonedCartOfferEmail(
     `Részösszeg: ${formatHuf(params.subtotalHuf)}`,
     '',
     `Kosár: ${restoreUrl}`,
+    '',
+    `Visszaállító link és kedvezmény érvényes: ${validUntilStr}-ig`,
     footer.text,
   ].join('\n')
 

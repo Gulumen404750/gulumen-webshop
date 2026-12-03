@@ -5,19 +5,16 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useCart } from '@/context/CartContext'
 import { writeTypedCoupon } from '@/lib/typed-coupon-storage'
 import { useLocale } from '@/context/LocaleContext'
-import { useAuth } from '@/context/AuthContext'
 import { loadPersistedCart, type CartItem } from '@/lib/cart-storage'
-import { mergeLiveCartWithFrozenOffer } from '@/lib/abandoned-cart-restore'
+import { resolveRestoredCartLines } from '@/lib/abandoned-cart-restore'
 
 function RestoreCartInner() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const { replaceItems } = useCart()
   const { t } = useLocale()
-  const { isLoggedIn, authChecked } = useAuth()
   const [status, setStatus] = useState<'loading' | 'error'>('loading')
   const [restoreDone, setRestoreDone] = useState(false)
-  const [needsLoginForCoupon, setNeedsLoginForCoupon] = useState(false)
 
   useEffect(() => {
     const token = searchParams.get('token')?.trim() ?? ''
@@ -26,6 +23,7 @@ function RestoreCartInner() {
       return
     }
 
+    setStatus('loading')
     let cancelled = false
     fetch(`/api/cart/restore?token=${encodeURIComponent(token)}`, { cache: 'no-store' })
       .then(async (res) => {
@@ -40,6 +38,7 @@ function RestoreCartInner() {
             discountValue: number
             minOrderHuf: number | null
             source?: string
+            validUntil?: string | null
             eligibleItems?: { productId: string; qty: number; options?: CartItem['options'] }[]
           } | null
         } | null
@@ -48,22 +47,11 @@ function RestoreCartInner() {
           setStatus('error')
           return
         }
-        const frozen = Array.isArray(data.frozenItems) ? data.frozenItems : []
-        const liveFromServer = Array.isArray(data.liveItems) ? data.liveItems : []
-        const liveUnion = mergeLiveCartWithFrozenOffer(loadPersistedCart(), liveFromServer)
-        const merged =
-          frozen.length > 0
-            ? mergeLiveCartWithFrozenOffer(liveUnion, frozen)
-            : liveUnion.length > 0
-              ? liveUnion
-              : Array.isArray(data.items)
-                ? data.items
-                : []
+        const merged = resolveRestoredCartLines(data, loadPersistedCart())
         if (merged.length === 0) {
           setStatus('error')
           return
         }
-        replaceItems(merged)
         if (data.coupon?.code) {
           writeTypedCoupon({
             code: data.coupon.code,
@@ -71,6 +59,7 @@ function RestoreCartInner() {
             discountValue: data.coupon.discountValue,
             minOrderHuf: data.coupon.minOrderHuf,
             source: data.coupon.source ?? 'abandoned_cart',
+            validUntil: data.coupon.validUntil ?? null,
             eligibleItems: Array.isArray(data.coupon.eligibleItems)
               ? data.coupon.eligibleItems.map((item) => ({
                   productId: item.productId,
@@ -80,7 +69,7 @@ function RestoreCartInner() {
               : [],
           })
         }
-        setNeedsLoginForCoupon(Boolean(data.coupon?.code))
+        replaceItems(merged)
         setRestoreDone(true)
       })
       .catch(() => {
@@ -93,13 +82,9 @@ function RestoreCartInner() {
   }, [searchParams, replaceItems])
 
   useEffect(() => {
-    if (!restoreDone || !authChecked) return
-    const next =
-      needsLoginForCoupon && !isLoggedIn
-        ? `/profil?next=${encodeURIComponent('/fizetes')}`
-        : '/kosar'
-    router.replace(next)
-  }, [restoreDone, authChecked, isLoggedIn, needsLoginForCoupon, router])
+    if (!restoreDone) return
+    router.replace('/kosar')
+  }, [restoreDone, router])
 
   if (status === 'error') {
     return (

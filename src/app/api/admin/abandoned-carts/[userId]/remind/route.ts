@@ -45,5 +45,6 @@ export async function POST(request: Request, context: RouteContext) {
     ok: true,
     emailSent: result.emailSent,
     to: result.to,
+    restoreExpiresAt: result.restoreExpiresAt,
   })
 }

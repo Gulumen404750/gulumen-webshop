@@ -76,5 +76,7 @@ export async function POST(request: Request, context: RouteContext) {
     emailSent: result.emailSent,
     emailError: result.emailError,
     percent,
+    validUntil: result.validUntil,
+    restoreExpiresAt: result.restoreExpiresAt,
   })
 }
