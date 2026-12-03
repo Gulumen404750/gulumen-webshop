@@ -4,18 +4,14 @@ import { requireAdminPermission } from '@/lib/admin-auth'
 import { isCoingatePaidStatus } from '@/lib/coingate/webhook-parse'
 import { COINGATE_RECEIVE_CURRENCY } from '@/lib/coingate/assets'
 import { isCoingateBtcEnabled, isCoingateConfigured } from '@/lib/coingate/config'
-import {
-  encodeCryptoLedgerCsvUtf8Bom,
-  type CryptoLedgerCsvRow,
-} from '@/lib/crypto-ledger-csv'
+import { encodeAccountantExportCsvUtf8Bom, buildAccountantExportJson } from '@/lib/crypto-treasury/accountant-export'
+import { DEFAULT_CRYPTO_TREASURY_SETTINGS, TREASURY_DISCLAIMER } from '@/lib/crypto-treasury/constants'
+import { mapLedgerRow, mapRateRow } from '@/lib/crypto-treasury/serialize'
+import { buildWeeklyReportData, renderWeeklyReportText } from '@/lib/crypto-treasury/weekly-report'
 
 const DEFAULT_LIMIT = 100
 const MAX_LIMIT = 200
-
-function decimalToString(value: { toString(): string } | null | undefined): string | null {
-  if (value == null) return null
-  return value.toString()
-}
+const TREASURY_DATA_CAP = 5000
 
 function buildSummary(
   payments: {
@@ -50,8 +46,7 @@ function buildSummary(
 
 /**
  * GET /api/admin/crypto
- * Kriptó fizetések, bevételi főkönyv, árfolyam-napló + összesítő.
- * Query: limit (max 200), format=csv (csak főkönyv export).
+ * Treasury / könyvelés adatok + export (?format=csv|json).
  */
 export async function GET(request: Request) {
   const gate = await requireAdminPermission('orders:read')
@@ -67,7 +62,7 @@ export async function GET(request: Request) {
     MAX_LIMIT
   )
 
-  const [payments, ledgerEntries, rateLogs] = await Promise.all([
+  const [payments, ledgerRaw, rateRaw] = await Promise.all([
     prisma.cryptoPayment.findMany({
       orderBy: { createdAt: 'desc' },
       take: limit,
@@ -86,30 +81,21 @@ export async function GET(request: Request) {
     }),
     prisma.cryptoLedgerEntry.findMany({
       orderBy: { ts: 'desc' },
-      take: limit,
+      take: TREASURY_DATA_CAP,
     }),
     prisma.cryptoRateLog.findMany({
       orderBy: { capturedAt: 'desc' },
-      take: limit,
+      take: TREASURY_DATA_CAP,
     }),
   ])
 
+  const allLedger = ledgerRaw.map(mapLedgerRow)
+  const allRates = rateRaw.map(mapRateRow)
+  const exportInput = { ledgerEntries: allLedger, rateLogs: allRates }
+
   if (format === 'csv') {
-    const csvRows: CryptoLedgerCsvRow[] = ledgerEntries.map((e) => ({
-      orderId: e.orderId,
-      salePriceHuf: e.salePriceHuf,
-      asset: e.asset,
-      cryptoAmount: e.cryptoAmount.toString(),
-      rateHufPerUnit: e.rateHufPerUnit.toString(),
-      rateSource: e.rateSource,
-      txHash: e.txHash,
-      forwardStatus: e.forwardStatus,
-      forwardTxHash: e.forwardTxHash,
-      ts: e.ts,
-      note: e.note,
-    }))
-    const filename = `kripto-fokonyv-${new Date().toISOString().slice(0, 10)}.csv`
-    const body = encodeCryptoLedgerCsvUtf8Bom(csvRows)
+    const filename = `kripto-konyveloi-${new Date().toISOString().slice(0, 10)}.csv`
+    const body = encodeAccountantExportCsvUtf8Bom(exportInput)
     return new NextResponse(Buffer.from(body), {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
@@ -117,6 +103,19 @@ export async function GET(request: Request) {
       },
     })
   }
+
+  if (format === 'json') {
+    const filename = `kripto-konyveloi-${new Date().toISOString().slice(0, 10)}.json`
+    return new NextResponse(JSON.stringify(buildAccountantExportJson(exportInput), null, 2), {
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${filename}"`,
+      },
+    })
+  }
+
+  const weeklyReport = buildWeeklyReportData(exportInput)
+  const weeklyReportText = renderWeeklyReportText(weeklyReport)
 
   const summaryPayments = await prisma.cryptoPayment.findMany({
     where: { status: 'paid' },
@@ -126,46 +125,34 @@ export async function GET(request: Request) {
       payCurrency: true,
       receiveCurrency: true,
     },
-    take: 5000,
+    take: TREASURY_DATA_CAP,
     orderBy: { createdAt: 'desc' },
   })
 
+  const ledgerEntries = allLedger.slice(0, limit)
+  const rateLogs = allRates.slice(0, limit)
+
   return NextResponse.json({
     summary: buildSummary(summaryPayments),
+    disclaimer: TREASURY_DISCLAIMER,
+    treasury: {
+      settings: DEFAULT_CRYPTO_TREASURY_SETTINGS,
+      weeklyReport,
+      weeklyReportText,
+    },
     payments: payments.map((p) => ({
       id: p.id,
       orderId: p.orderId,
       status: p.status,
       payCurrency: p.payCurrency,
-      payAmount: decimalToString(p.payAmount),
+      payAmount: p.payAmount?.toString() ?? null,
       receiveCurrency: p.receiveCurrency,
       priceAmountHuf: p.priceAmountHuf,
       txHash: p.txHash,
       createdAt: p.createdAt.toISOString(),
       updatedAt: p.updatedAt.toISOString(),
     })),
-    ledgerEntries: ledgerEntries.map((e) => ({
-      id: e.id,
-      orderId: e.orderId,
-      salePriceHuf: e.salePriceHuf,
-      asset: e.asset,
-      cryptoAmount: e.cryptoAmount.toString(),
-      rateHufPerUnit: e.rateHufPerUnit.toString(),
-      rateSource: e.rateSource,
-      txHash: e.txHash,
-      forwardStatus: e.forwardStatus,
-      forwardTxHash: e.forwardTxHash,
-      ts: e.ts.toISOString(),
-      note: e.note,
-    })),
-    rateLogs: rateLogs.map((r) => ({
-      id: r.id,
-      asset: r.asset,
-      fiatCurrency: r.fiatCurrency,
-      rate: r.rate.toString(),
-      source: r.source,
-      orderId: r.orderId,
-      capturedAt: r.capturedAt.toISOString(),
-    })),
+    ledgerEntries,
+    rateLogs,
   })
 }

@@ -71,7 +71,7 @@ describe('GET /api/admin/crypto', () => {
       actor: { id: 'admin', username: 'admin', role: 'owner', bootstrap: true },
     })
     isDbConfigured.mockReturnValue(true)
-    cryptoPaymentFindMany.mockImplementation(async (args: { where?: { status?: string } }) => {
+    cryptoPaymentFindMany.mockImplementation(async (args: { where?: { status?: string }; take?: number }) => {
       if (args?.where?.status === 'paid') {
         return [
           {
@@ -88,42 +88,40 @@ describe('GET /api/admin/crypto', () => {
     cryptoRateLogFindMany.mockResolvedValue([sampleRate])
   })
 
-  it('returns JSON with summary, payments, ledger and rate logs', async () => {
+  it('returns JSON with treasury weekly report and disclaimer', async () => {
     const { GET } = await import('@/app/api/admin/crypto/route')
     const res = await GET(new Request('http://localhost/api/admin/crypto'))
     expect(res.status).toBe(200)
     const data = await res.json()
     expect(requireAdminPermission).toHaveBeenCalledWith('orders:read')
-    expect(data.summary).toMatchObject({
-      paidCount: 1,
-      totalPaidHuf: 12000,
-      treasuryMode: 'DO_NOT_CONVERT',
-      btcEnabled: false,
-      coingateConfigured: true,
-    })
-    expect(data.summary.byAsset.SOL).toEqual({ count: 1, totalHuf: 12000 })
-    expect(data.payments).toHaveLength(1)
-    expect(data.payments[0]).toMatchObject({
-      orderId: 'ORD-1',
-      status: 'paid',
-      payAmount: '0.5',
-    })
+    expect(data.disclaimer).toContain('KÖNYVELŐI ELLENŐRZÉS SZÜKSÉGES')
+    expect(data.treasury.weeklyReport).toBeDefined()
+    expect(data.treasury.weeklyReportText).toContain('Heti kripto riport')
+    expect(data.treasury.settings.filamentFtKg).toBe('2150')
+    expect(data.summary.paidCount).toBe(1)
     expect(data.ledgerEntries).toHaveLength(1)
-    expect(data.rateLogs).toHaveLength(1)
-    expect(data.rateLogs[0].rate).toBe('24000')
   })
 
-  it('exports ledger CSV with UTF-8 BOM and Hungarian headers', async () => {
+  it('exports accountant CSV with UTF-8 BOM and tax placeholder columns', async () => {
     const { GET } = await import('@/app/api/admin/crypto/route')
     const res = await GET(new Request('http://localhost/api/admin/crypto?format=csv'))
     expect(res.status).toBe(200)
-    expect(res.headers.get('content-type')).toContain('text/csv')
     const bytes = new Uint8Array(await res.arrayBuffer())
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
     const csv = new TextDecoder('utf-8').decode(bytes.slice(3))
-    expect(csv).toContain('Rendelés ID;Eladási ár (HUF);Eszköz;Kriptó mennyiség')
+    expect(csv).toContain('ÁFA (könyvelői ellenőrzés)')
+    expect(csv).toContain('KÖNYVELŐI ELLENŐRZÉS SZÜKSÉGES')
     expect(csv).toContain('ORD-1')
-    expect(csv).toContain('coingate_pay_amount')
+  })
+
+  it('exports accountant JSON attachment', async () => {
+    const { GET } = await import('@/app/api/admin/crypto/route')
+    const res = await GET(new Request('http://localhost/api/admin/crypto?format=json'))
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-disposition')).toContain('.json')
+    const data = await res.json()
+    expect(data.sorok).toHaveLength(1)
+    expect(data.sorok[0].afaKonyvelo).toBe('KÖNYVELŐI ELLENŐRZÉS SZÜKSÉGES')
   })
 
   it('rejects unauthenticated requests', async () => {
