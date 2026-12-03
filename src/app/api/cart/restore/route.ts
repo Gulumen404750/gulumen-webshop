@@ -34,7 +34,13 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json(
-    { ok: true, items: result.items, coupon: result.coupon },
+    {
+      ok: true,
+      items: result.items,
+      liveItems: result.liveItems,
+      frozenItems: result.frozenItems,
+      coupon: result.coupon,
+    },
     { headers: NO_STORE }
   )
 }

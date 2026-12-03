@@ -4,7 +4,9 @@ import {
   generateRestoreToken,
   hashRestoreToken,
   isLikelyRestoreToken,
+  mergeLiveCartWithFrozenOffer,
 } from './abandoned-cart-restore'
+import type { CartItem } from './cart-storage'
 
 describe('abandoned cart restore token', () => {
   it('hashes tokens with SHA-256 hex', () => {
@@ -19,5 +21,30 @@ describe('abandoned cart restore token', () => {
     expect(abandonedCartRestoreUrl('abc', 'https://gulumen.hu/')).toBe(
       'https://gulumen.hu/kosar/visszaallitas?token=abc'
     )
+  })
+})
+
+describe('mergeLiveCartWithFrozenOffer', () => {
+  it('keeps products added after the offer was frozen', () => {
+    const live: CartItem[] = [{ productId: 'a', qty: 1 }, { productId: 'b', qty: 2 }]
+    const frozen: CartItem[] = [{ productId: 'a', qty: 1 }]
+    const merged = mergeLiveCartWithFrozenOffer(live, frozen)
+    expect(merged).toEqual([
+      { productId: 'a', qty: 1 },
+      { productId: 'b', qty: 2 },
+    ])
+  })
+
+  it('preserves higher live qty on overlapping variants', () => {
+    const live: CartItem[] = [{ productId: 'a', qty: 3, options: { colorHex: '#f00' } }]
+    const frozen: CartItem[] = [{ productId: 'a', qty: 1, options: { colorHex: '#f00' } }]
+    expect(mergeLiveCartWithFrozenOffer(live, frozen)[0].qty).toBe(3)
+  })
+
+  it('adds frozen-only lines missing from the live cart', () => {
+    const live: CartItem[] = [{ productId: 'b', qty: 1 }]
+    const frozen: CartItem[] = [{ productId: 'a', qty: 2 }]
+    const merged = mergeLiveCartWithFrozenOffer(live, frozen)
+    expect(merged.map((i) => i.productId).sort()).toEqual(['a', 'b'])
   })
 })

@@ -331,10 +331,23 @@ export function AbandonedCartsSection() {
                 <div className="border-t border-[var(--border)] pt-3 space-y-4">
                   <div>
                     <p className="text-xs font-medium uppercase tracking-wide text-muted mb-2">
-                      Kosár tartalma
+                      Élő kosár
                     </p>
-                    <CartLines lines={cart.lines} />
+                    <CartLines lines={cart.liveLines ?? cart.lines} />
                   </div>
+                  {cart.frozenLines && cart.frozenLines.length > 0 && (
+                    <div>
+                      <p className="text-xs font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400 mb-2">
+                        Befagyasztott ajánlat / kosár
+                        {cart.frozenSubtotalHuf != null && (
+                          <span className="text-muted font-normal normal-case ml-2">
+                            ({cart.frozenItemCount ?? 0} db · {formatHuf(cart.frozenSubtotalHuf)})
+                          </span>
+                        )}
+                      </p>
+                      <CartLines lines={cart.frozenLines} />
+                    </div>
+                  )}
 
                   {canAct ? (
                     <div className="rounded-lg border border-[var(--border)] bg-[var(--card-bg)] p-3 space-y-3">

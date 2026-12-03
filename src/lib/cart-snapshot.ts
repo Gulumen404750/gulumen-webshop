@@ -7,6 +7,7 @@ import {
   generateRestoreToken,
   hashRestoreToken,
   isLikelyRestoreToken,
+  mergeLiveCartWithFrozenOffer,
 } from '@/lib/abandoned-cart-restore'
 import { isCouponInValidPeriod } from '@/lib/coupon-checkout'
 
@@ -42,6 +43,12 @@ export type AdminCartSnapshotRow = {
   lastOfferAt: string | null
   lastOfferPercent: number | null
   lastOfferCouponCode: string | null
+  /** Élő (szinkronizált) kosár – admin „Élő kosár”. */
+  liveLines: CartSnapshotLine[]
+  /** Ajánlat / emlékeztető kiküldésekor befagyasztott kosár. */
+  frozenLines: CartSnapshotLine[] | null
+  frozenItemCount: number | null
+  frozenSubtotalHuf: number | null
 }
 
 function parseItems(raw: unknown): CartItem[] {
@@ -195,8 +202,11 @@ export async function listAdminCartSnapshots(options?: {
   const result: AdminCartSnapshotRow[] = []
 
   for (const row of rows) {
-    const items = parseItems(row.items)
-    const { lines, itemCount, subtotalHuf } = await computeLines(items)
+    const liveItems = parseItems(row.items)
+    const frozenRaw = parseItems(row.frozenItems)
+    const { lines, itemCount, subtotalHuf } = await computeLines(liveItems)
+    const frozenComputed =
+      frozenRaw.length > 0 ? await computeLines(frozenRaw) : null
     const daysSinceUpdate = Math.floor((now - row.lastUpdatedAt.getTime()) / (24 * 60 * 60 * 1000))
     const purchasedSinceUpdate = await userPurchasedSince(row.userId, row.lastUpdatedAt)
     const isAbandoned =
@@ -221,6 +231,10 @@ export async function listAdminCartSnapshots(options?: {
       lastOfferCouponCode: row.lastOfferCouponId
         ? codeById.get(row.lastOfferCouponId) ?? null
         : null,
+      liveLines: lines,
+      frozenLines: frozenComputed?.lines ?? null,
+      frozenItemCount: frozenComputed?.itemCount ?? null,
+      frozenSubtotalHuf: frozenComputed?.subtotalHuf ?? null,
     })
   }
 
@@ -229,6 +243,20 @@ export async function listAdminCartSnapshots(options?: {
 
 function randomCouponSuffix(): string {
   return Math.random().toString(36).slice(2, 8).toUpperCase()
+}
+
+/** Új kedvezmény ajánlat előtt: korábbi aktív elhagyott-kosár kuponok inaktiválása. */
+export async function invalidatePriorAbandonedCartCoupons(userId: string): Promise<void> {
+  if (!isDbConfigured()) return
+  await prisma.coupon.updateMany({
+    where: {
+      userId,
+      source: 'abandoned_cart',
+      active: true,
+      consumed: false,
+    },
+    data: { active: false },
+  })
 }
 
 export async function sendAbandonedCartOffer(
@@ -271,6 +299,7 @@ export async function sendAbandonedCartOffer(
 
   const items = parseItems(snapshot.items)
   const { lines, subtotalHuf } = await computeLines(items)
+  await invalidatePriorAbandonedCartCoupons(userId)
   const now = new Date()
   const validUntil = new Date(now.getTime() + ABANDONED_CART_OFFER_VALID_DAYS * 24 * 60 * 60 * 1000)
 
@@ -403,7 +432,13 @@ export type AbandonedCartRestoreCoupon = {
 }
 
 export type AbandonedCartRestorePayload =
-  | { ok: true; items: CartItem[]; coupon: AbandonedCartRestoreCoupon | null }
+  | {
+      ok: true
+      items: CartItem[]
+      liveItems: CartItem[]
+      frozenItems: CartItem[]
+      coupon: AbandonedCartRestoreCoupon | null
+    }
   | { ok: false; code: 'invalid' | 'expired' }
 
 export async function loadAbandonedCartByRestoreToken(
@@ -426,8 +461,9 @@ export async function loadAbandonedCartByRestoreToken(
 
   const frozen = parseItems(snapshot.frozenItems)
   const live = parseItems(snapshot.items)
-  const items = frozen.length > 0 ? frozen : live
-  if (items.length === 0) return { ok: false, code: 'expired' }
+  const offerBase = frozen.length > 0 ? frozen : live
+  if (offerBase.length === 0) return { ok: false, code: 'expired' }
+  const items = mergeLiveCartWithFrozenOffer(live, frozen)
 
   let coupon: AbandonedCartRestoreCoupon | null = null
   if (snapshot.lastOfferCouponId) {
@@ -453,6 +489,6 @@ export async function loadAbandonedCartByRestoreToken(
     }
   }
 
-  return { ok: true, items, coupon }
+  return { ok: true, items, liveItems: live, frozenItems: frozen, coupon }
 }
 
