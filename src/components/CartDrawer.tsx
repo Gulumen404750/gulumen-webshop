@@ -19,8 +19,10 @@ import {
   applyLuckySpinLockedPrices,
 } from '@/lib/checkout'
 import { resolveCartLine, resolveCartLinePriceHuf } from '@/lib/cart-line'
-import { buildCartCouponPreviewInputs } from '@/lib/cart-coupon-preview'
+import { buildCartCouponPreviewInputs, cartCouponDiscountPercent } from '@/lib/cart-coupon-preview'
 import { useStoredTypedCoupon } from '@/hooks/useStoredTypedCoupon'
+import { isAbandonedCartSource } from '@/lib/abandoned-cart-offer'
+import { formatAbandonedCartValidityEmailDate } from '@/lib/abandoned-cart-validity'
 
 type Props = { isOpen: boolean; onClose: () => void }
 
@@ -65,6 +67,18 @@ export function CartDrawer({ isOpen, onClose }: Props) {
     [luckySpinRecord]
   )
 
+  const cartCouponInputs = useMemo(
+    () =>
+      buildCartCouponPreviewInputs({
+        promoActive: isDiscountActive,
+        promoPercent: promoPercent,
+        typedCoupon,
+      }),
+    [isDiscountActive, promoPercent, typedCoupon]
+  )
+
+  const cartCouponPercentFraction = cartCouponDiscountPercent(cartCouponInputs)
+
   const checkoutPreview = useMemo(() => {
     const cartLines = items.map((item) => {
       const p = getProductById(item.productId)
@@ -78,18 +92,13 @@ export function CartDrawer({ isOpen, onClose }: Props) {
       }
     })
     const lockedLines = applyLuckySpinLockedPrices(cartLines, luckySpinRecord)
-    const couponInputs = buildCartCouponPreviewInputs({
-      promoActive: isDiscountActive,
-      promoPercent: promoPercent,
-      typedCoupon,
-    })
     return computeCheckoutTotals({
       lines: lockedLines,
-      coupon: couponInputs.coupon,
-      abandonedCart: couponInputs.abandonedCart,
+      coupon: cartCouponInputs.coupon,
+      abandonedCart: cartCouponInputs.abandonedCart,
       luckySpin: luckySpinRecord,
     })
-  }, [items, getProductById, luckySpinRecord, locale, isDiscountActive, promoPercent, typedCoupon])
+  }, [items, getProductById, luckySpinRecord, locale, cartCouponInputs])
 
   const {
     subtotalHuf,
@@ -99,6 +108,11 @@ export function CartDrawer({ isOpen, onClose }: Props) {
   } = checkoutPreview
   const luckySpinDiscountActive = checkoutPreview.luckySpin.active
   const luckySpinDiscountPercent = checkoutPreview.luckySpin.discountPercent
+
+  const abandonedOfferValidityLabel = useMemo(() => {
+    if (!typedCoupon?.validUntil || !isAbandonedCartSource(typedCoupon.source)) return null
+    return formatAbandonedCartValidityEmailDate(typedCoupon.validUntil)
+  }, [typedCoupon])
 
   const sortedItems = useMemo(() => {
     const promo: typeof items = []
@@ -236,10 +250,23 @@ export function CartDrawer({ isOpen, onClose }: Props) {
               <span>{money(subtotalHuf)}</span>
             </div>
             {couponDiscountHuf > 0 && (
-              <div className="flex justify-between text-sm text-discount">
-                <span>{t('payment.couponDiscountLine')}</span>
-                <span>−{money(couponDiscountHuf)}</span>
-              </div>
+              <>
+                <div className="flex justify-between text-sm text-discount">
+                  <span>
+                    {cartCouponPercentFraction > 0
+                      ? t('payment.couponDiscountWithCode', {
+                          percent: Math.round(cartCouponPercentFraction * 100),
+                        })
+                      : t('payment.couponDiscountLine')}
+                  </span>
+                  <span>−{money(couponDiscountHuf)}</span>
+                </div>
+                {abandonedOfferValidityLabel && (
+                  <p className="text-xs text-muted">
+                    {t('gamification.couponValidUntil', { date: abandonedOfferValidityLabel })}
+                  </p>
+                )}
+              </>
             )}
             {luckySpinDiscountHuf > 0 && (
               <div className="flex justify-between text-sm text-discount">

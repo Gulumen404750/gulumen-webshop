@@ -26,6 +26,12 @@ import {
 import { getLuckySpinNextTierRemaining } from '@/lib/gamification/lucky-spin'
 import { buildCartCouponPreviewInputs, cartCouponDiscountPercent } from '@/lib/cart-coupon-preview'
 import { useStoredTypedCoupon } from '@/hooks/useStoredTypedCoupon'
+import {
+  computeAbandonedCartLineDiscounts,
+  isAbandonedCartSource,
+  type AbandonedCartLineDiscount,
+} from '@/lib/abandoned-cart-offer'
+import { formatAbandonedCartValidityEmailDate } from '@/lib/abandoned-cart-validity'
 
 const CART_ADD_CONSUMED_PREFIX = 'gulumen-cart-add-consumed:'
 
@@ -99,6 +105,28 @@ export default function CartPage() {
   )
 
   const cartCouponPercentFraction = cartCouponDiscountPercent(cartCouponInputs)
+
+  const abandonedLineDiscounts = useMemo(() => {
+    const offer = cartCouponInputs.abandonedCart
+    if (!offer?.percent || offer.eligibleItems.length === 0) return {}
+    const pricedLines = items.map((item) => {
+      const p = getProductById(item.productId)
+      const line = resolveCartLine(item, p, locale)
+      return {
+        lineKey: cartLineKey(item),
+        productId: item.productId,
+        qty: item.qty,
+        priceHuf: line.priceHuf,
+        options: item.options,
+      }
+    })
+    return computeAbandonedCartLineDiscounts(pricedLines, offer, spinProductIds)
+  }, [items, cartCouponInputs.abandonedCart, getProductById, locale, spinProductIds])
+
+  const abandonedOfferValidityLabel = useMemo(() => {
+    if (!typedCoupon?.validUntil || !isAbandonedCartSource(typedCoupon.source)) return null
+    return formatAbandonedCartValidityEmailDate(typedCoupon.validUntil)
+  }, [typedCoupon])
 
   const checkoutPreview = useMemo(() => {
     const cartLines = items.map((item) => {
@@ -311,6 +339,8 @@ export default function CartPage() {
                 hufToEur={hufToEur}
                 formatEur={formatEur}
                 money={money}
+                abandonedLineDiscount={abandonedLineDiscounts[cartLineKey(item)]}
+                abandonedCartPercent={cartCouponPercentFraction}
                 updateQty={updateQty}
                 removeItem={removeItem}
                 onDecreaseSourcing={(productId) => cancelOrder(productId, 1)}
@@ -341,6 +371,8 @@ export default function CartPage() {
                 hufToEur={hufToEur}
                 formatEur={formatEur}
                 money={money}
+                abandonedLineDiscount={abandonedLineDiscounts[cartLineKey(item)]}
+                abandonedCartPercent={cartCouponPercentFraction}
                 updateQty={updateQty}
                 removeItem={removeItem}
               />
@@ -364,6 +396,8 @@ export default function CartPage() {
                 hufToEur={hufToEur}
                 formatEur={formatEur}
                 money={money}
+                abandonedLineDiscount={abandonedLineDiscounts[cartLineKey(item)]}
+                abandonedCartPercent={cartCouponPercentFraction}
                 updateQty={updateQty}
                 removeItem={removeItem}
               />
@@ -387,6 +421,8 @@ export default function CartPage() {
                 hufToEur={hufToEur}
                 formatEur={formatEur}
                 money={money}
+                abandonedLineDiscount={abandonedLineDiscounts[cartLineKey(item)]}
+                abandonedCartPercent={cartCouponPercentFraction}
                 updateQty={updateQty}
                 removeItem={removeItem}
                 onDecreaseSourcing={(productId) => cancelOrder(productId, 1)}
@@ -457,21 +493,28 @@ export default function CartPage() {
           <span>{money(subtotalHuf)}{locale === 'hu' ? <span className="text-muted"> (€{formatEur(subtotalEur)})</span> : null}</span>
         </div>
         {couponDiscountHuf > 0 && (
-          <div className="flex justify-between text-discount">
-            <span>
-              {cartCouponPercentFraction > 0
-                ? t('payment.couponDiscountWithCode', {
-                    percent: Math.round(cartCouponPercentFraction * 100),
-                  })
-                : t('payment.couponDiscountLine')}
-            </span>
-            <span>
-              −{money(couponDiscountHuf)}
-              {locale === 'hu' ? (
-                <span className="text-muted"> (€{formatEur(couponDiscountEur)})</span>
-              ) : null}
-            </span>
-          </div>
+          <>
+            <div className="flex justify-between text-discount">
+              <span>
+                {cartCouponPercentFraction > 0
+                  ? t('payment.couponDiscountWithCode', {
+                      percent: Math.round(cartCouponPercentFraction * 100),
+                    })
+                  : t('payment.couponDiscountLine')}
+              </span>
+              <span>
+                −{money(couponDiscountHuf)}
+                {locale === 'hu' ? (
+                  <span className="text-muted"> (€{formatEur(couponDiscountEur)})</span>
+                ) : null}
+              </span>
+            </div>
+            {abandonedOfferValidityLabel && (
+              <p className="text-xs text-muted">
+                {t('gamification.couponValidUntil', { date: abandonedOfferValidityLabel })}
+              </p>
+            )}
+          </>
         )}
         {luckySpinDiscountHuf > 0 && (
           <div className="flex justify-between text-discount">
@@ -524,6 +567,8 @@ type CartLineRowProps = {
   hufToEur: (huf: number) => number
   formatEur: (eur: number) => string
   money: (huf: number) => string
+  abandonedLineDiscount?: AbandonedCartLineDiscount
+  abandonedCartPercent?: number
   updateQty: (productId: string, qty: number, options?: CartItem['options']) => void
   removeItem: (productId: string, options?: CartItem['options']) => void
   onDecreaseSourcing?: (productId: string) => void
@@ -543,6 +588,8 @@ function CartLineRow({
   hufToEur,
   formatEur,
   money,
+  abandonedLineDiscount,
+  abandonedCartPercent = 0,
   updateQty,
   removeItem,
   onDecreaseSourcing,
@@ -557,10 +604,23 @@ function CartLineRow({
     : (product ? getMaxQty(product) : 99)
   const catalogUnitHuf = resolveCartLinePriceHuf(item, product)
   const unitPriceHuf = lockedUnitPriceHuf != null && lockedUnitPriceHuf > 0 ? lockedUnitPriceHuf : catalogUnitHuf
-  const discountedUnitHuf = isPromo && luckySpinDiscountActive && luckySpinDiscountPercent > 0
+  const luckySpinUnitHuf = isPromo && luckySpinDiscountActive && luckySpinDiscountPercent > 0
     ? Math.round(unitPriceHuf * (1 - luckySpinDiscountPercent))
     : unitPriceHuf
-  const displayUnitHuf = isPromo && luckySpinDiscountActive ? discountedUnitHuf : unitPriceHuf
+  const abandonedDiscountedQty = abandonedLineDiscount?.discountedQty ?? 0
+  const abandonedActive =
+    !isPromo && abandonedCartPercent > 0 && abandonedDiscountedQty > 0
+  const abandonedUnitHuf = abandonedActive
+    ? Math.round(unitPriceHuf * (1 - abandonedCartPercent))
+    : unitPriceHuf
+  const showAbandonedUnitPrice =
+    abandonedActive && abandonedDiscountedQty === item.qty
+  const displayUnitHuf =
+    isPromo && luckySpinDiscountActive
+      ? luckySpinUnitHuf
+      : showAbandonedUnitPrice
+        ? abandonedUnitHuf
+        : unitPriceHuf
   const priceEur = hufToEur(displayUnitHuf)
 
   return (
@@ -582,12 +642,31 @@ function CartLineRow({
               <span className="line-through">{money(unitPriceHuf)}</span>
               <span className="text-discount font-medium">{money(displayUnitHuf)}</span>
             </>
+          ) : showAbandonedUnitPrice ? (
+            <>
+              <span className="line-through">{money(unitPriceHuf)}</span>
+              <span className="text-discount font-medium">{money(abandonedUnitHuf)}</span>
+            </>
           ) : (
             <span>{money(displayUnitHuf)}</span>
           )}
           <span>× {item.qty}</span>
           {priceEur > 0 && locale === 'hu' && <span>(€{formatEur(priceEur)})</span>}
         </p>
+        {abandonedActive && abandonedLineDiscount && (
+          <p className="text-discount text-sm mt-0.5">
+            {t('cart.abandonedOfferLineDiscount', {
+              qty: abandonedLineDiscount.discountedQty,
+              percent: Math.round(abandonedCartPercent * 100),
+              amount: money(abandonedLineDiscount.discountHuf),
+            })}
+          </p>
+        )}
+        {abandonedActive && abandonedLineDiscount && abandonedLineDiscount.fullPriceQty > 0 && (
+          <p className="text-muted text-xs mt-0.5">
+            {t('cart.abandonedOfferLineExtraQty', { qty: abandonedLineDiscount.fullPriceQty })}
+          </p>
+        )}
         {item.options?.colorName && (
           <p className="text-foreground text-sm mt-0.5">
             <span className="cart-item-card__option">{t('product.color')}: {item.options.colorName}</span>

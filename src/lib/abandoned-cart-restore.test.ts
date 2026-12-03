@@ -5,6 +5,7 @@ import {
   hashRestoreToken,
   isLikelyRestoreToken,
   mergeLiveCartWithFrozenOffer,
+  resolveRestoredCartLines,
 } from './abandoned-cart-restore'
 import type { CartItem } from './cart-storage'
 
@@ -46,5 +47,29 @@ describe('mergeLiveCartWithFrozenOffer', () => {
     const frozen: CartItem[] = [{ productId: 'a', qty: 2 }]
     const merged = mergeLiveCartWithFrozenOffer(live, frozen)
     expect(merged.map((i) => i.productId).sort()).toEqual(['a', 'b'])
+  })
+})
+
+describe('resolveRestoredCartLines', () => {
+  it('prefers server-merged items from the restore API', () => {
+    const serverItems: CartItem[] = [{ productId: 'a', qty: 2 }, { productId: 'b', qty: 1 }]
+    expect(
+      resolveRestoredCartLines(
+        { items: serverItems, frozenItems: [{ productId: 'a', qty: 1 }], liveItems: [] },
+        [{ productId: 'x', qty: 9 }]
+      )
+    ).toEqual(serverItems)
+  })
+
+  it('merges persisted cart with frozen/live when server items are missing', () => {
+    const merged = resolveRestoredCartLines(
+      {
+        frozenItems: [{ productId: 'a', qty: 1 }],
+        liveItems: [{ productId: 'b', qty: 2 }],
+      },
+      [{ productId: 'b', qty: 3 }]
+    )
+    expect(merged.map((i) => i.productId).sort()).toEqual(['a', 'b'])
+    expect(merged.find((i) => i.productId === 'b')?.qty).toBe(3)
   })
 })

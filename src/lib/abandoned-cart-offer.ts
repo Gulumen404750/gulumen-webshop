@@ -195,3 +195,54 @@ export function computeAbandonedCartDiscountHuf(
 export function isAbandonedCartSource(source: string | null | undefined): boolean {
   return source === 'abandoned_cart'
 }
+
+/**
+ * Régi kuponoknál üres JSONB – a befagyasztott / visszaállított kosár tételei.
+ */
+export function coalesceAbandonedCartEligibleItems(
+  fromCoupon: AbandonedCartEligibleItem[],
+  frozenCart: CartItem[],
+  restoredCart: CartItem[]
+): AbandonedCartEligibleItem[] {
+  if (fromCoupon.length > 0) return fromCoupon
+  if (frozenCart.length > 0) return eligibleItemsFromCart(frozenCart)
+  return eligibleItemsFromCart(restoredCart)
+}
+
+export type AbandonedCartLineDiscount = {
+  discountedQty: number
+  fullPriceQty: number
+  discountHuf: number
+}
+
+/**
+ * Kosár UI: tételenként a kedvezményes vs teljes áras darabszám (ujjtermék = 0 kedvezmény).
+ */
+export function computeAbandonedCartLineDiscounts(
+  lines: ReadonlyArray<{
+    lineKey: string
+    productId: string
+    qty: number
+    priceHuf: number
+    options?: CartItemOptions
+  }>,
+  offer: AbandonedCartOfferDiscount | null,
+  spinProductIds: ReadonlySet<string> = new Set()
+): Record<string, AbandonedCartLineDiscount> {
+  const out: Record<string, AbandonedCartLineDiscount> = {}
+  if (!offer || offer.percent <= 0 || offer.eligibleItems.length === 0) return out
+  const pool = cloneEligiblePool(offer.eligibleItems)
+  const percent = Math.min(1, offer.percent)
+  for (const line of lines) {
+    if (spinProductIds.has(line.productId)) {
+      out[line.lineKey] = { discountedQty: 0, fullPriceQty: line.qty, discountHuf: 0 }
+      continue
+    }
+    const discountedQty = takeEligibleQty(pool, line.productId, line.qty, line.options)
+    const fullPriceQty = Math.max(0, line.qty - discountedQty)
+    const discountHuf =
+      discountedQty > 0 ? Math.round(line.priceHuf * discountedQty * percent) : 0
+    out[line.lineKey] = { discountedQty, fullPriceQty, discountHuf }
+  }
+  return out
+}
