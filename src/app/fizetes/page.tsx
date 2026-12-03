@@ -58,6 +58,7 @@ import {
   type SelectableCouponId,
 } from '@/lib/coupon-selection'
 import { listActiveCheckoutCoupons } from '@/lib/gamification/user-coupons'
+import { checkoutPercentCouponLabelFraction } from '@/lib/cart-coupon-preview'
 import { readTypedCoupon, writeTypedCoupon, type StoredTypedCoupon } from '@/lib/typed-coupon-storage'
 
 function createCheckoutIdempotencyKey(): string {
@@ -262,6 +263,11 @@ export default function PaymentPage() {
     typedCoupon?.discountType === 'percent' && !isAbandonedTypedCoupon
       ? capCombinedCouponPercent(typedCoupon.discountValue / 100)
       : couponSelection.finalPercent
+
+  const percentCouponLabelPercent = checkoutPercentCouponLabelFraction(
+    effectiveCouponPercent,
+    abandonedCartOffer?.percent
+  )
 
   const effectiveFixedHuf =
     typedCoupon?.discountType === 'fixed'
@@ -1038,7 +1044,7 @@ export default function PaymentPage() {
                               code: typedCoupon.code,
                             })
                           : t('payment.couponDiscountWithCode', {
-                              percent: Math.round(effectiveCouponPercent * 100),
+                              percent: Math.round(percentCouponLabelPercent * 100),
                             })}
                         {couponSelection.capped
                           ? ` (${t('payment.couponCappedHint')})`

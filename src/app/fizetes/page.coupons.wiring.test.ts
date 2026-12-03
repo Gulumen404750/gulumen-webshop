@@ -55,6 +55,13 @@ describe('checkout coupon picker', () => {
     expect(handler).not.toMatch(/clearTypedCoupon\(\)/)
   })
 
+  it('uses checkout percent label helper for abandoned-cart summary line', () => {
+    expect(src).toMatch(/checkoutPercentCouponLabelFraction/)
+    expect(src).toMatch(/percentCouponLabelPercent/)
+    expect(src).toMatch(/percentCouponLabelPercent \* 100/)
+    expect(src).not.toMatch(/percent: Math\.round\(effectiveCouponPercent \* 100\)/)
+  })
+
   it('shows a remainder warning when a fixed coupon cannot be used in full', () => {
     expect(src).toMatch(/couponFixedRemainderWarning/)
     expect(src).toMatch(/fixedCouponUnusedHuf/)
