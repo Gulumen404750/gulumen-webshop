@@ -3,6 +3,7 @@ import { rateLimit } from '@/lib/rate-limit'
 import { setMarketingOptIn } from '@/lib/marketing-consent'
 import { isDbConfigured } from '@/lib/prisma'
 import { isResendConfigured, sendMailRequired } from '@/lib/mail'
+import { buildNewsletterConfirmEmailHtml } from '@/lib/newsletter-email'
 
 /**
  * Hírlevél feliratkozás – MarketingConsent (pending) + double opt-in e-mail.
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
       console.info('[newsletter] signup (no DB):', email)
     }
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu'
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu').replace(/\/$/, '')
     const confirmUrl = `${appUrl}/api/newsletter/confirm?email=${encodeURIComponent(email.toLowerCase())}`
 
     if (!isResendConfigured()) {
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
     const result = await sendMailRequired({
       to: email,
       subject: 'Gulumen – Erősítsd meg a hírlevél feliratkozásod',
-      html: `<p>Köszönjük a feliratkozást! Kattints a linkre a megerősítéshez (dupla opt-in):</p><p><a href="${confirmUrl}">Megerősítem</a></p><p style="color:#666;font-size:12px;">Ez a megerősítő e-mail nem marketing levél. Ha nem te kérted, hagyd figyelmen kívül.</p>`,
+      html: buildNewsletterConfirmEmailHtml(confirmUrl, appUrl),
     })
 
     if (!result.ok) {

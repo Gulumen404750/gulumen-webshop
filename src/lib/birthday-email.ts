@@ -6,8 +6,9 @@ import {
   marketingUnsubscribeUrl,
 } from '@/lib/marketing-consent'
 import { sendMailRequired } from '@/lib/mail'
+import { buildGulumenEmailLogoHeader } from '@/lib/email-branding'
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.gulumen.com'
+const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://www.gulumen.com').replace(/\/$/, '')
 
 async function marketingFooter(email: string): Promise<{ html: string; text: string }> {
   const token = await ensureUnsubToken(email)
@@ -37,6 +38,30 @@ export type SendBirthdayCouponEmailParams = {
 
 export type SendBirthdayCouponEmailResult = { ok: true } | { ok: false; error: string }
 
+export function buildBirthdayCouponEmailHtml(params: {
+  greeting: string
+  percent: number
+  couponCode: string
+  validUntilHu: string
+  shopUrl: string
+  footerHtml: string
+}): string {
+  return `
+    <div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;color:#222">
+      ${buildGulumenEmailLogoHeader({ baseUrl: APP_URL })}
+      <p>${escapeHtml(params.greeting)}</p>
+      <p>Boldog születésnapot! 🎉 Itt az ajándékunk a nagy napodra.</p>
+      <p>Egy <strong>${params.percent}%-os</strong> exkluzív kupon, amely <strong>${escapeHtml(params.validUntilHu)}</strong>-ig érvényes. A kódot a profilodon és a fizetés oldalon is megtalálod.</p>
+      <p style="font-size:22px;letter-spacing:0.05em;margin:20px 0">
+        <code style="background:#f4f4f4;padding:10px 14px;border-radius:8px">${escapeHtml(params.couponCode)}</code>
+      </p>
+      <p><a href="${params.shopUrl}" style="display:inline-block;background:#c45c26;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">Vásárlás indítása</a></p>
+      <p style="font-size:13px;color:#666">A kupon egyszer használható fel a webshopban.</p>
+      ${params.footerHtml}
+    </div>
+  `.trim()
+}
+
 export async function sendBirthdayCouponEmail(
   params: SendBirthdayCouponEmailParams
 ): Promise<SendBirthdayCouponEmailResult> {
@@ -46,24 +71,19 @@ export async function sendBirthdayCouponEmail(
   const validUntilHu = params.validUntil.toLocaleDateString('hu-HU', {
     timeZone: 'Europe/Budapest',
   })
-  const shopUrl = `${APP_URL.replace(/\/$/, '')}/termekek`
+  const shopUrl = `${APP_URL}/termekek`
 
   const footer = await marketingFooter(params.to)
 
   const subject = `Boldog születésnapot! ${params.percent}% exkluzív Gulumen kupon`
-  const html = `
-    <div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;color:#222">
-      <p>${escapeHtml(greeting)}</p>
-      <p>Boldog születésnapot! 🎉 Itt az ajándékunk a nagy napodra.</p>
-      <p>Egy <strong>${params.percent}%-os</strong> exkluzív kupon, amely <strong>${escapeHtml(validUntilHu)}</strong>-ig érvényes. A kódot a profilodon és a fizetés oldalon is megtalálod.</p>
-      <p style="font-size:22px;letter-spacing:0.05em;margin:20px 0">
-        <code style="background:#f4f4f4;padding:10px 14px;border-radius:8px">${escapeHtml(params.couponCode)}</code>
-      </p>
-      <p><a href="${shopUrl}" style="display:inline-block;background:#c45c26;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">Vásárlás indítása</a></p>
-      <p style="font-size:13px;color:#666">A kupon egyszer használható fel a webshopban.</p>
-      ${footer.html}
-    </div>
-  `
+  const html = buildBirthdayCouponEmailHtml({
+    greeting,
+    percent: params.percent,
+    couponCode: params.couponCode,
+    validUntilHu,
+    shopUrl,
+    footerHtml: footer.html,
+  })
   const text = [
     greeting,
     '',
