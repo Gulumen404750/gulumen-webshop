@@ -11,7 +11,15 @@ import {
 } from '@/lib/product-spin-slots'
 import {
   PRODUCT_SPIN_CAMERA_ORBIT,
+  PRODUCT_SPIN_ENVIRONMENT,
+  PRODUCT_SPIN_EXPOSURE,
   PRODUCT_SPIN_MAX_DPR,
+  PRODUCT_SPIN_METALNESS,
+  PRODUCT_SPIN_ROUGHNESS,
+  srgbHexToLinearRgba,
+  PRODUCT_SPIN_SHADOW_INTENSITY,
+  PRODUCT_SPIN_SHADOW_SOFTNESS,
+  PRODUCT_SPIN_TONE_MAPPING,
   spinRadiansPerSecond,
 } from '@/lib/product-turntable'
 
@@ -21,6 +29,7 @@ type Mode = 'card' | 'page'
 
 type Props = {
   glbUrl: string
+  color: string
   alt: string
   mode: Mode
   productName?: string
@@ -32,6 +41,32 @@ type Props = {
 let modelViewerReady: Promise<void> | null = null
 let dprCapCount = 0
 let restoreDpr: (() => void) | null = null
+
+type SpinMaterial = {
+  pbrMetallicRoughness?: {
+    setBaseColorFactor?: (value: string | number[]) => void
+    setMetallicFactor?: (value: number) => void
+    setRoughnessFactor?: (value: number) => void
+  }
+}
+
+/** A GLB-t nem írjuk. Tiszta matt műanyag a fotó színében, karc és réteg nélkül. */
+function applyMattePlastic(el: HTMLElement, color: string): void {
+  const materials = (el as HTMLElement & { model?: { materials?: SpinMaterial[] } }).model?.materials
+  if (!materials?.length) return
+  const linear = srgbHexToLinearRgba(color)
+  for (const material of materials) {
+    const pbr = material.pbrMetallicRoughness
+    if (!pbr) continue
+    try {
+      pbr.setBaseColorFactor?.(linear)
+      pbr.setMetallicFactor?.(PRODUCT_SPIN_METALNESS)
+      pbr.setRoughnessFactor?.(PRODUCT_SPIN_ROUGHNESS)
+    } catch {
+      // az anyag nem PBR
+    }
+  }
+}
 
 function ensureModelViewer(): Promise<void> {
   if (typeof document === 'undefined') return Promise.resolve()
@@ -95,6 +130,7 @@ function retainDprCap(): () => void {
 
 export function ProductGlbSpin({
   glbUrl,
+  color,
   alt,
   mode,
   productName,
@@ -173,9 +209,12 @@ export function ProductGlbSpin({
   const spinning = mounted && !pageHidden
 
   useEffect(() => {
-    const el = rootRef.current?.querySelector('model-viewer')
+    const el = rootRef.current?.querySelector('model-viewer') as HTMLElement | null
     if (!el) return
-    const onLoad = () => setShown(true)
+    const onLoad = () => {
+      applyMattePlastic(el, color)
+      setShown(true)
+    }
     const onError = () => setFailed(true)
     el.addEventListener('load', onLoad)
     el.addEventListener('error', onError)
@@ -183,7 +222,7 @@ export function ProductGlbSpin({
       el.removeEventListener('load', onLoad)
       el.removeEventListener('error', onError)
     }
-  }, [scriptReady, glbUrl, mounted])
+  }, [scriptReady, glbUrl, color, mounted])
 
   useEffect(() => {
     if (!mounted) return
@@ -255,10 +294,11 @@ export function ProductGlbSpin({
       field-of-view="35deg"
       interaction-prompt="none"
       auto-rotate-delay="0"
-      shadow-intensity="0.45"
-      shadow-softness="0.85"
-      exposure="1.15"
-      environment-image="neutral"
+      shadow-intensity={PRODUCT_SPIN_SHADOW_INTENSITY}
+      shadow-softness={PRODUCT_SPIN_SHADOW_SOFTNESS}
+      exposure={PRODUCT_SPIN_EXPOSURE}
+      environment-image={PRODUCT_SPIN_ENVIRONMENT}
+      tone-mapping={PRODUCT_SPIN_TONE_MAPPING}
       rotation-per-second={`${spinRadiansPerSecond()}rad`}
       touch-action="pan-y"
       disable-zoom
@@ -294,6 +334,7 @@ export function ProductGlbSpin({
             </p>
             <ProductGlbSpin
               glbUrl={glbUrl}
+              color={color}
               alt={productName ? `${productName} – ${t('product.spin360')}` : alt}
               mode="page"
               enableLightbox={false}

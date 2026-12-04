@@ -196,6 +196,7 @@ export function ProductCard({
           {turntable && (
             <ProductGlbSpin
               glbUrl={turntable.glbUrl}
+              color={turntable.color}
               alt={cardAlt}
               mode="card"
               className="absolute inset-0 z-[1]"

@@ -401,6 +401,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                 {turntable && mainImageIndex === 0 && !showSoldOverlay && (
                   <ProductGlbSpin
                     glbUrl={turntable.glbUrl}
+                    color={turntable.color}
                     alt={galleryMainAlt}
                     mode="page"
                     productName={productName}

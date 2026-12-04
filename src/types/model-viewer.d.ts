@@ -13,6 +13,7 @@ declare global {
         'shadow-intensity'?: string | number
         'shadow-softness'?: string | number
         exposure?: string | number
+        'tone-mapping'?: string
         'environment-image'?: string
         'camera-orbit'?: string
         'field-of-view'?: string
