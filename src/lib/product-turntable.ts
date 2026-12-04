@@ -6,6 +6,12 @@
 export const PRODUCT_GLB_CDN_ORIGIN = 'https://gulumen.b-cdn.net/3d-modellek'
 
 /**
+ * A 3D-forgó ki van kapcsolva: a kártya és a termékoldal a stúdiófotót mutatja.
+ * A térkép és a néző megmarad; true-ra állítva újra él.
+ */
+export const PRODUCT_SPIN_ENABLED = false
+
+/**
  * Üresjárati auto-forgás: egy teljes kör a függőleges tengely körül.
  * Csak ezt kell hangolni. A termékoldali húzás a model-viewer camera-controls-ja.
  */
@@ -44,6 +50,7 @@ const PRODUCT_TURNTABLES: Record<string, string> = Object.fromEntries(
 )
 
 export function getProductTurntable(slug: string): ProductTurntable | null {
+  if (!PRODUCT_SPIN_ENABLED) return null
   const glbUrl = PRODUCT_TURNTABLES[slug]
   return glbUrl ? { glbUrl } : null
 }

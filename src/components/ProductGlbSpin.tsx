@@ -11,6 +11,7 @@ import {
 } from '@/lib/product-spin-slots'
 import {
   PRODUCT_SPIN_CAMERA_ORBIT,
+  PRODUCT_SPIN_ENABLED,
   PRODUCT_SPIN_MAX_DPR,
   spinRadiansPerSecond,
 } from '@/lib/product-turntable'
@@ -34,6 +35,7 @@ let dprCapCount = 0
 let restoreDpr: (() => void) | null = null
 
 function ensureModelViewer(): Promise<void> {
+  if (!PRODUCT_SPIN_ENABLED) return Promise.resolve()
   if (typeof document === 'undefined') return Promise.resolve()
   if (customElements.get('model-viewer')) return Promise.resolve()
   if (modelViewerReady) return modelViewerReady
