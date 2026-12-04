@@ -7,6 +7,7 @@ import de from '@/i18n/translations/de.json'
 import ro from '@/i18n/translations/ro.json'
 import {
   PRODUCT_SPIN_CAMERA_ORBIT,
+  PRODUCT_SPIN_ENABLED,
   PRODUCT_SPIN_MAX_DPR,
   PRODUCT_SPIN_TURN_MS,
   getProductTurntable,
@@ -27,15 +28,19 @@ const MAPPED = [
 ] as const
 
 describe('product turntable GLB config', () => {
-  it('maps only the five slugs to live GLB urls', () => {
-    for (const slug of MAPPED) {
-      expect(getProductTurntable(slug)).toEqual({
-        glbUrl: `https://gulumen.b-cdn.net/3d-modellek/${slug}.glb`,
-      })
+  it('is off, so no slug mounts a viewer', () => {
+    expect(PRODUCT_SPIN_ENABLED).toBe(false)
+    for (const slug of [...MAPPED, 'geometrikusvaza']) {
+      expect(getProductTurntable(slug)).toBeNull()
     }
-    expect(getProductTurntable('geometrikusvaza')).toEqual({
-      glbUrl: 'https://gulumen.b-cdn.net/3d-modellek/geometrikus-vaza.glb',
-    })
+  })
+
+  it('keeps the GLB filenames for when the flag is turned back on', () => {
+    const src = readFileSync(join(process.cwd(), 'src/lib/product-turntable.ts'), 'utf8')
+    expect(src).toContain("geometrikusvaza: 'geometrikus-vaza.glb'")
+    for (const slug of MAPPED) {
+      expect(src).toContain(`'${slug}.glb'`)
+    }
   })
 
   it('returns null for products that are not in the map', () => {

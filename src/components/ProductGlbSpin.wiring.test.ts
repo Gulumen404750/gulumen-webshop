@@ -12,10 +12,12 @@ describe('ProductGlbSpin wiring', () => {
   const card = readFileSync(join(process.cwd(), 'src/components/ProductCard.tsx'), 'utf8')
   const page = readFileSync(join(process.cwd(), 'src/app/termek/[slug]/ProductPageContent.tsx'), 'utf8')
 
-  it('renders the viewer only for mapped slugs on the card and the product hero', () => {
-    expect(mountsFor('geometrikusvaza')).toBe(true)
-    expect(mountsFor('macskatal-allvany')).toBe(true)
+  it('does not mount the viewer while the spin flag is off', () => {
+    expect(mountsFor('geometrikusvaza')).toBe(false)
+    expect(mountsFor('macskatal-allvany')).toBe(false)
+    expect(mountsFor('16-ferohelyes-aaa-elemtarto')).toBe(false)
     expect(mountsFor('rolltop-hatizsak-fekete-1')).toBe(false)
+    expect(viewer).toContain('if (!PRODUCT_SPIN_ENABLED) return Promise.resolve()')
     expect(card).toMatch(/getProductTurntable\(product\.slug\)/)
     expect(card).toMatch(/\{turntable && \(\s*<ProductGlbSpin/)
     expect(card).toContain('mode="card"')
