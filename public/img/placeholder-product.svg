@@ -11,5 +11,5 @@
     <circle cx="320" cy="340" r="36"/>
     <path d="M240 480 L340 380 L420 450 L480 400 L580 480"/>
   </g>
-  <text x="400" y="580" text-anchor="middle" font-family="system-ui,sans-serif" font-size="28" fill="#64748b">Nincs elérhetQ kép</text>
+  <text x="400" y="580" text-anchor="middle" font-family="system-ui,sans-serif" font-size="28" fill="#64748b">Nincs kép</text>
 </svg>

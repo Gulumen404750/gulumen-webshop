@@ -104,7 +104,8 @@ export function CartDrawer({ isOpen, onClose }: Props) {
     subtotalHuf,
     luckySpinDiscountHuf,
     couponDiscountHuf,
-    merchandiseTotalHuf,
+    shippingHuf,
+    finalTotalHuf,
   } = checkoutPreview
   const luckySpinDiscountActive = checkoutPreview.luckySpin.active
   const luckySpinDiscountPercent = checkoutPreview.luckySpin.discountPercent
@@ -274,9 +275,15 @@ export function CartDrawer({ isOpen, onClose }: Props) {
                 <span>−{money(luckySpinDiscountHuf)}</span>
               </div>
             )}
+            <div className="flex justify-between text-sm text-foreground">
+              <span>{t('cart.shippingEstimate')}</span>
+              <span>
+                {shippingHuf === 0 ? t('payment.shippingFreeBadge') : money(shippingHuf)}
+              </span>
+            </div>
             <div className="flex justify-between font-heading font-semibold text-foreground pt-1">
-              <span>{t('cart.total')}</span>
-              <span>{money(merchandiseTotalHuf)}</span>
+              <span>{t('cart.estimatedTotal')}</span>
+              <span>{money(finalTotalHuf)}</span>
             </div>
             <Link
               href="/kosar"

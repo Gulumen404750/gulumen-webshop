@@ -1136,3 +1136,25 @@
   font-style: italic;
 }
 
+@keyframes product-card-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+.product-card-image-skeleton {
+  background-image: linear-gradient(
+    100deg,
+    var(--border) 20%,
+    color-mix(in srgb, var(--accent) 24%, var(--card-bg)) 42%,
+    var(--border) 64%
+  );
+  background-size: 200% 100%;
+  animation: product-card-shimmer 1.3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card-image-skeleton {
+    animation: none;
+  }
+}
+

@@ -146,6 +146,8 @@
     "toastAdded": "Item added to cart",
     "freeShippingProgress": "{amount} more for free shipping",
     "freeShippingReached": "Free shipping unlocked",
+    "shippingEstimate": "Shipping (estimated)",
+    "estimatedTotal": "Estimated total",
     "availableUpTo": "Available: {count}",
     "blockStockTitle": "📦 In-stock products",
     "blockStockDispatch": "Dispatched within 24–48 hours after payment",

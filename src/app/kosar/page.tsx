@@ -155,13 +155,15 @@ export default function CartPage() {
     merchandiseTotalHuf,
     couponDiscountHuf,
     freeShippingRemainingHuf,
+    shippingHuf,
+    finalTotalHuf,
   } = checkoutPreview
   const luckySpinDiscountActive = checkoutPreview.luckySpin.active
   const luckySpinDiscountPercent = checkoutPreview.luckySpin.discountPercent
   const luckySpinNextTierRemaining = getLuckySpinNextTierRemaining(
     checkoutPreview.luckySpin.qualifyingItemCount
   )
-  const displayTotalHuf = merchandiseTotalHuf
+  const displayTotalHuf = finalTotalHuf
 
   const { stockItems, threeDItems, sourcingItems, promoItems } = useMemo(() => {
     const stock: typeof items = []
@@ -187,14 +189,15 @@ export default function CartPage() {
 
   const hasSourcingItems = sourcingItems.length > 0
 
-  const { subtotalEur, luckySpinDiscountEur, couponDiscountEur, totalEur } = useMemo(() => {
+  const { subtotalEur, luckySpinDiscountEur, couponDiscountEur, shippingEur, totalEur } = useMemo(() => {
     return {
       subtotalEur: hufToEur(subtotalHuf),
       luckySpinDiscountEur: hufToEur(luckySpinDiscountHuf),
       couponDiscountEur: hufToEur(couponDiscountHuf),
+      shippingEur: hufToEur(shippingHuf),
       totalEur: hufToEur(displayTotalHuf),
     }
-  }, [subtotalHuf, luckySpinDiscountHuf, couponDiscountHuf, displayTotalHuf, hufToEur])
+  }, [subtotalHuf, luckySpinDiscountHuf, couponDiscountHuf, shippingHuf, displayTotalHuf, hufToEur])
 
   useEffect(() => {
     const addId = searchParams.get('add')
@@ -526,8 +529,23 @@ export default function CartPage() {
             <span>−{money(luckySpinDiscountHuf)}{locale === 'hu' ? <span className="text-muted"> (€{formatEur(luckySpinDiscountEur)})</span> : null}</span>
           </div>
         )}
+        <div className="flex justify-between text-foreground">
+          <span>{t('cart.shippingEstimate')}</span>
+          <span>
+            {shippingHuf === 0 ? (
+              <span className="text-green-600 dark:text-green-400 font-medium">
+                {t('payment.shippingFreeBadge')}
+              </span>
+            ) : (
+              <>
+                {money(shippingHuf)}
+                {locale === 'hu' ? <span className="text-muted"> (€{formatEur(shippingEur)})</span> : null}
+              </>
+            )}
+          </span>
+        </div>
         <div className="flex justify-between font-heading font-bold text-lg text-foreground pt-2">
-          <span>{t('cart.total')}</span>
+          <span>{t('cart.estimatedTotal')}</span>
           <span>{money(displayTotalHuf)}{locale === 'hu' ? <span className="text-muted"> (€{formatEur(totalEur)})</span> : null}</span>
         </div>
       </div>

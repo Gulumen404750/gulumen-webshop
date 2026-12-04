@@ -33,8 +33,8 @@ describe('mobile product grid wiring', () => {
 
   it('product cards use sized CDN URLs and a full-width square image box', () => {
     const card = readFileSync(join(process.cwd(), 'src/components/ProductCard.tsx'), 'utf-8')
-    expect(card).toMatch(/cdnCardUrl/)
-    expect(card).toMatch(/getGalleryImagesForColor/)
+    expect(card).toMatch(/resolveProductCardImageSrc/)
+    expect(card).toMatch(/product-card-image-skeleton/)
     expect(card).toMatch(/relative w-full aspect-square/)
     expect(card).toMatch(/min-w-0 w-full/)
   })

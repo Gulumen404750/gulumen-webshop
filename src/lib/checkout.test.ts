@@ -159,6 +159,28 @@ describe('computeShippingHuf', () => {
       computeShippingHuf(FREE_SHIPPING_THRESHOLD + 5_000, { hasItems: true })
     ).toBe(0)
   })
+
+  it('uses the same fee for a cart estimate and the checkout total', () => {
+    const below = computeCheckoutTotals({
+      lines: [line('p', 1, 1_210)],
+      coupon: { percent: 0 },
+      luckySpin: null,
+    })
+    expect(below.merchandiseTotalHuf).toBe(1_210)
+    expect(below.shippingHuf).toBe(
+      computeShippingHuf(below.merchandiseTotalHuf, { hasItems: true })
+    )
+    expect(below.shippingHuf).toBe(STANDARD_SHIPPING_FEE_HUF)
+    expect(below.finalTotalHuf).toBe(1_210 + STANDARD_SHIPPING_FEE_HUF)
+
+    const free = computeCheckoutTotals({
+      lines: [line('p', 1, FREE_SHIPPING_THRESHOLD)],
+      coupon: { percent: 0 },
+      luckySpin: null,
+    })
+    expect(free.shippingHuf).toBe(0)
+    expect(free.finalTotalHuf).toBe(FREE_SHIPPING_THRESHOLD)
+  })
 })
 
 describe('resolveCartLines', () => {

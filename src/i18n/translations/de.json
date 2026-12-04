@@ -146,6 +146,8 @@
     "toastAdded": "Artikel im Warenkorb",
     "freeShippingProgress": "Noch {amount} für kostenlosen Versand",
     "freeShippingReached": "Kostenloser Versand erreicht",
+    "shippingEstimate": "Versand (geschätzt)",
+    "estimatedTotal": "Geschätzte Summe",
     "availableUpTo": "Verfügbar: {count}",
     "blockStockTitle": "📦 Lagerware",
     "blockStockDispatch": "Versand innerhalb von 24–48 Stunden nach Zahlung",
