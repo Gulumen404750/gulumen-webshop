@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'fs'
+import { join } from 'path'
+import hu from '@/i18n/translations/hu.json'
+import en from '@/i18n/translations/en.json'
+import de from '@/i18n/translations/de.json'
+import ro from '@/i18n/translations/ro.json'
+import {
+  PRODUCT_SPIN_CAMERA_ORBIT,
+  PRODUCT_SPIN_MAX_DPR,
+  PRODUCT_SPIN_TURN_MS,
+  getProductTurntable,
+  spinRadiansPerSecond,
+} from '@/lib/product-turntable'
+import {
+  acquireCardSpinSlot,
+  cardSpinSlotCount,
+  releaseCardSpinSlot,
+  resetCardSpinSlots,
+} from '@/lib/product-spin-slots'
+
+const MAPPED = [
+  '16-ferohelyes-aaa-elemtarto',
+  'geometrikus-vaza',
+  'fali-sisaktarto',
+  'mikulassapkas-karacsonyi-vidra',
+  'macskatal-allvany',
+] as const
+
+describe('product turntable GLB config', () => {
+  it('maps only the five slugs to live GLB urls', () => {
+    for (const slug of MAPPED) {
+      expect(getProductTurntable(slug)).toEqual({
+        glbUrl: `https://gulumen.b-cdn.net/3d-modellek/${slug}.glb`,
+      })
+    }
+  })
+
+  it('returns null for products that are not in the map', () => {
+    expect(getProductTurntable('rolltop-hatizsak-fekete-1')).toBeNull()
+    expect(getProductTurntable('geometrikus')).toBeNull()
+    expect(getProductTurntable('geometrikus-vaza-masolat')).toBeNull()
+    expect(getProductTurntable('')).toBeNull()
+  })
+
+  it('keeps a 12s turn and a 3/4 camera as the tunable spin setup', () => {
+    expect(PRODUCT_SPIN_TURN_MS).toBe(12_000)
+    expect(spinRadiansPerSecond()).toBeCloseTo((Math.PI * 2) / 12, 5)
+    expect(PRODUCT_SPIN_CAMERA_ORBIT).toBe('40deg 55deg auto')
+    expect(PRODUCT_SPIN_MAX_DPR).toBe(1.5)
+  })
+
+  it('keeps the Hungarian 360° label', () => {
+    expect(hu.product.spin360).toBe('360° nézet')
+    for (const dict of [en, de, ro]) {
+      expect(dict.product.spin360.length).toBeGreaterThan(0)
+      expect(dict.product.spin360Open.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('already allows the CDN host for images and https connections', () => {
+    const nextConfig = readFileSync(join(process.cwd(), 'next.config.js'), 'utf8')
+    const csp = readFileSync(join(process.cwd(), 'src/lib/admin-security-headers.ts'), 'utf8')
+    expect(nextConfig).toContain("hostname: 'gulumen.b-cdn.net'")
+    expect(csp).toContain("img-src 'self' data: blob: https:")
+    expect(csp).toContain("connect-src 'self' https:")
+  })
+})
+
+describe('card spin slots', () => {
+  it('allows at most four concurrent list viewers', () => {
+    resetCardSpinSlots()
+    expect(acquireCardSpinSlot('a')).toBe(true)
+    expect(acquireCardSpinSlot('b')).toBe(true)
+    expect(acquireCardSpinSlot('c')).toBe(true)
+    expect(acquireCardSpinSlot('d')).toBe(true)
+    expect(acquireCardSpinSlot('e')).toBe(false)
+    expect(cardSpinSlotCount()).toBe(4)
+    expect(acquireCardSpinSlot('a')).toBe(true)
+    releaseCardSpinSlot('b')
+    expect(acquireCardSpinSlot('e')).toBe(true)
+    expect(cardSpinSlotCount()).toBe(4)
+    resetCardSpinSlots()
+  })
+})

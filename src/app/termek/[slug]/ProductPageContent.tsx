@@ -23,6 +23,7 @@ import { ProductStaggerItem } from '@/components/ProductStaggerItem'
 import { Lightbox } from '@/components/Lightbox'
 import dynamic from 'next/dynamic'
 import { Product360Viewer } from '@/components/Product360Viewer'
+import { getProductTurntable } from '@/lib/product-turntable'
 import { SoldImpactOverlay } from '@/components/SoldImpactOverlay'
 
 import { ModelLoadingPlaceholder } from '@/components/ModelLoadingPlaceholder'
@@ -31,6 +32,10 @@ import { ModelLoadingPlaceholder } from '@/components/ModelLoadingPlaceholder'
 const ProductModelViewer = dynamic(
   () => import('@/components/ProductModelViewer').then((m) => m.ProductModelViewer),
   { ssr: false, loading: () => <ModelLoadingPlaceholder /> }
+)
+const ProductGlbSpin = dynamic(
+  () => import('@/components/ProductGlbSpin').then((m) => m.ProductGlbSpin),
+  { ssr: false }
 )
 import { productHas3DViewer } from '@/lib/data'
 import {
@@ -154,6 +159,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
   const hasMultipleImages = images.length > 1
   const has360 = product.images360 && product.images360.length > 0
   const has3DModel = productHas3DViewer(product)
+  const turntable = getProductTurntable(slug)
 
   const saleActive = useSaleActive(product)
   const priceHuf = saleActive && product.discountPriceHuf ? product.discountPriceHuf : product.priceHuf
@@ -373,11 +379,15 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
             ) : (
               <div
                 className="w-full aspect-square rounded-xl border border-[var(--border)] bg-[var(--border)] relative overflow-hidden cursor-zoom-in"
-                onClick={() => setLightboxOpen(true)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => e.key === 'Enter' && setLightboxOpen(true)}
-                aria-label={t('product.openGallery')}
+                onClick={turntable && mainImageIndex === 0 ? undefined : () => setLightboxOpen(true)}
+                role={turntable && mainImageIndex === 0 ? undefined : 'button'}
+                tabIndex={turntable && mainImageIndex === 0 ? undefined : 0}
+                onKeyDown={
+                  turntable && mainImageIndex === 0
+                    ? undefined
+                    : (e) => e.key === 'Enter' && setLightboxOpen(true)
+                }
+                aria-label={turntable && mainImageIndex === 0 ? undefined : t('product.openGallery')}
               >
                 <SafeProductImage
                   src={cdnGalleryMainUrl(mainImage)}
@@ -388,6 +398,15 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                   priority
                   optimize
                 />
+                {turntable && mainImageIndex === 0 && !showSoldOverlay && (
+                  <ProductGlbSpin
+                    glbUrl={turntable.glbUrl}
+                    alt={galleryMainAlt}
+                    mode="page"
+                    productName={productName}
+                    className="absolute inset-0 z-[1]"
+                  />
+                )}
                 {showSoldOverlay && <SoldImpactOverlay className="rounded-xl" label={t('status.expired')} />}
               </div>
             )}
