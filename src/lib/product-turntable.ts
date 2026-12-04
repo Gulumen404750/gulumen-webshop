@@ -35,34 +35,53 @@ export const PRODUCT_SPIN_SHADOW_INTENSITY = '1'
 
 export const PRODUCT_SPIN_SHADOW_SOFTNESS = '0.8'
 
-/** Matt PLA/PETG. A GLB alapszíne megmarad. */
+/** Matt PLA/PETG, karc és rétegtextúra nélkül. */
 export const PRODUCT_SPIN_ROUGHNESS = 0.7
 
 export const PRODUCT_SPIN_METALNESS = 0
 
 export type ProductTurntable = {
   glbUrl: string
+  /** sRGB hex a termékfotó színe. A néző lineáris baseColorFactorrá alakítja. */
+  color: string
 }
 
-/** A HEAD-del ellenőrzött fájlnevek. A kulcs a termék slugja; a fájlnév ettől eltérhet. */
-const PRODUCT_TURNTABLE_FILES: Record<string, string> = {
-  '16-ferohelyes-aaa-elemtarto': '16-ferohelyes-aaa-elemtarto.glb',
-  geometrikusvaza: 'geometrikus-vaza.glb',
-  'fali-sisaktarto': 'fali-sisaktarto.glb',
-  'mikulassapkas-karacsonyi-vidra': 'mikulassapkas-karacsonyi-vidra.glb',
-  'macskatal-allvany': 'macskatal-allvany.glb',
+/**
+ * A kulcs a termék slugja. A fájlnév és a szín a fotóból jön, nem a GLB-ből.
+ * A vidra GLB-je egy anyag, a fotó is egy bézs filament (a sapka nem külön piros).
+ */
+const PRODUCT_TURNTABLE_ENTRIES: Record<string, { file: string; color: string }> = {
+  '16-ferohelyes-aaa-elemtarto': { file: '16-ferohelyes-aaa-elemtarto.glb', color: '#e7dfd7' },
+  geometrikusvaza: { file: 'geometrikus-vaza.glb', color: '#b6bca8' },
+  'fali-sisaktarto': { file: 'fali-sisaktarto.glb', color: '#b6c6d5' },
+  'mikulassapkas-karacsonyi-vidra': { file: 'mikulassapkas-karacsonyi-vidra.glb', color: '#dcbc9d' },
+  'macskatal-allvany': { file: 'macskatal-allvany.glb', color: '#bac1ae' },
 }
 
-const PRODUCT_TURNTABLES: Record<string, string> = Object.fromEntries(
-  Object.entries(PRODUCT_TURNTABLE_FILES).map(([slug, file]) => [
-    slug,
-    `${PRODUCT_GLB_CDN_ORIGIN}/${file}`,
-  ])
-)
+export function srgbChannelToLinear(channel: number): number {
+  const s = channel / 255
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+}
+
+/** glTF baseColorFactor: lineáris RGB, alfa 1. Az alapszín sRGB hex. */
+export function srgbHexToLinearRgba(hex: string): [number, number, number, number] {
+  const raw = hex.trim().replace(/^#/, '')
+  const n = Number.parseInt(raw, 16)
+  return [
+    srgbChannelToLinear((n >> 16) & 255),
+    srgbChannelToLinear((n >> 8) & 255),
+    srgbChannelToLinear(n & 255),
+    1,
+  ]
+}
 
 export function getProductTurntable(slug: string): ProductTurntable | null {
-  const glbUrl = PRODUCT_TURNTABLES[slug]
-  return glbUrl ? { glbUrl } : null
+  const entry = PRODUCT_TURNTABLE_ENTRIES[slug]
+  if (!entry) return null
+  return {
+    glbUrl: `${PRODUCT_GLB_CDN_ORIGIN}/${entry.file}`,
+    color: entry.color,
+  }
 }
 
 /** Radián / másodperc a model-viewer `rotation-per-second` attribútumához. */

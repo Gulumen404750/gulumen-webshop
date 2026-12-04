@@ -16,6 +16,7 @@ import {
   PRODUCT_SPIN_MAX_DPR,
   PRODUCT_SPIN_METALNESS,
   PRODUCT_SPIN_ROUGHNESS,
+  srgbHexToLinearRgba,
   PRODUCT_SPIN_SHADOW_INTENSITY,
   PRODUCT_SPIN_SHADOW_SOFTNESS,
   PRODUCT_SPIN_TONE_MAPPING,
@@ -28,6 +29,7 @@ type Mode = 'card' | 'page'
 
 type Props = {
   glbUrl: string
+  color: string
   alt: string
   mode: Mode
   productName?: string
@@ -42,19 +44,22 @@ let restoreDpr: (() => void) | null = null
 
 type SpinMaterial = {
   pbrMetallicRoughness?: {
+    setBaseColorFactor?: (value: string | number[]) => void
     setMetallicFactor?: (value: number) => void
     setRoughnessFactor?: (value: number) => void
   }
 }
 
-/** A GLB-t nem írjuk. Betöltés után matt műanyag: fém 0, érdesség ~0.65, alapszín marad. */
-function applyMattePlastic(el: HTMLElement): void {
+/** A GLB-t nem írjuk. Tiszta matt műanyag a fotó színében, karc és réteg nélkül. */
+function applyMattePlastic(el: HTMLElement, color: string): void {
   const materials = (el as HTMLElement & { model?: { materials?: SpinMaterial[] } }).model?.materials
   if (!materials?.length) return
+  const linear = srgbHexToLinearRgba(color)
   for (const material of materials) {
     const pbr = material.pbrMetallicRoughness
     if (!pbr) continue
     try {
+      pbr.setBaseColorFactor?.(linear)
       pbr.setMetallicFactor?.(PRODUCT_SPIN_METALNESS)
       pbr.setRoughnessFactor?.(PRODUCT_SPIN_ROUGHNESS)
     } catch {
@@ -125,6 +130,7 @@ function retainDprCap(): () => void {
 
 export function ProductGlbSpin({
   glbUrl,
+  color,
   alt,
   mode,
   productName,
@@ -206,7 +212,7 @@ export function ProductGlbSpin({
     const el = rootRef.current?.querySelector('model-viewer') as HTMLElement | null
     if (!el) return
     const onLoad = () => {
-      applyMattePlastic(el)
+      applyMattePlastic(el, color)
       setShown(true)
     }
     const onError = () => setFailed(true)
@@ -216,7 +222,7 @@ export function ProductGlbSpin({
       el.removeEventListener('load', onLoad)
       el.removeEventListener('error', onError)
     }
-  }, [scriptReady, glbUrl, mounted])
+  }, [scriptReady, glbUrl, color, mounted])
 
   useEffect(() => {
     if (!mounted) return
@@ -328,6 +334,7 @@ export function ProductGlbSpin({
             </p>
             <ProductGlbSpin
               glbUrl={glbUrl}
+              color={color}
               alt={productName ? `${productName} – ${t('product.spin360')}` : alt}
               mode="page"
               enableLightbox={false}

@@ -17,6 +17,7 @@ import {
   PRODUCT_SPIN_TURN_MS,
   getProductTurntable,
   spinRadiansPerSecond,
+  srgbHexToLinearRgba,
 } from '@/lib/product-turntable'
 import {
   acquireCardSpinSlot,
@@ -33,15 +34,38 @@ const MAPPED = [
 ] as const
 
 describe('product turntable GLB config', () => {
-  it('maps only the five slugs to live GLB urls', () => {
-    for (const slug of MAPPED) {
-      expect(getProductTurntable(slug)).toEqual({
-        glbUrl: `https://gulumen.b-cdn.net/3d-modellek/${slug}.glb`,
-      })
-    }
+  it('maps only the five slugs to live GLB urls and photo colors', () => {
+    expect(getProductTurntable('16-ferohelyes-aaa-elemtarto')).toEqual({
+      glbUrl: 'https://gulumen.b-cdn.net/3d-modellek/16-ferohelyes-aaa-elemtarto.glb',
+      color: '#e7dfd7',
+    })
     expect(getProductTurntable('geometrikusvaza')).toEqual({
       glbUrl: 'https://gulumen.b-cdn.net/3d-modellek/geometrikus-vaza.glb',
+      color: '#b6bca8',
     })
+    expect(getProductTurntable('fali-sisaktarto')).toEqual({
+      glbUrl: 'https://gulumen.b-cdn.net/3d-modellek/fali-sisaktarto.glb',
+      color: '#b6c6d5',
+    })
+    expect(getProductTurntable('mikulassapkas-karacsonyi-vidra')).toEqual({
+      glbUrl: 'https://gulumen.b-cdn.net/3d-modellek/mikulassapkas-karacsonyi-vidra.glb',
+      color: '#dcbc9d',
+    })
+    expect(getProductTurntable('macskatal-allvany')).toEqual({
+      glbUrl: 'https://gulumen.b-cdn.net/3d-modellek/macskatal-allvany.glb',
+      color: '#bac1ae',
+    })
+    for (const slug of MAPPED) {
+      expect(getProductTurntable(slug)?.glbUrl).toBe(`https://gulumen.b-cdn.net/3d-modellek/${slug}.glb`)
+    }
+  })
+
+  it('converts sRGB photo hex to a linear glTF base color', () => {
+    expect(srgbHexToLinearRgba('#ffffff')).toEqual([1, 1, 1, 1])
+    expect(srgbHexToLinearRgba('#000000')).toEqual([0, 0, 0, 1])
+    const [r] = srgbHexToLinearRgba('#e7dfd7')
+    expect(r).toBeGreaterThan(0)
+    expect(r).toBeLessThan(0xe7 / 255)
   })
 
   it('returns null for products that are not in the map', () => {
