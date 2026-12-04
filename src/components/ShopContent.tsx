@@ -2,9 +2,10 @@
 
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useMemo, useCallback, useState, useEffect } from 'react'
-import { mockProducts, getCategoryName, threeDSubcategories, is3DProduct } from '@/lib/data'
+import { mockProducts, getCategoryName, threeDSubcategories } from '@/lib/data'
 import type { Product } from '@/lib/data'
 import { AUTO_HIDE_FILTERS_BELOW_COUNT, isSaleActive } from '@/lib/storefront-config'
+import { productInShopCategory, resolveShopCategoryView } from '@/lib/shop-category'
 import { SlidersHorizontal } from 'lucide-react'
 import { ProductCard } from '@/components/ProductCard'
 import { ProductStaggerItem } from '@/components/ProductStaggerItem'
@@ -14,8 +15,6 @@ import { useLocale } from '@/context/LocaleContext'
 import { matchesProductSearch } from '@/lib/product-search'
 
 const defaultStockProducts = mockProducts.filter((p) => p.type !== 'sourcing_deal')
-/** Összes termék és a többi kategória: csak nem 3D termékek. 3D kategória: csak 3D termékek – külön "doboz". */
-const threeDSlugs = threeDSubcategories.map((c) => c.slug)
 
 type SortOption = 'newest' | 'price-asc' | 'price-desc'
 
@@ -38,7 +37,11 @@ export function ShopContent({ initialProducts }: ShopContentProps = {}) {
   const priceMax = searchParams.get('priceMax') ?? ''
   const conditionFilter = searchParams.get('condition') ?? ''
   const sort = (searchParams.get('sort') as SortOption) || 'newest'
-  const is3DPage = categoryParam === '3d-nyomtatott' || !categoryParam
+  const categoryView = useMemo(
+    () => resolveShopCategoryView(categoryParam, subParam),
+    [categoryParam, subParam]
+  )
+  const is3DPage = categoryView.is3D
 
   const setParams = useCallback(
     (updates: Record<string, string>) => {
@@ -52,29 +55,32 @@ export function ShopContent({ initialProducts }: ShopContentProps = {}) {
     [router, searchParams]
   )
   const setSub = useCallback(
-    (sub: string) => setParams({ sub }),
+    (sub: string) =>
+      setParams({
+        kategoria: sub ? '3d-nyomtatott' : '',
+        sub,
+      }),
     [setParams]
   )
 
-  /** Az aktuális nézet alap listája. Keresésnél a teljes kínálat, különben 3D (alap) vagy a választott kategória. */
+  /**
+   * Fülek és szűrők alaplistája. 3D nézetben az összes 3D termék (a fülek ne tűnjenek el
+   * egy szűk alkategóriánál); a kiválasztott alkategória a filtered listát szűkíti.
+   */
   const productsForView = useMemo(() => {
     if (searchQuery) return stockProducts
-    if (categoryParam === '3d-nyomtatott' || !categoryParam) {
-      return stockProducts.filter((p) => is3DProduct(p))
+    if (categoryView.is3D) {
+      return stockProducts.filter((p) =>
+        productInShopCategory(p, { ...categoryView, subcategory: null })
+      )
     }
-    return stockProducts.filter((p) => !is3DProduct(p) && p.category === categoryParam)
-  }, [categoryParam, stockProducts, searchQuery])
+    return stockProducts.filter((p) => productInShopCategory(p, categoryView))
+  }, [stockProducts, searchQuery, categoryView])
 
   const filtered = useMemo(() => {
     let list = [...productsForView]
-    if (!searchQuery) {
-      if (categoryParam === '3d-nyomtatott' || !categoryParam) {
-        if (subParam && threeDSlugs.includes(subParam as typeof threeDSlugs[number])) {
-          list = list.filter((p) => p.category === subParam)
-        }
-      } else if (categoryParam) {
-        list = list.filter((p) => p.category === categoryParam)
-      }
+    if (!searchQuery && categoryView.subcategory) {
+      list = list.filter((p) => productInShopCategory(p, categoryView))
     }
     if (searchQuery) list = list.filter((p) => matchesProductSearch(p, searchQuery, locale))
     if (sizeFilter) {
@@ -95,7 +101,7 @@ export function ShopContent({ initialProducts }: ShopContentProps = {}) {
     if (sort === 'price-asc') list.sort((a, b) => (a.discountPriceHuf ?? a.priceHuf) - (b.discountPriceHuf ?? b.priceHuf))
     if (sort === 'price-desc') list.sort((a, b) => (b.discountPriceHuf ?? b.priceHuf) - (a.discountPriceHuf ?? a.priceHuf))
     return list
-  }, [productsForView, categoryParam, subParam, searchQuery, sizeFilter, priceMin, priceMax, conditionFilter, sort, locale])
+  }, [productsForView, categoryView, searchQuery, sizeFilter, priceMin, priceMax, conditionFilter, sort, locale])
 
   const conditions = Array.from(new Set(productsForView.map((p) => p.condition)))
   const sizes = Array.from(
@@ -146,7 +152,7 @@ export function ShopContent({ initialProducts }: ShopContentProps = {}) {
           <button
             type="button"
             onClick={() => setSub('')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${!subParam ? 'bg-indigo-600 text-white' : 'bg-[var(--border)] text-foreground hover:bg-indigo-100 dark:hover:bg-indigo-900/30'}`}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${!categoryView.subcategory ? 'bg-indigo-600 text-white' : 'bg-[var(--border)] text-foreground hover:bg-indigo-100 dark:hover:bg-indigo-900/30'}`}
           >
             {t('nav.allProducts')}
           </button>
@@ -155,7 +161,7 @@ export function ShopContent({ initialProducts }: ShopContentProps = {}) {
               key={sub.slug}
               type="button"
               onClick={() => setSub(sub.slug)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${subParam === sub.slug ? 'bg-indigo-600 text-white' : 'bg-[var(--border)] text-foreground hover:bg-indigo-100 dark:hover:bg-indigo-900/30'}`}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${categoryView.subcategory === sub.slug ? 'bg-indigo-600 text-white' : 'bg-[var(--border)] text-foreground hover:bg-indigo-100 dark:hover:bg-indigo-900/30'}`}
             >
               <span>{sub.icon}</span>
               <span>{getCategoryName(sub, locale)}</span>
@@ -220,7 +226,7 @@ export function ShopContent({ initialProducts }: ShopContentProps = {}) {
           >
             {visibleProducts.map((p, i) => (
               <ProductStaggerItem key={p.id} index={i}>
-                <ProductCard product={p} priority={i < 4} />
+                <ProductCard product={p} priority={i < 6} />
               </ProductStaggerItem>
             ))}
           </div>

@@ -5,8 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Product } from '@/lib/data'
 import { getSourcingDealStatus, getProductName, getDisplayStock, is3DProduct, isUnlimitedStock } from '@/lib/data'
 import { SafeProductImage } from '@/components/SafeProductImage'
-import { cdnCardUrl } from '@/lib/cdn'
-import { getGalleryImagesForColor } from '@/lib/filamentColors'
+import { resolveProductCardImageSrc } from '@/lib/card-image'
 import { SourcingDealCardCountdown } from '@/components/SourcingDealCardCountdown'
 import { SaleCountdown } from '@/components/SaleCountdown'
 import { SoldImpactOverlay } from '@/components/SoldImpactOverlay'
@@ -161,7 +160,7 @@ export function ProductCard({
   const priceHuf = saleActive && product.discountPriceHuf ? product.discountPriceHuf : product.priceHuf
   const hasDiscount = saleActive && !!product.discountPriceHuf
   const salePercent = saleActive ? getSaleDiscountPercent(product) : null
-  const imageSrc = cdnCardUrl(product.image || getGalleryImagesForColor(product)[0] || '')
+  const imageSrc = resolveProductCardImageSrc(product)
   const displayName = getProductName(product, locale)
   const likesGlow = likesCount > 25 ? 'product-likes-glow-strong' : likesCount > 10 ? 'product-likes-glow' : ''
 
@@ -174,13 +173,15 @@ export function ProductCard({
       <article
         className={`bg-[var(--card-bg)] rounded-xl border border-[var(--border)] overflow-hidden w-full min-w-0 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:border-accent/25 ${showSoldImpact ? 'sold-impact-card-vanish' : ''}`}
       >
-        <div className="relative w-full aspect-square bg-[var(--border)] overflow-hidden">
+        <div className="relative w-full aspect-square overflow-hidden bg-[var(--card-bg)]">
+          <div className="product-card-image-skeleton absolute inset-0" aria-hidden />
           <SafeProductImage
             src={imageSrc}
             alt={buildProductImageAlt(displayName, { context: 'card' })}
             fit="cover"
             fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="z-[1]"
+            sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 320px"
             priority={priority}
             optimize
           />

@@ -131,6 +131,8 @@
     "toastAdded": "Produs adăugat în coș",
     "freeShippingProgress": "Mai {amount} pentru livrare gratuită",
     "freeShippingReached": "Livrare gratuită activată",
+    "shippingEstimate": "Livrare (estimată)",
+    "estimatedTotal": "Total estimat",
     "availableUpTo": "Disponibil: {count}",
     "blockStockTitle": "📦 Produse în stoc",
     "blockStockDispatch": "Expediere în 24–48 ore de la plată",

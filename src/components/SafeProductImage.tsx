@@ -25,6 +25,13 @@ type Props = {
   optimize?: boolean
 }
 
+/** Helyi, Gulumen-színű előnézet, amíg a lista kép be nem tölt. */
+const LISTING_BLUR_DATA_URL =
+  'data:image/svg+xml;charset=utf-8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#bae6fd"/></linearGradient></defs><rect width="16" height="16" fill="url(#g)"/><circle cx="6" cy="6" r="1.4" fill="#64748b"/><path d="M3 12l3.2-3.2 2 2 1.6-1.6L13 12" fill="none" stroke="#64748b" stroke-width="1"/></svg>'
+  )
+
 function isRemoteCdnUrl(url: string): boolean {
   return (
     url.startsWith('http://') ||
@@ -76,6 +83,10 @@ export function SafeProductImage({
   const fitClass = fit === 'contain' ? 'object-contain' : 'object-cover'
   const useNative =
     !optimize && (preferNative || shouldUseNativeImg(displaySrc, optimize) || failed)
+  const showBlur = Boolean(optimize) && displaySrc !== PLACEHOLDER_IMAGE
+  const blurProps = showBlur
+    ? { placeholder: 'blur' as const, blurDataURL: LISTING_BLUR_DATA_URL }
+    : {}
 
   if (useNative) {
     const nativeLoading = priority ? 'eager' : 'lazy'
@@ -129,6 +140,7 @@ export function SafeProductImage({
         priority={priority}
         loading={priority ? undefined : 'lazy'}
         unoptimized={shouldUnoptimize(displaySrc, optimize)}
+        {...blurProps}
         onError={() => {
           if (!failed) setFailed(true)
         }}
@@ -147,6 +159,7 @@ export function SafeProductImage({
       priority={priority}
       loading={priority ? undefined : 'lazy'}
       unoptimized={shouldUnoptimize(displaySrc, optimize)}
+      {...blurProps}
       onError={() => {
         if (!failed) setFailed(true)
       }}

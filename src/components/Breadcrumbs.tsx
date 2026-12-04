@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { categories, getCategoryName } from '@/lib/data'
+import { categories, getCategoryName, threeDSubcategories } from '@/lib/data'
+import { shopCategoryListingHref } from '@/lib/shop-category'
 import { useLocale } from '@/context/LocaleContext'
 import type { Locale } from '@/i18n/locales'
 
@@ -55,10 +56,12 @@ export function productBreadcrumbs(
   const locale = options?.locale ?? 'hu'
   const base: BreadcrumbItem[] = [{ label: productsLabel, href: '/termekek' }]
   if (categorySlug) {
-    const cat = categories.find((c) => c.slug === categorySlug)
+    const cat =
+      categories.find((c) => c.slug === categorySlug) ??
+      threeDSubcategories.find((c) => c.slug === categorySlug)
     base.push({
       label: cat ? getCategoryName(cat, locale) : categorySlug,
-      href: `/termekek?kategoria=${categorySlug}`,
+      href: shopCategoryListingHref(categorySlug),
     })
   }
   base.push({ label: productName })
