@@ -13,7 +13,7 @@ describe('ProductGlbSpin wiring', () => {
   const page = readFileSync(join(process.cwd(), 'src/app/termek/[slug]/ProductPageContent.tsx'), 'utf8')
 
   it('renders the viewer only for mapped slugs on the card and the product hero', () => {
-    expect(mountsFor('geometrikus-vaza')).toBe(true)
+    expect(mountsFor('geometrikusvaza')).toBe(true)
     expect(mountsFor('macskatal-allvany')).toBe(true)
     expect(mountsFor('rolltop-hatizsak-fekete-1')).toBe(false)
     expect(card).toMatch(/getProductTurntable\(product\.slug\)/)

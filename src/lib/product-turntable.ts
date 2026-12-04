@@ -27,17 +27,20 @@ export type ProductTurntable = {
   glbUrl: string
 }
 
-/** A HEAD-del ellenőrzött fájlnevek: `<slug>.glb`. */
-const PRODUCT_TURNTABLE_SLUGS = [
-  '16-ferohelyes-aaa-elemtarto',
-  'geometrikus-vaza',
-  'fali-sisaktarto',
-  'mikulassapkas-karacsonyi-vidra',
-  'macskatal-allvany',
-] as const
+/** A HEAD-del ellenőrzött fájlnevek. A kulcs a termék slugja; a fájlnév ettől eltérhet. */
+const PRODUCT_TURNTABLE_FILES: Record<string, string> = {
+  '16-ferohelyes-aaa-elemtarto': '16-ferohelyes-aaa-elemtarto.glb',
+  geometrikusvaza: 'geometrikus-vaza.glb',
+  'fali-sisaktarto': 'fali-sisaktarto.glb',
+  'mikulassapkas-karacsonyi-vidra': 'mikulassapkas-karacsonyi-vidra.glb',
+  'macskatal-allvany': 'macskatal-allvany.glb',
+}
 
 const PRODUCT_TURNTABLES: Record<string, string> = Object.fromEntries(
-  PRODUCT_TURNTABLE_SLUGS.map((slug) => [slug, `${PRODUCT_GLB_CDN_ORIGIN}/${slug}.glb`])
+  Object.entries(PRODUCT_TURNTABLE_FILES).map(([slug, file]) => [
+    slug,
+    `${PRODUCT_GLB_CDN_ORIGIN}/${file}`,
+  ])
 )
 
 export function getProductTurntable(slug: string): ProductTurntable | null {
