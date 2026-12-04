@@ -14,6 +14,7 @@ import { finalizeOrderRewards } from '@/lib/checkout-rewards'
 import { clearUserCartSnapshot } from '@/lib/cart-snapshot'
 import { logger } from '@/lib/logger'
 import { dispatchProductionJobForPaidOrder } from '@/lib/production-dispatch'
+import { enqueueOrderForPrintingSafe } from '@/lib/print-queue/enqueue'
 import {
   stripeCheckoutAmountMatches,
   toStripeUnitAmount,
@@ -248,6 +249,7 @@ export async function POST(request: Request) {
 
       try {
         await dispatchProductionJobForPaidOrder(orderId)
+        await enqueueOrderForPrintingSafe(orderId)
       } catch (prodErr) {
         logger.error({ err: prodErr, orderId }, 'checkout.session.completed: production job failed')
       }

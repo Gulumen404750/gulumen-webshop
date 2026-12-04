@@ -171,6 +171,7 @@ export function navPermissionForHref(href: string): AdminPermission | null {
   if (href.startsWith('/admin/dashboard/products')) return 'products:read'
   if (href.startsWith('/admin/dashboard/orders')) return 'orders:read'
   if (href.startsWith('/admin/dashboard/kripto')) return 'orders:read'
+  if (href.startsWith('/admin/dashboard/nyomtatas')) return 'orders:read'
   if (href.startsWith('/admin/dashboard/coupons')) return 'coupons:write'
   if (href.startsWith('/admin/dashboard/abandoned-carts')) return 'support:write'
   if (href.startsWith('/admin/dashboard/gamification')) return 'settings:write'

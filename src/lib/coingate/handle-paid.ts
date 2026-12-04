@@ -5,6 +5,7 @@ import { maybeSendOrderGroupConfirmationEmail } from '@/lib/order-email'
 import { finalizeOrderRewards } from '@/lib/checkout-rewards'
 import { clearUserCartSnapshot } from '@/lib/cart-snapshot'
 import { dispatchProductionJobForPaidOrder } from '@/lib/production-dispatch'
+import { enqueueOrderForPrintingSafe } from '@/lib/print-queue/enqueue'
 import { getOrderById, setOrderPaid } from '@/lib/orders'
 import { appendTreasuryOnPaid } from '@/lib/coingate/treasury'
 import {
@@ -106,6 +107,7 @@ export async function applyCoingatePaymentUpdate(params: {
             order.customerEmail ?? null
           )
           await dispatchProductionJobForPaidOrder(params.payment.orderId)
+          await enqueueOrderForPrintingSafe(params.payment.orderId)
         } catch (err) {
           logger.error({ err, orderId: params.payment.orderId }, 'CoinGate paid mellékhatás hiba')
         }
