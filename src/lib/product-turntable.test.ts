@@ -21,7 +21,6 @@ import {
 
 const MAPPED = [
   '16-ferohelyes-aaa-elemtarto',
-  'geometrikus-vaza',
   'fali-sisaktarto',
   'mikulassapkas-karacsonyi-vidra',
   'macskatal-allvany',
@@ -34,11 +33,15 @@ describe('product turntable GLB config', () => {
         glbUrl: `https://gulumen.b-cdn.net/3d-modellek/${slug}.glb`,
       })
     }
+    expect(getProductTurntable('geometrikusvaza')).toEqual({
+      glbUrl: 'https://gulumen.b-cdn.net/3d-modellek/geometrikus-vaza.glb',
+    })
   })
 
   it('returns null for products that are not in the map', () => {
     expect(getProductTurntable('rolltop-hatizsak-fekete-1')).toBeNull()
     expect(getProductTurntable('geometrikus')).toBeNull()
+    expect(getProductTurntable('geometrikus-vaza')).toBeNull()
     expect(getProductTurntable('geometrikus-vaza-masolat')).toBeNull()
     expect(getProductTurntable('')).toBeNull()
   })
