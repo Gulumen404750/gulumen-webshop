@@ -11,7 +11,14 @@ import {
 } from '@/lib/product-spin-slots'
 import {
   PRODUCT_SPIN_CAMERA_ORBIT,
+  PRODUCT_SPIN_ENVIRONMENT,
+  PRODUCT_SPIN_EXPOSURE,
   PRODUCT_SPIN_MAX_DPR,
+  PRODUCT_SPIN_METALNESS,
+  PRODUCT_SPIN_ROUGHNESS,
+  PRODUCT_SPIN_SHADOW_INTENSITY,
+  PRODUCT_SPIN_SHADOW_SOFTNESS,
+  PRODUCT_SPIN_TONE_MAPPING,
   spinRadiansPerSecond,
 } from '@/lib/product-turntable'
 
@@ -32,6 +39,29 @@ type Props = {
 let modelViewerReady: Promise<void> | null = null
 let dprCapCount = 0
 let restoreDpr: (() => void) | null = null
+
+type SpinMaterial = {
+  pbrMetallicRoughness?: {
+    setMetallicFactor?: (value: number) => void
+    setRoughnessFactor?: (value: number) => void
+  }
+}
+
+/** A GLB-t nem írjuk. Betöltés után matt műanyag: fém 0, érdesség ~0.65, alapszín marad. */
+function applyMattePlastic(el: HTMLElement): void {
+  const materials = (el as HTMLElement & { model?: { materials?: SpinMaterial[] } }).model?.materials
+  if (!materials?.length) return
+  for (const material of materials) {
+    const pbr = material.pbrMetallicRoughness
+    if (!pbr) continue
+    try {
+      pbr.setMetallicFactor?.(PRODUCT_SPIN_METALNESS)
+      pbr.setRoughnessFactor?.(PRODUCT_SPIN_ROUGHNESS)
+    } catch {
+      // az anyag nem PBR
+    }
+  }
+}
 
 function ensureModelViewer(): Promise<void> {
   if (typeof document === 'undefined') return Promise.resolve()
@@ -173,9 +203,12 @@ export function ProductGlbSpin({
   const spinning = mounted && !pageHidden
 
   useEffect(() => {
-    const el = rootRef.current?.querySelector('model-viewer')
+    const el = rootRef.current?.querySelector('model-viewer') as HTMLElement | null
     if (!el) return
-    const onLoad = () => setShown(true)
+    const onLoad = () => {
+      applyMattePlastic(el)
+      setShown(true)
+    }
     const onError = () => setFailed(true)
     el.addEventListener('load', onLoad)
     el.addEventListener('error', onError)
@@ -255,10 +288,11 @@ export function ProductGlbSpin({
       field-of-view="35deg"
       interaction-prompt="none"
       auto-rotate-delay="0"
-      shadow-intensity="0.45"
-      shadow-softness="0.85"
-      exposure="1.15"
-      environment-image="neutral"
+      shadow-intensity={PRODUCT_SPIN_SHADOW_INTENSITY}
+      shadow-softness={PRODUCT_SPIN_SHADOW_SOFTNESS}
+      exposure={PRODUCT_SPIN_EXPOSURE}
+      environment-image={PRODUCT_SPIN_ENVIRONMENT}
+      tone-mapping={PRODUCT_SPIN_TONE_MAPPING}
       rotation-per-second={`${spinRadiansPerSecond()}rad`}
       touch-action="pan-y"
       disable-zoom

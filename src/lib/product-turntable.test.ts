@@ -7,7 +7,13 @@ import de from '@/i18n/translations/de.json'
 import ro from '@/i18n/translations/ro.json'
 import {
   PRODUCT_SPIN_CAMERA_ORBIT,
+  PRODUCT_SPIN_ENVIRONMENT,
   PRODUCT_SPIN_MAX_DPR,
+  PRODUCT_SPIN_METALNESS,
+  PRODUCT_SPIN_ROUGHNESS,
+  PRODUCT_SPIN_SHADOW_INTENSITY,
+  PRODUCT_SPIN_SHADOW_SOFTNESS,
+  PRODUCT_SPIN_TONE_MAPPING,
   PRODUCT_SPIN_TURN_MS,
   getProductTurntable,
   spinRadiansPerSecond,
@@ -51,6 +57,13 @@ describe('product turntable GLB config', () => {
     expect(spinRadiansPerSecond()).toBeCloseTo((Math.PI * 2) / 12, 5)
     expect(PRODUCT_SPIN_CAMERA_ORBIT).toBe('40deg 55deg auto')
     expect(PRODUCT_SPIN_MAX_DPR).toBe(1.5)
+    expect(PRODUCT_SPIN_ENVIRONMENT).toBe('/hdr/studio-soft.hdr')
+    expect(PRODUCT_SPIN_TONE_MAPPING).toBe('neutral')
+    expect(PRODUCT_SPIN_SHADOW_INTENSITY).toBe('1')
+    expect(PRODUCT_SPIN_SHADOW_SOFTNESS).toBe('0.8')
+    expect(PRODUCT_SPIN_ROUGHNESS).toBeGreaterThanOrEqual(0.6)
+    expect(PRODUCT_SPIN_ROUGHNESS).toBeLessThanOrEqual(0.7)
+    expect(PRODUCT_SPIN_METALNESS).toBe(0)
   })
 
   it('keeps the Hungarian 360° label', () => {

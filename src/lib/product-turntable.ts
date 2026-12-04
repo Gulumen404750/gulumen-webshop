@@ -23,6 +23,23 @@ export const PRODUCT_SPIN_MAX_DPR = 1.5
  */
 export const PRODUCT_SPIN_CAMERA_ORBIT = '40deg 55deg auto'
 
+/** Kis, saját stúdió HDR (public/hdr). A beépített neutral lapos, ez ad kulcsfényt. */
+export const PRODUCT_SPIN_ENVIRONMENT = '/hdr/studio-soft.hdr'
+
+/** A fotók lágyak, nem filmesek: a neutral tone-map közelebb áll, mint az ACES. */
+export const PRODUCT_SPIN_TONE_MAPPING = 'neutral'
+
+export const PRODUCT_SPIN_EXPOSURE = '0.85'
+
+export const PRODUCT_SPIN_SHADOW_INTENSITY = '1'
+
+export const PRODUCT_SPIN_SHADOW_SOFTNESS = '0.8'
+
+/** Matt PLA/PETG. A GLB alapszíne megmarad. */
+export const PRODUCT_SPIN_ROUGHNESS = 0.7
+
+export const PRODUCT_SPIN_METALNESS = 0
+
 export type ProductTurntable = {
   glbUrl: string
 }
