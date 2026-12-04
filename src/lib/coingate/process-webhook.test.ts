@@ -36,6 +36,7 @@ vi.mock('@/lib/checkout-rewards', () => ({ finalizeOrderRewards: vi.fn() }))
 vi.mock('@/lib/cart-snapshot', () => ({ clearUserCartSnapshot: vi.fn() }))
 vi.mock('@/lib/order-email', () => ({ maybeSendOrderGroupConfirmationEmail: vi.fn() }))
 vi.mock('@/lib/production-dispatch', () => ({ dispatchProductionJobForPaidOrder: vi.fn() }))
+vi.mock('@/lib/print-queue/enqueue', () => ({ enqueueOrderForPrintingSafe: vi.fn() }))
 
 import { processCoingateWebhook } from '@/lib/coingate/process-webhook'
 
