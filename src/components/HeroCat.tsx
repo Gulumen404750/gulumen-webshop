@@ -19,7 +19,6 @@ export function HeroCat() {
   const { t } = useLocale()
   const { isLoggedIn } = useAuth()
   const { catStatus, activate } = useCatCoupon()
-  const [imageLoaded, setImageLoaded] = useState(false)
   const [imageError, setImageError] = useState(false)
   const [triggered, setTriggered] = useState(false)
   const [zigzagStopped, setZigzagStopped] = useState(false)
@@ -61,7 +60,7 @@ export function HeroCat() {
     [triggered]
   )
 
-  const showImage = imageLoaded && !imageError
+  const showImage = !imageError
   const isHome = pathname === '/'
 
   useEffect(() => {
@@ -235,12 +234,11 @@ export function HeroCat() {
             🐱
           </span>
           <img
-            src="/img/nyam-cat.gif"
+            src="/img/nyam-cat.svg"
             alt=""
             className={`absolute inset-0 w-full h-full object-contain drop-shadow-lg pointer-events-none transition-opacity duration-300 ${
               showImage ? 'opacity-100' : 'opacity-0'
             }`}
-            onLoad={() => setImageLoaded(true)}
             onError={() => setImageError(true)}
             draggable={false}
             loading="eager"
