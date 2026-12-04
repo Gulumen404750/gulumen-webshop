@@ -20,8 +20,8 @@ import { useToast } from '@/context/ToastContext'
 import { useWishlist } from '@/context/WishlistContext'
 import { Lock } from 'lucide-react'
 import { buildProductImageAlt } from '@/lib/product-image-alt'
-import { getProductFrameTurntable } from '@/lib/product-turntable'
-import { ProductFrameSpin } from '@/components/ProductFrameSpin'
+import { getProductSpinVideo } from '@/lib/product-turntable'
+import { ProductSpinVideo } from '@/components/ProductSpinVideo'
 
 /** Elérhető készlet: stock = product.stock (getDisplayStock); sourcing_deal = maxOrders - ordersCount (0 ha nem vehető). serverNow = hydration egyezés listán. */
 function getAvailableStock(product: Product, serverNow?: number): number {
@@ -165,7 +165,7 @@ export function ProductCard({
   const salePercent = saleActive ? getSaleDiscountPercent(product) : null
   const imageSrc = cdnCardUrl(product.image || getGalleryImagesForColor(product)[0] || '')
   const displayName = getProductName(product, locale)
-  const frameSpin = getProductFrameTurntable(product.slug)
+  const spinVideo = getProductSpinVideo(product.slug)
   const cardAlt = buildProductImageAlt(displayName, { context: 'card' })
   const likesGlow = likesCount > 25 ? 'product-likes-glow-strong' : likesCount > 10 ? 'product-likes-glow' : ''
 
@@ -188,13 +188,11 @@ export function ProductCard({
             priority={priority}
             optimize
           />
-          {frameSpin && (
-            <ProductFrameSpin
-              frameBaseUrl={frameSpin.frameBaseUrl}
-              frameCount={frameSpin.frameCount}
-              alt={cardAlt}
-              mode="card"
-              productName={displayName}
+          {spinVideo && (
+            <ProductSpinVideo
+              webmUrl={spinVideo.webmUrl}
+              mp4Url={spinVideo.mp4Url}
+              poster={imageSrc}
               className="absolute inset-0 z-[1]"
             />
           )}
