@@ -1,34 +1,47 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { getProductTurntable } from '@/lib/product-turntable'
+import { getProductFrameTurntable, getProductTurntable } from '@/lib/product-turntable'
 
-function mountsFor(slug: string): boolean {
+function mountsGlb(slug: string): boolean {
   return getProductTurntable(slug) != null
 }
 
 describe('ProductGlbSpin wiring', () => {
   const viewer = readFileSync(join(process.cwd(), 'src/components/ProductGlbSpin.tsx'), 'utf8')
+  const frames = readFileSync(join(process.cwd(), 'src/components/ProductFrameSpin.tsx'), 'utf8')
   const card = readFileSync(join(process.cwd(), 'src/components/ProductCard.tsx'), 'utf8')
   const page = readFileSync(join(process.cwd(), 'src/app/termek/[slug]/ProductPageContent.tsx'), 'utf8')
 
-  it('does not mount the viewer while the spin flag is off', () => {
-    expect(mountsFor('geometrikusvaza')).toBe(false)
-    expect(mountsFor('macskatal-allvany')).toBe(false)
-    expect(mountsFor('16-ferohelyes-aaa-elemtarto')).toBe(false)
-    expect(mountsFor('rolltop-hatizsak-fekete-1')).toBe(false)
+  it('keeps the GLB viewer off and mounts studio frames for the five slugs', () => {
+    expect(mountsGlb('geometrikusvaza')).toBe(false)
+    expect(mountsGlb('macskatal-allvany')).toBe(false)
+    expect(getProductFrameTurntable('geometrikusvaza')).not.toBeNull()
+    expect(getProductFrameTurntable('rolltop-hatizsak-fekete-1')).toBeNull()
     expect(viewer).toContain('if (!PRODUCT_SPIN_ENABLED) return Promise.resolve()')
-    expect(card).toMatch(/getProductTurntable\(product\.slug\)/)
-    expect(card).toMatch(/\{turntable && \(\s*<ProductGlbSpin/)
+    expect(frames).not.toContain('model-viewer')
+    expect(frames).not.toContain('.glb')
+    expect(card).toMatch(/getProductFrameTurntable\(product\.slug\)/)
+    expect(card).toContain('<ProductFrameSpin')
+    expect(card).not.toContain('ProductGlbSpin')
     expect(card).toContain('mode="card"')
     expect(card).toContain('cdnCardUrl')
-    expect(page).toMatch(/turntable && mainImageIndex === 0/)
+    expect(page).toMatch(/frameSpin && mainImageIndex === 0/)
     expect(page).toContain('mode="page"')
-    expect(page).toContain('glbUrl={turntable.glbUrl}')
+    expect(page).toContain('frameBaseUrl={frameSpin.frameBaseUrl}')
+    expect(page).not.toContain('ProductGlbSpin')
     expect(page).toContain('<SafeProductImage')
   })
 
-  it('auto-spins cards without hijacking touch, and the page can drag and open', () => {
+  it('auto-spins studio frames with drag, and keeps the GLB touch guard', () => {
+    expect(frames).toContain('requestAnimationFrame')
+    expect(frames).toContain('IntersectionObserver')
+    expect(frames).toContain('prefers-reduced-motion: reduce')
+    expect(frames).toContain("touchAction: 'pan-y'")
+    expect(frames).toContain('PRODUCT_FRAME_IDLE_MS')
+    expect(frames).toContain('data-testid="product-frame-lightbox"')
+    expect(frames).toContain("e.key === 'Escape'")
+    expect(frames).not.toContain('setInterval')
     expect(viewer).toContain('pointer-events-none')
     expect(viewer).toContain("touchAction: 'pan-y'")
     expect(viewer).toContain("touch-action=\"pan-y\"")
