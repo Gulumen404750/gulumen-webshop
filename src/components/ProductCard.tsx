@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useState } from 'react'
 import type { Product } from '@/lib/data'
 import { getSourcingDealStatus, getProductName, getDisplayStock, isUnlimitedStock } from '@/lib/data'
@@ -21,12 +20,8 @@ import { useToast } from '@/context/ToastContext'
 import { useWishlist } from '@/context/WishlistContext'
 import { Lock } from 'lucide-react'
 import { buildProductImageAlt } from '@/lib/product-image-alt'
-import { getProductTurntable } from '@/lib/product-turntable'
-
-const ProductGlbSpin = dynamic(
-  () => import('@/components/ProductGlbSpin').then((m) => m.ProductGlbSpin),
-  { ssr: false }
-)
+import { getProductFrameTurntable } from '@/lib/product-turntable'
+import { ProductFrameSpin } from '@/components/ProductFrameSpin'
 
 /** Elérhető készlet: stock = product.stock (getDisplayStock); sourcing_deal = maxOrders - ordersCount (0 ha nem vehető). serverNow = hydration egyezés listán. */
 function getAvailableStock(product: Product, serverNow?: number): number {
@@ -170,7 +165,7 @@ export function ProductCard({
   const salePercent = saleActive ? getSaleDiscountPercent(product) : null
   const imageSrc = cdnCardUrl(product.image || getGalleryImagesForColor(product)[0] || '')
   const displayName = getProductName(product, locale)
-  const turntable = getProductTurntable(product.slug)
+  const frameSpin = getProductFrameTurntable(product.slug)
   const cardAlt = buildProductImageAlt(displayName, { context: 'card' })
   const likesGlow = likesCount > 25 ? 'product-likes-glow-strong' : likesCount > 10 ? 'product-likes-glow' : ''
 
@@ -193,11 +188,13 @@ export function ProductCard({
             priority={priority}
             optimize
           />
-          {turntable && (
-            <ProductGlbSpin
-              glbUrl={turntable.glbUrl}
+          {frameSpin && (
+            <ProductFrameSpin
+              frameBaseUrl={frameSpin.frameBaseUrl}
+              frameCount={frameSpin.frameCount}
               alt={cardAlt}
               mode="card"
+              productName={displayName}
               className="absolute inset-0 z-[1]"
             />
           )}

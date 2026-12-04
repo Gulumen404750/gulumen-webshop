@@ -10,8 +10,12 @@ import {
   PRODUCT_SPIN_ENABLED,
   PRODUCT_SPIN_MAX_DPR,
   PRODUCT_SPIN_TURN_MS,
+  frameIndexAt,
+  frameIndexFromDrag,
+  getProductFrameTurntable,
   getProductTurntable,
   spinRadiansPerSecond,
+  turntableFrameUrl,
 } from '@/lib/product-turntable'
 import {
   acquireCardSpinSlot,
@@ -72,6 +76,36 @@ describe('product turntable GLB config', () => {
     expect(nextConfig).toContain("hostname: 'gulumen.b-cdn.net'")
     expect(csp).toContain("img-src 'self' data: blob: https:")
     expect(csp).toContain("connect-src 'self' https:")
+  })
+})
+
+describe('studio frame turntable', () => {
+  it('maps only the five single-part slugs to 120 studio frames', () => {
+    for (const slug of [...MAPPED, 'geometrikusvaza']) {
+      const spin = getProductFrameTurntable(slug)
+      expect(spin).toEqual({
+        frameBaseUrl: `https://gulumen.b-cdn.net/turntable/${slug}`,
+        frameCount: 120,
+      })
+      expect(turntableFrameUrl(spin!.frameBaseUrl, 0)).toBe(
+        `https://gulumen.b-cdn.net/turntable/${slug}/frame_000.webp`
+      )
+      expect(turntableFrameUrl(spin!.frameBaseUrl, 119)).toBe(
+        `https://gulumen.b-cdn.net/turntable/${slug}/frame_119.webp`
+      )
+    }
+    expect(getProductFrameTurntable('rolltop-hatizsak-fekete-1')).toBeNull()
+    expect(getProductFrameTurntable('geometrikus-vaza')).toBeNull()
+    expect(getProductFrameTurntable('')).toBeNull()
+  })
+
+  it('steps one frame every 100ms across a 12s turn', () => {
+    expect(frameIndexAt(0, 120)).toBe(0)
+    expect(frameIndexAt(100, 120)).toBe(1)
+    expect(frameIndexAt(250, 120)).toBe(2)
+    expect(frameIndexAt(12_000, 120)).toBe(0)
+    expect(frameIndexFromDrag(10, 40, 120, 8)).toBe(15)
+    expect(frameIndexFromDrag(2, -24, 120, 8)).toBe(119)
   })
 })
 
