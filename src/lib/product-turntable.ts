@@ -1,98 +1,52 @@
 /**
- * Előrenderelt 360° turntable a termékoldalhoz.
- * Nincs adatbázis: a slug → Bunny CDN kockák statikus térképe.
- * Új termék: egy sor a PRODUCT_TURNTABLES mapbe.
- * A frameCount és a framePattern termékenként felülírható; üres objektum = alapértelmezés.
+ * Élő 3D modell a termék kártyáján és a termékoldal fő képén.
+ * Nincs adatbázis: slug → Bunny CDN GLB. Új termék: egy sor a mapben.
  */
 
-export const PRODUCT_TURNTABLE_CDN_ORIGIN = 'https://gulumen.b-cdn.net/turntable'
-
-/** Alap: 120 kocka, 3°-os lépés. */
-export const DEFAULT_TURNTABLE_FRAME_COUNT = 120
-
-/** Alap útvonal a slug mappán belül. %03d = háromjegyű index (000…119). */
-export const DEFAULT_TURNTABLE_FRAME_PATTERN = 'frames120/frame_%03d.webp'
+export const PRODUCT_GLB_CDN_ORIGIN = 'https://gulumen.b-cdn.net/3d-modellek'
 
 /**
- * Üresjárati auto-forgás: egy teljes kör ideje.
- * 120 kockánál ez 100 ms/kocka. Csak ezt kell hangolni.
- * A húzásos forgatás nem ezt használja.
+ * Üresjárati auto-forgás: egy teljes kör a függőleges tengely körül.
+ * Csak ezt kell hangolni. A termékoldali húzás a model-viewer camera-controls-ja.
  */
 export const PRODUCT_SPIN_TURN_MS = 12_000
 
-/**
- * Vízszintes húzás: ennyi pixel egy teljes kör.
- * A kockaszámtól független, ezért 120 kockánál is finom és gyors marad.
- */
-export const PRODUCT_SPIN_DRAG_PX_PER_TURN = 480
+/** Lista: egyszerre ennyi WebGL néző mehet, a többi a poszterkép. */
+export const PRODUCT_SPIN_MAX_CARD_VIEWERS = 4
 
-export type ProductTurntableOptions = {
-  frameCount?: number
-  framePattern?: string
-}
+/** WebGL rajzolási felbontás plafonja. */
+export const PRODUCT_SPIN_MAX_DPR = 1.5
+
+/**
+ * Kiinduló kamera: 3/4-es felülnézet (theta oldalra, phi felülről),
+ * hogy a fotóhoz hasonló szögből induljon a körbeforgás.
+ */
+export const PRODUCT_SPIN_CAMERA_ORBIT = '40deg 55deg auto'
 
 export type ProductTurntable = {
-  frameBaseUrl: string
-  frameCount: number
-  framePattern: string
+  glbUrl: string
 }
 
-const PRODUCT_TURNTABLES: Record<string, ProductTurntableOptions> = {
-  '16-ferohelyes-aaa-elemtarto': {},
-  'geometrikus-vaza': {},
-  'fali-sisaktarto': {},
-  'mikulassapkas-karacsonyi-vidra': {},
-  'macskatal-allvany': {},
-}
+/** A HEAD-del ellenőrzött fájlnevek: `<slug>.glb`. */
+const PRODUCT_TURNTABLE_SLUGS = [
+  '16-ferohelyes-aaa-elemtarto',
+  'geometrikus-vaza',
+  'fali-sisaktarto',
+  'mikulassapkas-karacsonyi-vidra',
+  'macskatal-allvany',
+] as const
 
-export function buildProductTurntable(slug: string, options: ProductTurntableOptions = {}): ProductTurntable {
-  return {
-    frameBaseUrl: `${PRODUCT_TURNTABLE_CDN_ORIGIN}/${slug}`,
-    frameCount: options.frameCount ?? DEFAULT_TURNTABLE_FRAME_COUNT,
-    framePattern: options.framePattern ?? DEFAULT_TURNTABLE_FRAME_PATTERN,
-  }
-}
+const PRODUCT_TURNTABLES: Record<string, string> = Object.fromEntries(
+  PRODUCT_TURNTABLE_SLUGS.map((slug) => [slug, `${PRODUCT_GLB_CDN_ORIGIN}/${slug}.glb`])
+)
 
 export function getProductTurntable(slug: string): ProductTurntable | null {
-  if (!Object.prototype.hasOwnProperty.call(PRODUCT_TURNTABLES, slug)) return null
-  return buildProductTurntable(slug, PRODUCT_TURNTABLES[slug])
+  const glbUrl = PRODUCT_TURNTABLES[slug]
+  return glbUrl ? { glbUrl } : null
 }
 
-function formatFramePattern(pattern: string, index: number): string {
-  const safe = pattern.replace(/\\/g, '/').replace(/^\/+/, '')
-  if (safe.includes('..')) return DEFAULT_TURNTABLE_FRAME_PATTERN.replace('%03d', String(index).padStart(3, '0'))
-  return safe
-    .replace(/%0(\d)d/g, (_match, width: string) => String(index).padStart(Number(width), '0'))
-    .replace(/%d/g, String(index))
-}
-
-export function turntableFrameUrl(config: Pick<ProductTurntable, 'frameBaseUrl' | 'framePattern'>, index: number): string {
-  const base = config.frameBaseUrl.replace(/\/$/, '')
-  return `${base}/${formatFramePattern(config.framePattern, index)}`
-}
-
-export function turntableFrameUrls(config: ProductTurntable): string[] {
-  return Array.from({ length: config.frameCount }, (_, index) => turntableFrameUrl(config, index))
-}
-
-/** Auto-forgás kockánkénti ideje. A húzás nem hívja. */
-export function spinFrameIntervalMs(
-  frameCount: number,
-  turnMs: number = PRODUCT_SPIN_TURN_MS
-): number {
-  if (frameCount <= 0) return turnMs
-  return turnMs / frameCount
-}
-
-/** Húzás: a kezdő kockától deltaX pixelre eső index, mindkét irányban, körbefordulva. */
-export function frameIndexAfterDrag(
-  startIndex: number,
-  deltaX: number,
-  frameCount: number,
-  pixelsPerTurn: number = PRODUCT_SPIN_DRAG_PX_PER_TURN
-): number {
-  if (frameCount <= 0) return 0
-  const pxPerFrame = (pixelsPerTurn > 0 ? pixelsPerTurn : 1) / frameCount
-  const steps = Math.round(deltaX / pxPerFrame)
-  return ((startIndex + steps) % frameCount + frameCount) % frameCount
+/** Radián / másodperc a model-viewer `rotation-per-second` attribútumához. */
+export function spinRadiansPerSecond(turnMs: number = PRODUCT_SPIN_TURN_MS): number {
+  if (turnMs <= 0) return 0
+  return (Math.PI * 2) / (turnMs / 1000)
 }

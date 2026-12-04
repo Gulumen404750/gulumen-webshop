@@ -8,8 +8,18 @@ declare global {
         alt?: string
         'camera-controls'?: boolean
         'auto-rotate'?: boolean
+        'auto-rotate-delay'?: string | number
+        'touch-action'?: string
         'shadow-intensity'?: string | number
+        'shadow-softness'?: string | number
+        exposure?: string | number
         'environment-image'?: string
+        'camera-orbit'?: string
+        'field-of-view'?: string
+        'interaction-prompt'?: string
+        'rotation-per-second'?: string | number
+        'disable-zoom'?: boolean
+        loading?: 'lazy' | 'eager'
         style?: CSSProperties
       }
     }
