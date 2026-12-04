@@ -8,10 +8,14 @@ console.log('[start] gulumen-webshop bootstrap v8 (no-seed, migrate deploy only)
 require('./load-env.cjs')
 require('./bootstrap-auth-env.cjs')
 
-const { spawnSync } = require('child_process')
+const { spawnAllowed } = require('./safe-spawn.cjs')
 
 function run(name, args) {
-  const r = spawnSync(name, args, { stdio: 'inherit', shell: true })
+  const r = spawnAllowed(name, args, { stdio: 'inherit' })
+  if (r.error) {
+    console.error('[start] failed to launch', name, r.error.message)
+    process.exit(1)
+  }
   if (r.status !== 0) process.exit(r.status ?? 1)
 }
 
@@ -48,8 +52,11 @@ const hostname = process.env.HOSTNAME || '0.0.0.0'
 console.log(`[start] Listening on ${hostname}:${port} (Railway PORT=${process.env.PORT ?? 'not set, default 3000'})`)
 console.log(`[start] next start -H ${hostname} -p ${port}`)
 
-const result = spawnSync('npx', ['next', 'start', '-H', hostname, '-p', port], {
+const result = spawnAllowed('npx', ['next', 'start', '-H', hostname, '-p', port], {
   stdio: 'inherit',
-  shell: true,
 })
+if (result.error) {
+  console.error('[start] failed to launch next', result.error.message)
+  process.exit(1)
+}
 process.exit(result.status ?? 1)

@@ -35,19 +35,19 @@
     "jose": "^5.9.6",
     "jsqr": "^1.4.0",
     "lucide-react": "^0.564.0",
-    "next": "^14.2.0",
-    "next-auth": "^4.24.13",
+    "next": "^15.5.29",
+    "next-auth": "^4.24.15",
     "otplib": "^13.4.1",
     "pino": "^9.5.0",
     "qrcode": "^1.5.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "resend": "^6.18.1",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "stripe": "^20.3.1",
     "swr": "^2.4.2",
     "tsx": "^4.19.0",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.3.0",
@@ -60,13 +60,22 @@
     "@types/react-dom": "^18.2.0",
     "autoprefixer": "^10.4.0",
     "eslint": "^8.0.0",
-    "eslint-config-next": "^14.2.0",
+    "eslint-config-next": "^15.5.29",
     "pino-pretty": "^11.3.0",
-    "postcss": "^8.4.0",
+    "postcss": "8.5.34",
     "prisma": "^6.0.0",
     "tailwindcss": "^3.4.0",
     "three": "^0.170.0",
     "typescript": "^5.0.0",
     "vitest": "^4.1.10"
+  },
+  "overrides": {
+    "postcss": "$postcss",
+    "rollup": "3.30.0",
+    "brace-expansion": "2.1.8",
+    "fast-uri": "3.1.9",
+    "browserslist": "4.29.6",
+    "effect": "3.22.6",
+    "deepmerge-ts": "8.0.2"
   }
 }

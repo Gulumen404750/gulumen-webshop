@@ -73,39 +73,40 @@ export interface PaymentProvider {
   cancelAuthorizedPayment(params: { transactionId: string }): Promise<CaptureOrCancelResult>
 }
 
+export class PaymentNotConfiguredError extends Error {
+  readonly code = 'stripe_not_configured'
+
+  constructor(message = 'STRIPE_SECRET_KEY not configured') {
+    super(message)
+    this.name = 'PaymentNotConfiguredError'
+  }
+}
+
 /**
- * DummyProvider – mock implementáció: nem hív külső API-t,
- * mindig "pending" eredményt ad. End-to-end teszteléshez.
+ * DummyProvider – nem használható fizetésre. Nem jelöl rendelést fizetettnek
+ * és nem indít capture-t. A checkout nem eshet vissza rá.
  */
 export class DummyProvider implements PaymentProvider {
   readonly name = 'dummy'
 
-  async createCapturePayment(params: CreatePaymentParams): Promise<CreatePaymentResult> {
-    console.debug('[DummyProvider] createCapturePayment', { transactionId: params.transactionId })
-    return {
-      type: 'pending',
-      transactionId: params.transactionId,
-      message: 'Mock capture – feldolgozás alatt',
-    }
+  async createCapturePayment(): Promise<CreatePaymentResult> {
+    throw new PaymentNotConfiguredError('Dummy payment provider is disabled')
   }
 
-  async createAuthorizationPayment(params: CreatePaymentParams): Promise<CreatePaymentResult> {
-    console.debug('[DummyProvider] createAuthorizationPayment', { transactionId: params.transactionId })
-    return {
-      type: 'pending',
-      transactionId: params.transactionId,
-      message: 'Mock authorization – zárolás alatt',
-    }
+  async createAuthorizationPayment(): Promise<CreatePaymentResult> {
+    throw new PaymentNotConfiguredError('Dummy payment provider is disabled')
   }
 
-  async captureAuthorizedPayment(params: { transactionId: string }): Promise<CaptureOrCancelResult> {
-    console.debug('[DummyProvider] captureAuthorizedPayment', params)
-    return { success: true }
+  async captureAuthorizedPayment(_params: {
+    transactionId: string
+  }): Promise<CaptureOrCancelResult> {
+    return { success: false, error: 'Dummy payment provider cannot capture payments' }
   }
 
-  async cancelAuthorizedPayment(params: { transactionId: string }): Promise<CaptureOrCancelResult> {
-    console.debug('[DummyProvider] cancelAuthorizedPayment', params)
-    return { success: true }
+  async cancelAuthorizedPayment(_params: {
+    transactionId: string
+  }): Promise<CaptureOrCancelResult> {
+    return { success: false, error: 'Dummy payment provider cannot cancel payments' }
   }
 }
 
@@ -124,10 +125,15 @@ export function isStripeConfigured(): boolean {
   return Boolean(stripeSecretKey())
 }
 
-/** Visszaadja az alapértelmezett providert. STRIPE_SECRET_KEY esetén Stripe, különben Dummy. */
+/**
+ * Stripe, ha a secret key be van állítva. Hiányzó kulcsnál dob —
+ * soha nem DummyProvider (az nem jelölhet rendelést fizetettnek).
+ */
 export function getPaymentProvider(): PaymentProvider {
-  if (!defaultProvider) {
-    defaultProvider = stripeSecretKey() ? new StripeProvider() : new DummyProvider()
+  if (defaultProvider && defaultProvider.name !== 'dummy') return defaultProvider
+  if (!stripeSecretKey()) {
+    throw new PaymentNotConfiguredError()
   }
+  defaultProvider = new StripeProvider()
   return defaultProvider
 }
