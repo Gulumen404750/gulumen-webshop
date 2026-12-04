@@ -23,6 +23,8 @@ import { ProductStaggerItem } from '@/components/ProductStaggerItem'
 import { Lightbox } from '@/components/Lightbox'
 import dynamic from 'next/dynamic'
 import { Product360Viewer } from '@/components/Product360Viewer'
+import { ProductSpinViewer } from '@/components/ProductSpinViewer'
+import { getProductTurntable } from '@/lib/product-turntable'
 import { SoldImpactOverlay } from '@/components/SoldImpactOverlay'
 
 import { ModelLoadingPlaceholder } from '@/components/ModelLoadingPlaceholder'
@@ -154,6 +156,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
   const hasMultipleImages = images.length > 1
   const has360 = product.images360 && product.images360.length > 0
   const has3DModel = productHas3DViewer(product)
+  const turntable = getProductTurntable(slug)
 
   const saleActive = useSaleActive(product)
   const priceHuf = saleActive && product.discountPriceHuf ? product.discountPriceHuf : product.priceHuf
@@ -501,6 +504,14 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                 </button>
               )}
             </div>
+          )}
+          {turntable && (
+            <ProductSpinViewer
+              frameBaseUrl={turntable.frameBaseUrl}
+              frameCount={turntable.frameCount}
+              framePattern={turntable.framePattern}
+              productName={productName}
+            />
           )}
           {lightboxOpen && (
             <Lightbox
