@@ -12,6 +12,7 @@ describe('ProductGlbSpin wiring', () => {
   const frames = readFileSync(join(process.cwd(), 'src/components/ProductFrameSpin.tsx'), 'utf8')
   const card = readFileSync(join(process.cwd(), 'src/components/ProductCard.tsx'), 'utf8')
   const page = readFileSync(join(process.cwd(), 'src/app/termek/[slug]/ProductPageContent.tsx'), 'utf8')
+  const layout = readFileSync(join(process.cwd(), 'src/app/layout.tsx'), 'utf8')
 
   it('keeps the GLB viewer off and mounts studio frames for the five slugs', () => {
     expect(mountsGlb('geometrikusvaza')).toBe(false)
@@ -21,6 +22,8 @@ describe('ProductGlbSpin wiring', () => {
     expect(viewer).toContain('if (!PRODUCT_SPIN_ENABLED) return Promise.resolve()')
     expect(frames).not.toContain('model-viewer')
     expect(frames).not.toContain('.glb')
+    expect(layout).not.toContain('model-viewer.min.js')
+    expect(viewer).toContain('document.head.appendChild(script)')
     expect(card).toMatch(/getProductFrameTurntable\(product\.slug\)/)
     expect(card).toContain('<ProductFrameSpin')
     expect(card).not.toContain('ProductGlbSpin')

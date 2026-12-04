@@ -88,7 +88,6 @@ export default async function RootLayout({
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
         <HreflangLinks />
-        <link rel="modulepreload" href="https://ajax.googleapis.com/ajax/libs/model-viewer/4.1.0/model-viewer.min.js" />
       </head>
       <body className="relative isolate min-h-screen flex flex-col font-body">
         <WalletErrorGuard />

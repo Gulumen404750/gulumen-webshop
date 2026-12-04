@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import type { Product } from '@/lib/data'
-import { getSourcingDealStatus, getProductName, getDisplayStock, is3DProduct, isUnlimitedStock } from '@/lib/data'
+import { getSourcingDealStatus, getProductName, getDisplayStock, isUnlimitedStock } from '@/lib/data'
 import { SafeProductImage } from '@/components/SafeProductImage'
 import { cdnCardUrl } from '@/lib/cdn'
 import { getGalleryImagesForColor } from '@/lib/filamentColors'
@@ -224,11 +224,6 @@ export function ProductCard({
             </button>
           </div>
           {product.type === 'sourcing_deal' && <SourcingDealBadge product={product} t={t} serverNow={serverNow} />}
-          {is3DProduct(product) && (
-            <span className="absolute top-3 left-3 px-2 py-1 text-xs font-medium bg-indigo-600/90 text-white rounded shadow-sm">
-              🖨 {t('product.badge3D')}
-            </span>
-          )}
           {showFomoBadge && (
             <span className="absolute bottom-3 left-3 px-2 py-1 text-xs font-medium bg-orange-500/90 text-white rounded shadow-sm">
               🔥 {t('product.popular')}
@@ -239,7 +234,7 @@ export function ProductCard({
               {salePercent != null ? `-${salePercent}%` : t('status.deal')}
             </span>
           )}
-          {product.isNew && !saleActive && product.type !== 'sourcing_deal' && !is3DProduct(product) && (
+          {product.isNew && !saleActive && product.type !== 'sourcing_deal' && (
             <span className="absolute top-3 left-3 px-2 py-1 text-xs font-medium bg-accent text-white rounded">
               {t('status.new')}
             </span>
