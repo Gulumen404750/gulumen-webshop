@@ -23,8 +23,8 @@ import { ProductStaggerItem } from '@/components/ProductStaggerItem'
 import { Lightbox } from '@/components/Lightbox'
 import dynamic from 'next/dynamic'
 import { Product360Viewer } from '@/components/Product360Viewer'
-import { ProductFrameSpin } from '@/components/ProductFrameSpin'
-import { getProductFrameTurntable } from '@/lib/product-turntable'
+import { ProductSpinVideo } from '@/components/ProductSpinVideo'
+import { getProductSpinVideo } from '@/lib/product-turntable'
 import { SoldImpactOverlay } from '@/components/SoldImpactOverlay'
 
 import { ModelLoadingPlaceholder } from '@/components/ModelLoadingPlaceholder'
@@ -156,7 +156,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
   const hasMultipleImages = images.length > 1
   const has360 = product.images360 && product.images360.length > 0
   const has3DModel = productHas3DViewer(product)
-  const frameSpin = getProductFrameTurntable(slug)
+  const spinVideo = getProductSpinVideo(slug)
 
   const saleActive = useSaleActive(product)
   const priceHuf = saleActive && product.discountPriceHuf ? product.discountPriceHuf : product.priceHuf
@@ -391,13 +391,11 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                   priority
                   optimize
                 />
-                {frameSpin && mainImageIndex === 0 && !showSoldOverlay && (
-                  <ProductFrameSpin
-                    frameBaseUrl={frameSpin.frameBaseUrl}
-                    frameCount={frameSpin.frameCount}
-                    alt={galleryMainAlt}
-                    mode="page"
-                    productName={productName}
+                {spinVideo && mainImageIndex === 0 && !showSoldOverlay && (
+                  <ProductSpinVideo
+                    webmUrl={spinVideo.webmUrl}
+                    mp4Url={spinVideo.mp4Url}
+                    poster={cdnGalleryMainUrl(mainImage)}
                     className="absolute inset-0 z-[1]"
                   />
                 )}

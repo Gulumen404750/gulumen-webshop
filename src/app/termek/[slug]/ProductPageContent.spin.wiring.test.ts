@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 
-describe('ProductPageContent studio frame spin wiring', () => {
+describe('ProductPageContent spin video wiring', () => {
   const page = readFileSync(join(process.cwd(), 'src/app/termek/[slug]/ProductPageContent.tsx'), 'utf8')
 
-  it('puts the studio frame viewer on the main image only for a mapped slug', () => {
-    expect(page).toMatch(/const frameSpin = getProductFrameTurntable\(slug\)/)
-    expect(page).toMatch(/frameSpin && mainImageIndex === 0 && !showSoldOverlay/)
-    expect(page).toContain('frameBaseUrl={frameSpin.frameBaseUrl}')
-    expect(page).toContain('frameCount={frameSpin.frameCount}')
-    expect(page).toContain('mode="page"')
+  it('puts the spin video on the main image only for a mapped slug', () => {
+    expect(page).toMatch(/const spinVideo = getProductSpinVideo\(slug\)/)
+    expect(page).toMatch(/spinVideo && mainImageIndex === 0 && !showSoldOverlay/)
+    expect(page).toContain('webmUrl={spinVideo.webmUrl}')
+    expect(page).toContain('mp4Url={spinVideo.mp4Url}')
+    expect(page).toContain('poster={cdnGalleryMainUrl(mainImage)}')
+    expect(page).toContain('setLightboxOpen(true)')
+    expect(page).not.toContain('ProductFrameSpin')
     expect(page).not.toContain('ProductGlbSpin')
     expect(page).not.toContain('model-viewer')
   })

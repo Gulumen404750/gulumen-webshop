@@ -1,7 +1,7 @@
 /**
  * Termékforgó. A GLB / model-viewer út ki van kapcsolva (PRODUCT_SPIN_ENABLED).
- * Az öt egydarabos termék stúdió-kockákból forog: slug → Bunny turntable mappa.
- * Nincs adatbázis. Új termék: egy sor a frame mapben.
+ * Az öt egydarabos termék looping videója: slug → Bunny turntable/spin.webm + spin.mp4.
+ * Nincs adatbázis. Új termék: egy sor a slug listában.
  */
 
 export const PRODUCT_GLB_CDN_ORIGIN = 'https://gulumen.b-cdn.net/3d-modellek'
@@ -62,18 +62,12 @@ export function spinRadiansPerSecond(turnMs: number = PRODUCT_SPIN_TURN_MS): num
   return (Math.PI * 2) / (turnMs / 1000)
 }
 
-/** Stúdió turntable: 120 kocka, 3°-onként, átlátszó WebP. */
-export const PRODUCT_FRAME_COUNT = 120
-
-/** Húzás után ennyi ms múlva indul újra az auto-forgás. */
-export const PRODUCT_FRAME_IDLE_MS = 3_000
-
-export type ProductFrameTurntable = {
-  frameBaseUrl: string
-  frameCount: number
+export type ProductSpinVideo = {
+  webmUrl: string
+  mp4Url: string
 }
 
-const PRODUCT_FRAME_SLUGS = [
+const PRODUCT_SPIN_VIDEO_SLUGS = [
   '16-ferohelyes-aaa-elemtarto',
   'geometrikusvaza',
   'fali-sisaktarto',
@@ -81,45 +75,13 @@ const PRODUCT_FRAME_SLUGS = [
   'macskatal-allvany',
 ] as const
 
-const PRODUCT_FRAME_TURNTABLES: Record<string, ProductFrameTurntable> = Object.fromEntries(
-  PRODUCT_FRAME_SLUGS.map((slug) => [
-    slug,
-    {
-      frameBaseUrl: `https://gulumen.b-cdn.net/turntable/${slug}`,
-      frameCount: PRODUCT_FRAME_COUNT,
-    },
-  ])
+const PRODUCT_SPIN_VIDEOS: Record<string, ProductSpinVideo> = Object.fromEntries(
+  PRODUCT_SPIN_VIDEO_SLUGS.map((slug) => {
+    const base = `https://gulumen.b-cdn.net/turntable/${slug}`
+    return [slug, { webmUrl: `${base}/spin.webm`, mp4Url: `${base}/spin.mp4` }]
+  })
 )
 
-export function getProductFrameTurntable(slug: string): ProductFrameTurntable | null {
-  return PRODUCT_FRAME_TURNTABLES[slug] ?? null
-}
-
-export function turntableFrameUrl(baseUrl: string, index: number): string {
-  const frame = String(index).padStart(3, '0')
-  return `${baseUrl}/frame_${frame}.webp`
-}
-
-export function turntableFrameUrls(spin: ProductFrameTurntable): string[] {
-  const urls: string[] = []
-  for (let i = 0; i < spin.frameCount; i++) urls.push(turntableFrameUrl(spin.frameBaseUrl, i))
-  return urls
-}
-
-/** Eltelt idő → kocka index. 12 s / 120 kocka = 100 ms / kocka. */
-export function frameIndexAt(elapsedMs: number, frameCount: number, turnMs: number = PRODUCT_SPIN_TURN_MS): number {
-  if (frameCount <= 0 || turnMs <= 0) return 0
-  const index = Math.floor(elapsedMs / (turnMs / frameCount))
-  return ((index % frameCount) + frameCount) % frameCount
-}
-
-export function frameIndexFromDrag(
-  startIndex: number,
-  deltaX: number,
-  frameCount: number,
-  pixelsPerFrame: number
-): number {
-  if (frameCount <= 0 || pixelsPerFrame <= 0) return 0
-  const steps = Math.trunc(deltaX / pixelsPerFrame)
-  return ((startIndex + steps) % frameCount + frameCount) % frameCount
+export function getProductSpinVideo(slug: string): ProductSpinVideo | null {
+  return PRODUCT_SPIN_VIDEOS[slug] ?? null
 }
