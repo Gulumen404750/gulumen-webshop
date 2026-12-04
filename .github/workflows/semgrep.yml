@@ -1,6 +1,8 @@
 # Semgrep OSS SAST — a repóban nincs GitHub Advanced Security / CodeQL.
 # Az npm audit a ci.yml-ben marad (mellé, nem helyette).
 # ERROR (high/critical jellegű) pirosan fail; WARNING/INFO külön job, continue-on-error.
+# `--config auto` + `--metrics=off` exit 2: az auto config metrika nélkül nem épül.
+# Explicit Registry ruleset (Next.js + TypeScript): p/default, p/typescript, p/nextjs, p/owasp-top-ten.
 
 name: Semgrep SAST
 
@@ -29,7 +31,10 @@ jobs:
         run: |
           set +e
           semgrep scan \
-            --config auto \
+            --config p/default \
+            --config p/typescript \
+            --config p/nextjs \
+            --config p/owasp-top-ten \
             --severity ERROR \
             --error \
             --metrics=off \
@@ -54,7 +59,10 @@ jobs:
         run: |
           set +e
           semgrep scan \
-            --config auto \
+            --config p/default \
+            --config p/typescript \
+            --config p/nextjs \
+            --config p/owasp-top-ten \
             --severity WARNING \
             --severity INFO \
             --error \
