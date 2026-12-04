@@ -18,6 +18,7 @@ const nav = [
   { href: '/admin/dashboard', label: 'Áttekintés' },
   { href: '/admin/dashboard/products', label: 'Termékek' },
   { href: '/admin/dashboard/orders', label: 'Rendelések' },
+  { href: '/admin/dashboard/kripto', label: 'Kriptó' },
   { href: '/admin/dashboard/coupons', label: 'Kuponok' },
   { href: '/admin/dashboard/abandoned-carts', label: 'Elhagyott kosarak' },
   { href: '/admin/dashboard/gamification', label: 'Gamification' },
