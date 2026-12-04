@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import Link from 'next/link'
 import { useLocale } from '@/context/LocaleContext'
 
 export default function Error({
@@ -29,12 +30,9 @@ export default function Error({
       >
         {t('errors.retry')}
       </button>
-      <a
-        href="/"
-        className="mt-4 text-accent font-medium hover:underline"
-      >
+      <Link href="/" className="mt-4 text-accent font-medium hover:underline">
         {t('errors.backHome')}
-      </a>
+      </Link>
     </div>
   )
 }

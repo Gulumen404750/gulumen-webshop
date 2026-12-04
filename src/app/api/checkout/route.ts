@@ -12,7 +12,11 @@ import {
 import {
   createPaymentTransaction,
 } from '@/lib/payment-transactions'
-import { getPaymentProvider } from '@/lib/payment-provider'
+import {
+  getPaymentProvider,
+  isStripeConfigured,
+  type PaymentProvider,
+} from '@/lib/payment-provider'
 import { getLoyaltyByEmail } from '@/lib/loyalty'
 import {
   capCombinedCouponPercent,
@@ -150,6 +154,14 @@ async function stripeSessionFailedResponse(
 }
 
 export async function POST(request: Request) {
+  if (!isStripeConfigured()) {
+    logger.error('checkout refused: STRIPE_SECRET_KEY is not configured')
+    return NextResponse.json(
+      { error: 'Payment provider is not configured', code: 'stripe_not_configured' },
+      { status: 503 }
+    )
+  }
+
   const idemKey = getIdempotencyKey(request)
   if (!idemKey) {
     return NextResponse.json(
@@ -579,6 +591,24 @@ export async function POST(request: Request) {
     )
   }
 
+  let provider: PaymentProvider
+  try {
+    provider = getPaymentProvider()
+  } catch (err) {
+    logger.error({ err }, 'checkout refused: payment provider unavailable')
+    return NextResponse.json(
+      { error: 'Payment provider is not configured', code: 'stripe_not_configured' },
+      { status: 503 }
+    )
+  }
+  if (provider.name !== 'stripe') {
+    logger.error({ provider: provider.name }, 'checkout refused: non-stripe provider')
+    return NextResponse.json(
+      { error: 'Payment provider is not configured', code: 'stripe_not_configured' },
+      { status: 503 }
+    )
+  }
+
   let reservationIds: string[] = []
   if (hasSourcing && sourcing.items.length > 0) {
     try {
@@ -595,7 +625,6 @@ export async function POST(request: Request) {
   }
 
   const orderGroupId = generateOrderGroupId()
-  const provider = getPaymentProvider()
   /** Rendelés belső elszámolása HUF; a Stripe-terhelés HUF vagy EUR. */
   const currency = 'huf'
   const customerSnapshot = toOrderCustomerSnapshot(customer)
@@ -815,13 +844,14 @@ export async function POST(request: Request) {
         clientSecret: result.clientSecret,
       })
     } else {
-      paymentResults.push({
+      logger.error(
+        { orderId: order.id, provider: provider.name, resultType: result.type },
+        'checkout: refused non-redirect payment result'
+      )
+      return stripeSessionFailedResponse(createdOrders, {
+        error: 'Payment provider did not start an external checkout',
+        code: 'payment_not_external',
         orderId: order.id,
-        orderType: order.orderType!,
-        mode,
-        transactionId: usedTxId,
-        type: 'pending',
-        message: result.message,
       })
     }
   }
@@ -831,17 +861,10 @@ export async function POST(request: Request) {
     'checkout completed'
   )
 
-  const needsExternalPayment = paymentResults.some(
-    (p) => p.type === 'redirect' || p.type === 'client_secret'
-  )
-  // Dummy / pending provider: nincs Stripe redirect → azonnal paid + kupon/pont égetés
-  if (!needsExternalPayment && createdOrders.length > 0) {
-    try {
-      const { confirmPendingAndFinalizeOrderGroup } = await import('@/lib/checkout-rewards')
-      await confirmPendingAndFinalizeOrderGroup(orderGroupId)
-    } catch (err) {
-      logger.error({ err, orderGroupId }, 'checkout: confirmPendingAndFinalizeOrderGroup failed')
-    }
+  const pointsOnly =
+    paymentResults.length > 0 &&
+    paymentResults.every((p) => p.message === 'Paid with points only')
+  if (pointsOnly) {
     try {
       const emailResult = await maybeSendOrderGroupConfirmationEmail(
         createdOrders[0]!.id,
