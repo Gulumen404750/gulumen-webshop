@@ -32,6 +32,7 @@ import {
 import { GIFT_POINTS_MAX_COVERAGE } from '@/lib/gamification/constants'
 import { getLuckySpinNextTierRemaining } from '@/lib/gamification/lucky-spin'
 import { PaymentTrustBadges } from '@/components/PaymentTrustBadges'
+import { DeliveryWindowNote } from '@/components/DeliveryWindowNote'
 import { PaymentMethodPicker } from '@/components/PaymentMethodPicker'
 import {
   DEFAULT_CHECKOUT_PAYMENT_METHOD,
@@ -1129,6 +1130,10 @@ export default function PaymentPage() {
             {freeShippingRemainingHuf === 0 && checkoutPreview.merchandiseTotalHuf > 0 && shippingHuf === 0 && (
               <p className="text-xs text-green-600 dark:text-green-400">{t('cart.freeShippingReached')}</p>
             )}
+            <DeliveryWindowNote
+              products={items.map((item) => getProductById(item.productId))}
+              className="text-xs text-muted space-y-1 pt-1"
+            />
             {usePoints && (
               <p className="text-xs text-muted">
                 {t('payment.invoiceRemainderHint', copy)}
@@ -1594,7 +1599,18 @@ export default function PaymentPage() {
                 : t('payment.cashEarnHint', copy)}
           </p>
         )}
-        <p className="text-xs text-muted mb-4">{t('payment.secureNote')}</p>
+        <p className="text-xs text-muted mb-2">{t('payment.secureNote')}</p>
+        <p className="text-xs text-muted mb-4">
+          {t('payment.orderConsent')}{' '}
+          <Link href="/aszf" className="text-accent underline underline-offset-2">
+            {t('register.termsLink')}
+          </Link>
+          {' · '}
+          <Link href="/adatvedelem" className="text-accent underline underline-offset-2">
+            {t('register.privacyLink')}
+          </Link>
+          .
+        </p>
         {error && (
           <p className="text-red-600 dark:text-red-400 text-sm mb-4" role="alert">
             {localeNoticeText(t, {

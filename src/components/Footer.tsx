@@ -29,6 +29,9 @@ export function Footer() {
             <Link href="/aszf" className="hover:text-foreground hover:underline">
               {t('nav.aszf')}
             </Link>
+            <Link href="/adatvedelem" className="hover:text-foreground hover:underline">
+              {t('nav.privacy')}
+            </Link>
             <Link href="/szallitas" className="hover:text-foreground hover:underline">
               {t('nav.shipping')}
             </Link>

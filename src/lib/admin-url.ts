@@ -23,6 +23,8 @@ export const ADMIN_URL_RESERVED_SLUGS = new Set([
   'dashboard',
   'akciok',
   'aszf',
+  'adatvedelem',
+  'adatkezeles',
   'beszerzesre-rendelheto',
   'fizetes',
   'gyik',

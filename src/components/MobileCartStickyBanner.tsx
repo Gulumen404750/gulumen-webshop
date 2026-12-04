@@ -5,15 +5,20 @@ import { usePathname } from 'next/navigation'
 import { useCart } from '@/context/CartContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useDisplayMoney } from '@/hooks/useDisplayMoney'
+import { useProducts } from '@/context/ProductsContext'
+import { getProductById as getProductByIdFromData } from '@/lib/data'
+import { DeliveryWindowNote } from '@/components/DeliveryWindowNote'
 
 /**
  * Mobil (< md): a Header alatt sticky sáv, ha van tétel a kosárban.
  * Felül rögzített – nem ütközik az alsó AI chat lebegő gombbal.
  */
 export function MobileCartStickyBanner() {
-  const { itemCount, totalHuf } = useCart()
+  const { items, itemCount, totalHuf } = useCart()
   const { t } = useLocale()
   const { money } = useDisplayMoney()
+  const { getProductById: getProductByIdFromContext } = useProducts()
+  const getProductById = (id: string) => getProductByIdFromContext(id) ?? getProductByIdFromData(id)
   const pathname = usePathname()
   const onCartPage = pathname === '/kosar'
 
@@ -28,9 +33,15 @@ export function MobileCartStickyBanner() {
       aria-label={t('cart.mobileStickyBannerAria')}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 py-2.5">
-        <p className="text-sm text-foreground min-w-0 truncate">
-          {t('cart.mobileStickyBanner', { count: itemCount, total: formattedTotal })}
-        </p>
+        <div className="min-w-0">
+          <p className="text-sm text-foreground truncate">
+            {t('cart.mobileStickyBanner', { count: itemCount, total: formattedTotal })}
+          </p>
+          <DeliveryWindowNote
+            products={items.map((item) => getProductById(item.productId))}
+            className="text-xs text-muted"
+          />
+        </div>
         <Link
           href="/kosar"
           replace={onCartPage}

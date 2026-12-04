@@ -14,6 +14,7 @@ import { useCatCoupon } from '@/context/CatCouponContext'
 import { useLuckySpin } from '@/hooks/useLuckySpin'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { CheckoutSourcingModal } from '@/components/CheckoutSourcingModal'
+import { DeliveryWindowNote } from '@/components/DeliveryWindowNote'
 import {
   computeCheckoutTotals,
   applyLuckySpinLockedPrices,
@@ -278,6 +279,10 @@ export function CartDrawer({ isOpen, onClose }: Props) {
               <span>{t('cart.total')}</span>
               <span>{money(merchandiseTotalHuf)}</span>
             </div>
+            <DeliveryWindowNote
+              products={items.map((item) => getProductById(item.productId))}
+              className="text-xs text-muted space-y-1 pt-1"
+            />
             <Link
               href="/kosar"
               className="block w-full py-3 text-center border-2 border-[var(--border)] text-foreground font-heading font-semibold rounded-lg hover:bg-[var(--border)] transition-colors"

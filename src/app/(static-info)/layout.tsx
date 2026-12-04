@@ -12,6 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
     '/kapcsolat': 'seo.contactTitle',
     '/gyik': 'seo.faqTitle',
     '/aszf': 'seo.aszfTitle',
+    '/adatvedelem': 'seo.privacyTitle',
   }
   const titleKey = titleKeyByPath[pathname] ?? 'seo.title'
   return pageMetadata(pathname, titleKey)

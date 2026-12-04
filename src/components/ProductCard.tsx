@@ -11,6 +11,7 @@ import { SourcingDealCardCountdown } from '@/components/SourcingDealCardCountdow
 import { SaleCountdown } from '@/components/SaleCountdown'
 import { SoldImpactOverlay } from '@/components/SoldImpactOverlay'
 import { getSaleDiscountPercent } from '@/lib/storefront-config'
+import { deliveryPhraseKeyForProduct } from '@/lib/delivery-times'
 import { useSaleActive } from '@/hooks/useSaleActive'
 import { useProductLikeToggle, likeFetchOpts } from '@/hooks/useProductLikeToggle'
 import { useLocale } from '@/context/LocaleContext'
@@ -70,7 +71,6 @@ const showLikesForProduct = (product: Product): boolean => {
 
 export function ProductCard({
   product,
-  sourcingListMode,
   serverNow,
   expiredListMode,
   showSoldImpact,
@@ -266,11 +266,7 @@ export function ProductCard({
             />
           </div>
           <p className="mt-1 text-sm text-muted">{t(`condition.${product.condition}`)}</p>
-          {product.type === 'sourcing_deal' && !sourcingListMode ? (
-            <p className="mt-0.5 text-xs text-muted">{t('product.sourcingCardLabel')}</p>
-          ) : product.type !== 'sourcing_deal' ? (
-            <p className="mt-0.5 text-xs text-muted">{t('product.stockLabel')}</p>
-          ) : null}
+          <p className="mt-0.5 text-xs text-muted">{t(deliveryPhraseKeyForProduct(product))}</p>
         </div>
       </article>
     </Link>

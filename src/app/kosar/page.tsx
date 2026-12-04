@@ -434,8 +434,6 @@ export default function CartPage() {
         </section>
       )}
 
-      <p className="text-sm text-muted mb-4 whitespace-pre-line">{t('pages.shipping.fullDescription', copy)}</p>
-
       {(() => {
         const remaining = freeShippingRemainingHuf
         const reached = remaining === 0 && merchandiseTotalHuf > 0
