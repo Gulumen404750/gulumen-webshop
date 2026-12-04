@@ -33,6 +33,7 @@ const ProductModelViewer = dynamic(
   { ssr: false, loading: () => <ModelLoadingPlaceholder /> }
 )
 import { productHas3DViewer } from '@/lib/data'
+import { deliveryPhraseKeyForProduct } from '@/lib/delivery-times'
 import {
   getAvailableColorVariants,
   shouldShowStorefrontColorPicker,
@@ -647,7 +648,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                 </p>
               )}
               <p className="mt-1 text-sm text-muted">
-                {t('product.shippingNote')} <strong className="text-foreground">{t('product.shipping24_48')}</strong>.
+                {t(deliveryPhraseKeyForProduct(product))}
               </p>
               {stockFromSource > 0 ? (
                 <div className="mt-6 flex flex-wrap items-center gap-3">

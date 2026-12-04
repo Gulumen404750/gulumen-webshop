@@ -32,6 +32,11 @@ const nextConfig = {
         destination: '/termek/:slug',
         permanent: false,
       },
+      {
+        source: '/adatkezeles',
+        destination: '/adatvedelem',
+        permanent: true,
+      },
     ]
   },
   async headers() {

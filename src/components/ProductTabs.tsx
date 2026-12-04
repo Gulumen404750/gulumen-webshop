@@ -5,6 +5,7 @@ import type { Product } from '@/lib/data'
 import { useLocale } from '@/context/LocaleContext'
 import { useDisplayMoney } from '@/hooks/useDisplayMoney'
 import { getProductDescription } from '@/lib/data'
+import { deliveryPhraseKeyForProduct } from '@/lib/delivery-times'
 
 const tabIds = ['leiras', 'szallitas', 'visszakuldes'] as const
 
@@ -41,9 +42,7 @@ export function ProductTabs({ product }: { product: Product }) {
         {active === 'leiras' && <p>{getProductDescription(product, locale)}</p>}
         {active === 'szallitas' && (
           <p className="whitespace-pre-line">
-            {product.type === 'sourcing_deal'
-              ? t('pages.shipping.sourcingFullDescription', copy)
-              : t('pages.shipping.fullDescription', copy)}
+            {`${t('pages.shipping.intro')}\n${t('pages.shipping.freeShipping', copy)}\n${t(deliveryPhraseKeyForProduct(product))}\n${t('pages.shipping.noPickup')}`}
           </p>
         )}
         {active === 'visszakuldes' && (

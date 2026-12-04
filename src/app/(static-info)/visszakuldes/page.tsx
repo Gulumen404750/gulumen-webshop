@@ -43,8 +43,10 @@ export default function ReturnsPage() {
           <p>{t('pages.returns.contact')}</p>
 
           <h2 className="font-heading text-lg font-semibold text-white mt-8 mb-2">{t('pages.returns.sourcingTitle')}</h2>
+          <p>{t('delivery.madeToOrder')}</p>
+          <p>{t('delivery.inStock')}</p>
           <p>{t('pages.returns.sourcingIntro')}</p>
-          <p>{t('pages.returns.sourcingDelivery')}</p>
+          <p>{t('delivery.sourcing')}</p>
           <p>{t('pages.returns.sourcingCancel')}</p>
           <p>{t('pages.returns.sourcingDeduction')}</p>
           <p>{t('pages.returns.sourcingFullRefund')}</p>

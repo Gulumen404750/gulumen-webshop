@@ -55,7 +55,7 @@ export function RegistrationConsentFields({
           </Link>
           {' · '}
           <Link
-            href="/kapcsolat#telefonos-adatkezeles"
+            href="/adatvedelem"
             className="text-accent underline underline-offset-2"
             target="_blank"
             rel="noopener noreferrer"

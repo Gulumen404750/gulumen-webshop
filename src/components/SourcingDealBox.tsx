@@ -171,7 +171,7 @@ export function SourcingDealBox({
           </p>
         )}
         <p className="text-sm text-muted mt-2">
-          {t('sourcing.shippingNote')} <strong className="text-foreground">{t('sourcing.shippingDays')}</strong>.
+          {t('delivery.sourcing')}
         </p>
       </div>
 

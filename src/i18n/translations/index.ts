@@ -1,4 +1,5 @@
 import type { Locale } from '../locales'
+import { deliveryTimeParams } from '@/lib/delivery-times'
 import hu from './hu.json'
 import en from './en.json'
 import de from './de.json'
@@ -31,10 +32,9 @@ export function t(dict: TranslationDict, key: string, params?: Record<string, st
   let value = getNested(dict as Record<string, unknown>, key)
   if (value === undefined && dict !== en) value = getNested(en as Record<string, unknown>, key)
   if (value === undefined) return key
-  if (params) {
-    Object.entries(params).forEach(([k, v]) => {
-      value = value!.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v))
-    })
-  }
+  const merged: Record<string, string | number> = { ...deliveryTimeParams(), ...params }
+  Object.entries(merged).forEach(([k, v]) => {
+    value = value!.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v))
+  })
   return value
 }

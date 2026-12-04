@@ -2,6 +2,7 @@
  * Látogató ország / nyelv / böngésző időzóna → pontos helyi dátum az AI-nak.
  */
 import type { Locale } from '@/i18n/locales'
+import { getTranslations, t } from '@/i18n/translations'
 import { getServerTimeMs } from '@/lib/server-time'
 
 export type VisitorTimeInput = {
@@ -210,8 +211,9 @@ export async function getAiVisitorDateTimeContext(input: VisitorTimeInput): Prom
     `- Ne találj ki más időt, és ne mondd, hogy nem tudod.`,
     '',
     `SZÁLLÍTÁS / CSOMAG ÉRKEZÉS:`,
-    `- A webshop Magyarországról ad fel (feladás általában fizetés után 24–48 órán belül munkanapokon).`,
-    `- EU-n belül tipikus futáridő feladás után kb. 2–5 munkanap (becslés, nem garancia).`,
+    `- ${t(getTranslations('hu'), 'delivery.madeToOrder')}`,
+    `- ${t(getTranslations('hu'), 'delivery.inStock')}`,
+    `- ${t(getTranslations('hu'), 'delivery.sourcing')}`,
     `- Ha megkérdezik „mikor érkezik”, számolj a fenti HELYI dátummal: mondj hozzávetőleges napokat a látogató időzónájában (pl. „várhatóan jövő szerda körül a te időd szerint”), és jelezd, hogy ez becslés, a futár dönt.`,
     `- Ne ígérj pontos órára érkezést, és ne vállalj felelősséget a futár helyett.`,
   ].join('\n')

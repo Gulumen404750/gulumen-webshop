@@ -6,6 +6,7 @@
  */
 
 import type { Order } from './orders'
+import { getTranslations, t } from '@/i18n/translations'
 import { getOrderById, getOrdersByGroupId, ensureShippingEditToken } from './orders'
 import { prisma, isDbConfigured } from './prisma'
 import { FREE_SHIPPING_THRESHOLD } from './checkout'
@@ -71,17 +72,18 @@ function orderBlockTitle(order: Order): string {
 }
 
 function orderFulfillmentText(order: Order): string {
-  if (order.orderType === 'in_stock') {
-    return 'Készleten lévő termékek: a fizetés után 24–48 órán belül feladásra kerül.'
-  }
-  if (order.orderType === 'sourcing') {
-    return 'Beszerzésre rendelt termékek: feladás beszerzést követően 7–14 munkanapon belül.'
-  }
+  // A 3D / rendelésre készülő tételek fulfillmentType értéke „stock”.
+  // A vásárlói ígéret ezért a rendelésre készülő ablak (delivery.madeToOrder).
+  const dict = getTranslations('hu')
+  const madeToOrder = t(dict, 'delivery.madeToOrder')
+  const sourcing = t(dict, 'delivery.sourcing')
+  if (order.orderType === 'sourcing') return sourcing
+  if (order.orderType === 'in_stock') return madeToOrder
   const hasStock = order.items.some((i) => i.fulfillmentType === 'stock')
   const hasProcurement = order.items.some((i) => i.fulfillmentType === 'procurement')
   const parts: string[] = []
-  if (hasStock) parts.push('Készleten lévő termékek: a fizetés után 24–48 órán belül feladásra kerül.')
-  if (hasProcurement) parts.push('Beszerzésre rendelt termékek: feladás beszerzést követően 7–14 munkanapon belül.')
+  if (hasStock) parts.push(madeToOrder)
+  if (hasProcurement) parts.push(sourcing)
   return parts.join(' ') || 'Szállítás: Posta, GLS, Foxpost, DPD.'
 }
 
