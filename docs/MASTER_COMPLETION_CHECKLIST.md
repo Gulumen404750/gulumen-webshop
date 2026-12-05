@@ -3,7 +3,10 @@
 Utolsó frissítés: **2026-12-05**  
 Státuszok: **COMPLETE** | **PARTIAL** | **MISSING** | **BROKEN** | **UNVERIFIED** | **BLOCKED**
 
-**Éles állapot (www.gulumen.com):** utolsó ismert deploy `main` @ `dea9777` (PR #174 turntable). **PR #175** + feature flag deploy folyamatban.
+**Éles állapot (www.gulumen.com):** deploy **SUCCESS** `main` @ **`d8093ed`** (2026-12-05 14:13 UTC).  
+- https://www.gulumen.com/shop – shop + váltó (**200**)  
+- https://www.gulumen.com/auction – **„Hamarosan indul”** (`AUCTION_PUBLIC_ENABLED=false`)  
+- Képernyők: `/opt/cursor/artifacts/prod-shop-1440.png`, `prod-auction-390.png`, stb.
 
 **DB igazolás:** Aukció/shop üzleti adatok **PostgreSQL + Prisma**-n keresztül (`isDbConfigured()`, `prisma.*`). Üres katalógus ≠ mock UI: `fetchAuctionListingCards` DB-ből olvas; nincs DB → `[]`. Demo seed **csak** `ALLOW_AUCTION_DEMO_SEED=1` + non-production.
 

@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (éles fokozatos deploy)
+
+- **main @ d8093ed:** shop/auction channel, feature flags (`AUCTION_PUBLIC_ENABLED` prod default off), prémium UI, migrációk additive.
+- Railway: Postgres backup indítva deploy előtt; env: `AUCTION_PUBLIC_ENABLED=false`.
+
 ## 2026-12-05 (felületváltó)
 
 - **Kötelező WEBSHOP/AUKCIÓ váltó:** `GulumenChannelSwitcher`, dokumentáció `docs/CHANNEL_SWITCHER_REQUIREMENTS.md`, policy + `MASTER_REQUIREMENTS.md` frissítve.

@@ -1,6 +1,10 @@
 # Projekt előrehaladás
 
-**Aktuális szakasz:** 5–7 folyamatban (útvonalak + aukció MVP + motor + díjak stub)  
+**Aktuális szakasz:** Éles fokozatos deploy (2026-12-05) – `main` d8093ed Railway `gulumen-webshop`
+
+**Éles feature flag:** `AUCTION_PUBLIC_ENABLED=false` (auction „Hamarosan”), shop + váltó él.
+
+**Aktuális szakasz (fejlesztés):** 5–7 folyamatban (aukció MVP + értesítések + Connect)  
 **Dátum:** 2026-12-05  
 **Ág:** `cursor/shop-auction-routes-956c`
 
