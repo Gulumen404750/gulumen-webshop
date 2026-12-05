@@ -54,7 +54,22 @@ Tervezett kulcsok (`Setting` tábla vagy `MarketplaceFeeConfig` JSON):
 
 `docs/BACKUP.md` – restore drill **évente** stagingen.
 
+## Feature flag élesben (Railway Variables)
+
+| Változó | Alapérték (prod) | Jelentés |
+|---------|------------------|----------|
+| `AUCTION_PUBLIC_ENABLED` | `false` | Nyilvános licit/feltöltés/katalógus |
+| `SHOP_CHANNEL_SWITCHER_ENABLED` | `true` | WEBSHOP/AUKCIÓ váltó |
+
+## Deploy ellenőrzőlista
+
+1. CI: Unit/Lint/Typecheck + E2E zöld (npm audit/Semgrep külön triage)
+2. `npm run build` lokálisan
+3. Postgres backup (`Railway` → Postgres → backup)
+4. `main` push → `gulumen-webshop` auto-deploy
+5. Smoke: https://www.gulumen.com/shop , https://www.gulumen.com/auction (coming soon ha flag false)
+
 ## Tiltások
 
-- Automatikus éles deploy agentből
-- Éles Connect / live Stripe kulcs aktiválás jogi OK nélkül
+- Éles Connect / live Stripe kifizetés jogi OK nélkül
+- Demo seed / hamis aukció adat éles DB-n
