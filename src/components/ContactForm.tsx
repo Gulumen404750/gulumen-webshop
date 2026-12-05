@@ -46,7 +46,8 @@ export function ContactForm({ supportEmail }: ContactFormProps) {
     const rendeles = params.get('rendeles')?.trim()
     const tipus = params.get('tipus')?.trim()
     // Régi e-mail linkek: kapcsolat?tipus=modositas → valódi szerkesztő oldal
-    if (tipus === 'modositas' && rendeles) {
+    const safeOrderId = /^[a-z0-9]{20,32}$/i
+    if (tipus === 'modositas' && rendeles && safeOrderId.test(rendeles)) {
       window.location.replace(
         `/rendelesek/${encodeURIComponent(rendeles)}/modositas`
       )
