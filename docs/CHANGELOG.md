@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (Központi szállítás – ingyenes küszöb + futár előkészítés)
+
+- 25 000 Ft webshop ingyenes szállítás megőrizve; admin ország/futár küszöb; outlet/auction külön szabály.
+- Futár interfész: FOXPOST, Packeta, GLS, MPL, **DPD** (szimulált BÉTA); aukció eladói ingyenes szállítás checkbox.
+
 ## 2026-12-05 (GULUMEN AI – tulajdonosi tanulás + végleges ellenőrzés)
 
 - `GULUMEN_AI_OWNED_LEARNING_LIVE` – katalógus → tudásbázis és cron `/api/cron/gulumen-ai-learning`, felhasználói adatoktól elkülönítve.
