@@ -322,12 +322,18 @@ export default function ProfilePage() {
         <NameProfileSection />
         <ProfileAvatarPicker />
         <BirthDateProfileSection />
-        <div className="mb-6">
+        <div className="mb-6 flex flex-wrap gap-3">
           <Link
             href="/profil/rendelesek"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--card-bg)] text-foreground font-medium hover:border-accent/50 transition-colors"
           >
             {t('orders.title')}
+          </Link>
+          <Link
+            href="/profil/aukcio"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--card-bg)] text-foreground font-medium hover:border-accent/50 transition-colors"
+          >
+            Aukciós fiók
           </Link>
         </div>
         <div className="grid items-start gap-4 sm:grid-cols-2 mb-6">
