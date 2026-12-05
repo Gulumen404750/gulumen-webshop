@@ -50,6 +50,26 @@
         "error": "Could not send—please try again."
       }
     },
+    "upload": {
+      "hint": "At least {min}, up to {max} photos. Images are compressed to WebP in your browser (max. 1920 px) for faster uploads.",
+      "add": "More",
+      "addPhotos": "Add photo",
+      "pickFiles": "Choose photos",
+      "capture": "Take photo",
+      "cover": "Cover",
+      "compressing": "Compressing…",
+      "uploading": "Uploading…",
+      "retry": "Retry",
+      "reorder": "Reorder",
+      "remove": "Remove",
+      "errorGeneric": "Upload failed.",
+      "errorNetwork": "Network error or timeout—please try again.",
+      "errorTooLarge": "Image is too large—choose a smaller file.",
+      "errorInvalidType": "Unsupported image format.",
+      "errorUnauthorized": "Please sign in to upload photos.",
+      "stepBlocked": "Upload at least one photo and wait for uploads to finish.",
+      "publishNeedPhotos": "At least one successfully uploaded photo is required."
+    },
     "hero": {
       "title": "Your next great find is waiting!",
       "subtitle": "Discover special deals, bid at fair prices, or sell your items with ease."

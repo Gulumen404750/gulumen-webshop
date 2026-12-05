@@ -50,6 +50,26 @@
         "error": "Trimitere eșuată – încearcă din nou."
       }
     },
+    "upload": {
+      "hint": "Cel puțin {min}, maximum {max} fotografii. Imaginile sunt comprimate în WebP în browser (max. 1920 px) pentru încărcare rapidă.",
+      "add": "Mai multe",
+      "addPhotos": "Adaugă fotografie",
+      "pickFiles": "Alege fotografii",
+      "capture": "Fă o fotografie",
+      "cover": "Copertă",
+      "compressing": "Comprimare…",
+      "uploading": "Încărcare…",
+      "retry": "Reîncearcă",
+      "reorder": "Reordonare",
+      "remove": "Șterge",
+      "errorGeneric": "Încărcarea a eșuat.",
+      "errorNetwork": "Eroare de rețea sau expirare – încearcă din nou.",
+      "errorTooLarge": "Imagine prea mare – alege un fișier mai mic.",
+      "errorInvalidType": "Format de imagine neacceptat.",
+      "errorUnauthorized": "Autentifică-te pentru a încărca fotografii.",
+      "stepBlocked": "Încarcă cel puțin o fotografie și așteaptă finalizarea încărcărilor.",
+      "publishNeedPhotos": "Este necesară cel puțin o fotografie încărcată cu succes."
+    },
     "hero": {
       "title": "Următoarea ta captură te așteaptă!",
       "subtitle": "Descoperă oferte speciale, licitează la prețuri corecte sau vinde ușor propriile produse."

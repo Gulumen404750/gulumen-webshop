@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (aukciós képfeltöltés gyorsítás + sorrend)
+
+- Kliens WebP tömörítés (1920 px), 3 párhuzamos feltöltés, XHR progress, újrapróbálás, vízszintes DnD sáv, borítókép = első.
+- Szerver: clientOptimized WebP → Sharp bypass; upload `maxDuration` 120s.
+
 ## 2026-12-05 (webshop kompakt kategóriaválasztó)
 
 - Eltávolítva a „Rendelésre készülő” csatorna-nav; alapértelmezett lista: összes megvásárolható termék.

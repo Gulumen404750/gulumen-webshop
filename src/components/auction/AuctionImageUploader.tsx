@@ -1,206 +1,373 @@
 'use client'
 
 import Image from 'next/image'
-import { useCallback, useId, useRef, useState } from 'react'
-import { Camera, GripVertical, Star, Trash2, Upload } from 'lucide-react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import {
+  DndContext,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  arrayMove,
+  horizontalListSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { Camera, GripVertical, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { AUCTION_MAX_PHOTOS, AUCTION_MIN_PHOTOS } from '@/lib/auction-image-limits'
 import { normalizeImageUrl } from '@/lib/product-images'
+import { compressImageFileForUpload } from '@/lib/client-image-compress'
+import { runWithConcurrency, uploadAuctionImageBlob } from '@/lib/auction-upload-xhr'
+import { isAllowedImageFile } from '@/lib/image-file-validation'
+import { useLocale } from '@/context/LocaleContext'
 
-export type AuctionUploadedImage = {
-  url: string
-  localPreview?: string
+export type AuctionImageSlot = {
+  id: string
+  localPreview: string
+  url?: string
+  status: 'compressing' | 'uploading' | 'done' | 'error'
+  progress: number
+  errorCode?: string
 }
+
+/** @deprecated használd AuctionImageSlot */
+export type AuctionUploadedImage = AuctionImageSlot
 
 type Props = {
-  images: AuctionUploadedImage[]
-  coverIndex: number
-  onChange: (images: AuctionUploadedImage[], coverIndex: number) => void
+  images: AuctionImageSlot[]
+  onChange: (images: AuctionImageSlot[]) => void
+  onBusyChange?: (busy: boolean) => void
 }
 
-type UploadState = { total: number; done: number; current?: string }
+const UPLOAD_CONCURRENCY = 3
 
-export function AuctionImageUploader({ images, coverIndex, onChange }: Props) {
+function newId() {
+  return typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `img-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+}
+
+function mapErrorToKey(code: string | undefined): string {
+  switch (code) {
+    case 'unauthorized':
+      return 'auction.upload.errorUnauthorized'
+    case 'network_error':
+    case 'timeout':
+      return 'auction.upload.errorNetwork'
+    case 'too_large':
+      return 'auction.upload.errorTooLarge'
+    case 'invalid_type':
+    case 'decode_failed':
+      return 'auction.upload.errorInvalidType'
+    default:
+      return 'auction.upload.errorGeneric'
+  }
+}
+
+export function AuctionImageUploader({ images, onChange, onBusyChange }: Props) {
+  const { t } = useLocale()
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [upload, setUpload] = useState<UploadState | null>(null)
-  const [error, setError] = useState('')
+  const imagesRef = useRef(images)
+  imagesRef.current = images
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } })
+  )
+
+  const busy = images.some((i) => i.status === 'compressing' || i.status === 'uploading')
+  useEffect(() => {
+    onBusyChange?.(busy)
+  }, [busy, onBusyChange])
+
+  const patchSlot = useCallback((id: string, patch: Partial<AuctionImageSlot>) => {
+    const next = imagesRef.current.map((s) => (s.id === id ? { ...s, ...patch } : s))
+    imagesRef.current = next
+    onChange(next)
+  }, [onChange])
+
+  const uploadOne = useCallback(
+    async (id: string, file: File) => {
+      try {
+        patchSlot(id, { status: 'compressing', progress: 5, errorCode: undefined })
+        const compressed = await compressImageFileForUpload(file)
+        patchSlot(id, { status: 'uploading', progress: 12 })
+        const { url } = await uploadAuctionImageBlob(compressed, (pct) => {
+          patchSlot(id, { status: 'uploading', progress: Math.max(12, pct) })
+        })
+        patchSlot(id, {
+          status: 'done',
+          progress: 100,
+          url: normalizeImageUrl(url),
+        })
+      } catch (e) {
+        const code = e instanceof Error ? e.message : 'upload_failed'
+        if (code === 'unauthorized') {
+          window.location.href = '/profil?login=1'
+          return
+        }
+        patchSlot(id, { status: 'error', progress: 0, errorCode: code })
+      }
+    },
+    [patchSlot]
+  )
+
+  const retrySlot = useCallback(
+    async (slot: AuctionImageSlot, file?: File) => {
+      if (slot.url) {
+        patchSlot(slot.id, { status: 'done', progress: 100, errorCode: undefined })
+        return
+      }
+      if (!file) {
+        patchSlot(slot.id, { status: 'error', errorCode: 'retry_no_file' })
+        return
+      }
+      await uploadOne(slot.id, file)
+    },
+    [patchSlot, uploadOne]
+  )
+
+  const fileBySlotRef = useRef<Map<string, File>>(new Map())
+
+  const enqueueFiles = useCallback(
+    async (files: FileList | File[]) => {
+      const list = Array.from(files).filter(
+        (f) => isAllowedImageFile(f) || f.type.startsWith('image/')
+      )
+      if (list.length === 0) return
+      const room = AUCTION_MAX_PHOTOS - imagesRef.current.length
+      const batch = list.slice(0, room)
+      const newSlots: AuctionImageSlot[] = batch.map((file) => {
+        const id = newId()
+        const preview = URL.createObjectURL(file)
+        fileBySlotRef.current.set(id, file)
+        return {
+          id,
+          localPreview: preview,
+          status: 'compressing' as const,
+          progress: 0,
+        }
+      })
+      const merged = [...imagesRef.current, ...newSlots]
+      imagesRef.current = merged
+      onChange(merged)
+
+      await runWithConcurrency(newSlots, UPLOAD_CONCURRENCY, async (slot) => {
+        const file = fileBySlotRef.current.get(slot.id)
+        if (file) await uploadOne(slot.id, file)
+      })
+    },
+    [onChange, uploadOne]
+  )
+
+  function removeAt(id: string) {
+    const slot = images.find((s) => s.id === id)
+    if (slot?.localPreview.startsWith('blob:')) URL.revokeObjectURL(slot.localPreview)
+    fileBySlotRef.current.delete(id)
+    onChange(images.filter((s) => s.id !== id))
+  }
+
+  function onDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    const oldIndex = images.findIndex((s) => s.id === active.id)
+    const newIndex = images.findIndex((s) => s.id === over.id)
+    if (oldIndex < 0 || newIndex < 0) return
+    onChange(arrayMove(images, oldIndex, newIndex))
+  }
 
   const canAdd = images.length < AUCTION_MAX_PHOTOS
 
-  const uploadFiles = useCallback(
-    async (files: FileList | File[]) => {
-      const list = Array.from(files).filter((f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic)$/i.test(f.name))
-      if (list.length === 0) {
-        setError('Csak képfájl tölthető fel.')
-        return
-      }
-      const room = AUCTION_MAX_PHOTOS - images.length
-      const batch = list.slice(0, room)
-      setError('')
-      setUpload({ total: batch.length, done: 0 })
-
-      const next = [...images]
-      let cover = coverIndex
-
-      for (let i = 0; i < batch.length; i++) {
-        const file = batch[i]!
-        const preview = URL.createObjectURL(file)
-        setUpload({ total: batch.length, done: i, current: file.name })
-        try {
-          const fd = new FormData()
-          fd.set('file', file)
-          const res = await fetch('/api/me/auction/upload', { method: 'POST', body: fd })
-          const data = await res.json()
-          if (!res.ok) {
-            if (res.status === 401) {
-              window.location.href = '/profil?login=1'
-              return
-            }
-            throw new Error(data.message || data.error || 'upload_failed')
-          }
-          next.push({ url: normalizeImageUrl(data.url), localPreview: preview })
-          if (next.length === 1) cover = 0
-        } catch (e) {
-          URL.revokeObjectURL(preview)
-          setError(e instanceof Error ? e.message : 'Feltöltés sikertelen')
-        }
-        setUpload({ total: batch.length, done: i + 1 })
-      }
-
-      setUpload(null)
-      onChange(next, cover)
-    },
-    [images, coverIndex, onChange]
-  )
-
-  function removeAt(index: number) {
-    const next = images.filter((_, i) => i !== index)
-    let cover = coverIndex
-    if (index === coverIndex) cover = 0
-    else if (index < coverIndex) cover = Math.max(0, coverIndex - 1)
-    if (cover >= next.length) cover = Math.max(0, next.length - 1)
-    onChange(next, cover)
-  }
-
-  function move(from: number, to: number) {
-    if (to < 0 || to >= images.length) return
-    const next = [...images]
-    const [item] = next.splice(from, 1)
-    next.splice(to, 0, item!)
-    let cover = coverIndex
-    if (from === coverIndex) cover = to
-    else if (from < coverIndex && to >= coverIndex) cover -= 1
-    else if (from > coverIndex && to <= coverIndex) cover += 1
-    onChange(next, cover)
-  }
-
-  const progressPct =
-    upload && upload.total > 0 ? Math.round((upload.done / upload.total) * 100) : 0
-
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted">
-        Legalább {AUCTION_MIN_PHOTOS}, legfeljebb {AUCTION_MAX_PHOTOS} fotó. A képeket automatikusan tömörítjük WebP formátumba.
-      </p>
+    <div className="space-y-3">
+      <p className="text-sm text-muted">{t('auction.upload.hint', { min: AUCTION_MIN_PHOTOS, max: AUCTION_MAX_PHOTOS })}</p>
 
-      {upload && (
-        <div className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-sm" role="status">
-          <p className="font-medium text-foreground">
-            Feltöltés… {upload.done}/{upload.total}
-            {upload.current ? ` — ${upload.current}` : ''}
-          </p>
-          <div className="mt-2 h-2 rounded-full bg-black/20 overflow-hidden">
-            <div
-              className="h-full bg-violet-500 transition-all duration-300"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      {error && <p className="text-sm text-red-600">{error}</p>}
-
-      <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {images.map((img, index) => {
-          const src = img.localPreview || img.url
-          return (
-            <li
-              key={`${img.url}-${index}`}
-              className={`relative aspect-square rounded-xl overflow-hidden border-2 ${
-                index === coverIndex ? 'border-violet-500' : 'border-transparent'
-              }`}
-            >
-              <Image src={src} alt="" fill className="object-cover" sizes="160px" unoptimized />
-              <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1 p-1 bg-gradient-to-t from-black/80 to-transparent">
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={images.map((i) => i.id)} strategy={horizontalListSortingStrategy}>
+          <div
+            className="flex gap-3 overflow-x-auto overscroll-x-contain pb-2 -mx-1 px-1 snap-x snap-mandatory touch-pan-x"
+            role="list"
+          >
+            {images.map((slot, index) => (
+              <SortableThumb
+                key={slot.id}
+                slot={slot}
+                index={index}
+                t={t}
+                onRemove={() => removeAt(slot.id)}
+                onRetry={() => {
+                  const file = fileBySlotRef.current.get(slot.id)
+                  void retrySlot(slot, file)
+                }}
+              />
+            ))}
+            {canAdd && (
+              <li className="snap-start shrink-0 list-none">
                 <button
                   type="button"
-                  className="p-1.5 rounded-lg bg-black/50 text-white"
-                  aria-label="Borítókép"
-                  onClick={() => onChange(images, index)}
+                  onClick={() => inputRef.current?.click()}
+                  className="flex h-28 w-28 sm:h-32 sm:w-32 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-violet-400/50 text-violet-600 dark:text-violet-300 hover:bg-violet-500/10 transition-colors"
+                  aria-label={t('auction.upload.addPhotos')}
                 >
-                  <Star className={`w-4 h-4 ${index === coverIndex ? 'fill-amber-400 text-amber-400' : ''}`} />
+                  <Plus className="h-6 w-6" />
+                  <span className="text-xs font-medium px-1 text-center">{t('auction.upload.add')}</span>
                 </button>
-                <div className="flex gap-1">
-                  <button
-                    type="button"
-                    className="p-1.5 rounded-lg bg-black/50 text-white"
-                    aria-label="Fel"
-                    onClick={() => move(index, index - 1)}
-                  >
-                    <GripVertical className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    className="p-1.5 rounded-lg bg-black/50 text-white"
-                    aria-label="Törlés"
-                    onClick={() => removeAt(index)}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+              </li>
+            )}
+          </div>
+        </SortableContext>
+      </DndContext>
 
-      {canAdd && (
-        <div className="flex flex-wrap gap-2">
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="file"
+        accept="image/*"
+        multiple
+        className="sr-only"
+        onChange={(e) => {
+          if (e.target.files?.length) void enqueueFiles(e.target.files)
+          e.target.value = ''
+        }}
+      />
+
+      <div className="flex flex-wrap gap-2">
+        <label
+          htmlFor={inputId}
+          className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white cursor-pointer hover:bg-violet-500"
+        >
+          <Camera className="w-4 h-4" />
+          {t('auction.upload.pickFiles')}
+        </label>
+        <label className="inline-flex items-center gap-2 rounded-xl border border-violet-400/40 px-4 py-2.5 text-sm font-semibold text-violet-700 dark:text-violet-200 cursor-pointer hover:bg-violet-500/10">
+          <Camera className="w-4 h-4" />
+          {t('auction.upload.capture')}
           <input
-            ref={inputRef}
-            id={inputId}
             type="file"
             accept="image/*"
-            multiple
+            capture="environment"
             className="sr-only"
             onChange={(e) => {
-              if (e.target.files?.length) void uploadFiles(e.target.files)
+              if (e.target.files?.length) void enqueueFiles(e.target.files)
               e.target.value = ''
             }}
           />
-          <label
-            htmlFor={inputId}
-            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white cursor-pointer hover:bg-violet-500"
-          >
-            <Upload className="w-4 h-4" />
-            Képek feltöltése
-          </label>
-          <label className="inline-flex items-center gap-2 rounded-xl border border-violet-400/40 px-4 py-2.5 text-sm font-semibold text-violet-200 cursor-pointer hover:bg-violet-500/10">
-            <Camera className="w-4 h-4" />
-            Fotó készítése
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="sr-only"
-              onChange={(e) => {
-                if (e.target.files?.length) void uploadFiles(e.target.files)
-                e.target.value = ''
-              }}
-            />
-          </label>
-        </div>
-      )}
+        </label>
+      </div>
     </div>
   )
+}
+
+function SortableThumb({
+  slot,
+  index,
+  t,
+  onRemove,
+  onRetry,
+}: {
+  slot: AuctionImageSlot
+  index: number
+  t: (key: string, vars?: Record<string, string | number>) => string
+  onRemove: () => void
+  onRetry: () => void
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: slot.id,
+  })
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 20 : undefined,
+  }
+  const src = slot.localPreview || slot.url || ''
+  const showProgress = slot.status === 'compressing' || slot.status === 'uploading'
+  const isCover = index === 0
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={style}
+      className="relative snap-start shrink-0 list-none h-28 w-28 sm:h-32 sm:w-32 rounded-xl overflow-hidden border-2 border-[var(--border)] bg-[var(--border)]"
+    >
+      {src && (
+        <Image src={src} alt="" fill className="object-cover pointer-events-none" sizes="128px" unoptimized />
+      )}
+      <span className="absolute top-1 left-1 rounded-md bg-black/65 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+        {index + 1}
+      </span>
+      {isCover && slot.status === 'done' && (
+        <span className="absolute top-1 right-1 rounded-md bg-violet-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+          {t('auction.upload.cover')}
+        </span>
+      )}
+      {showProgress && (
+        <div className="absolute inset-x-0 bottom-0 bg-black/75 px-2 py-1.5 text-[10px] text-white">
+          <p>{slot.status === 'compressing' ? t('auction.upload.compressing') : t('auction.upload.uploading')}</p>
+          <div className="mt-1 h-1 rounded-full bg-white/25 overflow-hidden">
+            <div className="h-full bg-violet-400 transition-all" style={{ width: `${slot.progress}%` }} />
+          </div>
+          <p className="tabular-nums mt-0.5">{slot.progress}%</p>
+        </div>
+      )}
+      {slot.status === 'error' && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/75 p-2 text-center">
+          <p className="text-[10px] text-red-200 leading-tight">{t(mapErrorToKey(slot.errorCode))}</p>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-2 py-1 text-[10px] font-medium text-white"
+          >
+            <RotateCcw className="h-3 w-3" />
+            {t('auction.upload.retry')}
+          </button>
+        </div>
+      )}
+      <div className="absolute bottom-1 right-1 flex gap-1">
+        <button
+          type="button"
+          className="p-1 rounded-lg bg-black/55 text-white touch-none cursor-grab active:cursor-grabbing"
+          aria-label={t('auction.upload.reorder')}
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          className="p-1 rounded-lg bg-black/55 text-white"
+          aria-label={t('auction.upload.remove')}
+          onClick={onRemove}
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </li>
+  )
+}
+
+/** Piszkozat mentéshez: csak kész URL-ek és előnézet nélkül (blob nem marad). */
+export function serializeAuctionImagesForDraft(slots: AuctionImageSlot[]): AuctionImageSlot[] {
+  return slots
+    .filter((s) => s.url)
+    .map((s) => ({
+      id: s.id,
+      localPreview: s.url!,
+      url: s.url,
+      status: 'done' as const,
+      progress: 100,
+    }))
+}
+
+export function countReadyAuctionImages(slots: AuctionImageSlot[]): number {
+  return slots.filter((s) => s.url && s.status === 'done').length
+}
+
+export function hasPendingAuctionUploads(slots: AuctionImageSlot[]): boolean {
+  return slots.some((s) => s.status === 'compressing' || s.status === 'uploading')
 }

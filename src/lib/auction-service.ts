@@ -146,7 +146,7 @@ export async function createAuctionListing(input: {
     category: input.category ?? null,
     subcategory: input.subcategory ?? null,
     defects: input.defects ?? null,
-    coverImage: input.coverImage ?? null,
+    coverImage: input.coverImage ?? input.images?.[0] ?? null,
     images: input.images ?? [],
     shippingOptions: input.shippingOptions ?? undefined,
     listingKind: input.listingKind ?? 'user',

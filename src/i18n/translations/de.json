@@ -50,6 +50,26 @@
         "error": "Senden fehlgeschlagen – bitte erneut versuchen."
       }
     },
+    "upload": {
+      "hint": "Mindestens {min}, höchstens {max} Fotos. Im Browser werden Bilder als WebP komprimiert (max. 1920 px) für schnellere Uploads.",
+      "add": "Mehr",
+      "addPhotos": "Foto hinzufügen",
+      "pickFiles": "Fotos wählen",
+      "capture": "Foto aufnehmen",
+      "cover": "Titelbild",
+      "compressing": "Komprimieren…",
+      "uploading": "Hochladen…",
+      "retry": "Erneut",
+      "reorder": "Sortieren",
+      "remove": "Entfernen",
+      "errorGeneric": "Upload fehlgeschlagen.",
+      "errorNetwork": "Netzwerkfehler oder Zeitüberschreitung – bitte erneut versuchen.",
+      "errorTooLarge": "Bild zu groß – kleinere Datei wählen.",
+      "errorInvalidType": "Nicht unterstütztes Bildformat.",
+      "errorUnauthorized": "Bitte anmelden, um Fotos hochzuladen.",
+      "stepBlocked": "Laden Sie mindestens ein Foto hoch und warten Sie auf den Abschluss.",
+      "publishNeedPhotos": "Mindestens ein erfolgreich hochgeladenes Foto ist erforderlich."
+    },
     "hero": {
       "title": "Dein nächster großer Fund wartet!",
       "subtitle": "Entdecke besondere Angebote, biete fair mit oder verkaufe einfach deine Artikel."

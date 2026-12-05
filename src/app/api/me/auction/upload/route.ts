@@ -6,6 +6,7 @@ import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+export const maxDuration = 120
 
 export async function POST(request: Request) {
   const closed = await blockAuctionWritesWhenClosed(request)
@@ -41,12 +42,17 @@ export async function POST(request: Request) {
   }
 
   const baseName = `auction-${userId.slice(0, 8)}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+  const clientOptimized =
+    formData.get('clientOptimized') === '1' || formData.get('clientOptimized') === 'true'
 
   try {
-    const stored = await uploadOptimizedImageFile(file, baseName)
+    const stored = await uploadOptimizedImageFile(file, baseName, { clientOptimized })
     return NextResponse.json({ ok: true, url: stored.url, storage: stored.storage })
   } catch (err) {
     console.error('auction upload error', err)
-    return NextResponse.json({ error: 'upload_failed' }, { status: 500 })
+    return NextResponse.json(
+      { error: 'upload_failed', message: 'upload_failed' },
+      { status: 500 }
+    )
   }
 }

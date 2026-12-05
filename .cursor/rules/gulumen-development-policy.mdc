@@ -120,6 +120,14 @@ Kötelező sorrend minden feladatnál:
 - Szerencsekerék: csak aktív, vásárolható termékek (`wishlist-catalog` + `lucky-spin`).
 - **Webshop** kedvencek (`/kedvencek`) és **aukció** megfigyelőlista külön fül/API (`/api/me/auction/watchlist`).
 
+## Aukciós termékfotók feltöltése
+
+- **Kliens:** böngészőben WebP tömörítés max. **1920 px**, cél ~150–500 KB; azonnali blob előnézet; **2–3 párhuzamos** feltöltés; XHR százalék; automatikus + manuális **újrapróbálás** képenként.
+- **Szerver:** `clientOptimized` WebP esetén Sharp kihagyása (Railway CPU/timeout); `maxDuration` 120s az upload útvonalon.
+- **UX:** vízszintes görgethető sáv, sorszám, drag-and-drop (touch + egér); bal első = **borítókép** („Borítókép” jelv); max 20 kép.
+- **Piszkozat:** URL + sorrend localStorage; Tovább csak kész feltöltéssel, függő upload nélkül.
+- **DB:** `images[]` sorrend + `coverImage` = első elem.
+
 ## Mobil lebegő gombok és hibajelentés (webshop + aukció)
 
 - **Webshop mobil:** AI-asszisztens alapból **összecsukott** ~52 px kör FAB (jobb alsó); egy érintésre nyílik a chat; bezáráskor visszacsuk; finom animáció (`fab-sheet-enter`); háttér scroll lock modalban.

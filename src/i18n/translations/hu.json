@@ -53,6 +53,26 @@
         "error": "Küldés sikertelen – próbáld újra."
       }
     },
+    "upload": {
+      "hint": "Legalább {min}, legfeljebb {max} fotó. A böngészőben WebP-re tömörítjük a képeket (max. 1920 px) a gyors feltöltésért.",
+      "add": "További",
+      "addPhotos": "Kép hozzáadása",
+      "pickFiles": "Képek kiválasztása",
+      "capture": "Fotó készítése",
+      "cover": "Borítókép",
+      "compressing": "Tömörítés…",
+      "uploading": "Feltöltés…",
+      "retry": "Újra",
+      "reorder": "Átrendezés",
+      "remove": "Törlés",
+      "errorGeneric": "A feltöltés nem sikerült.",
+      "errorNetwork": "Hálózati hiba vagy időtúllépés – próbáld újra.",
+      "errorTooLarge": "A kép túl nagy – válassz kisebb fájlt.",
+      "errorInvalidType": "Nem támogatott képformátum.",
+      "errorUnauthorized": "Jelentkezz be a feltöltéshez.",
+      "stepBlocked": "Tölts fel legalább egy képet, és várd meg a befejeződő feltöltéseket.",
+      "publishNeedPhotos": "Legalább egy sikeresen feltöltött fotó szükséges."
+    },
     "hero": {
       "title": "A következő nagy fogás rád vár!",
       "subtitle": "Fedezd fel a különleges ajánlatokat, licitálj kedvező áron, vagy értékesítsd saját termékeidet egyszerűen."

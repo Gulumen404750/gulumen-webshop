@@ -1,20 +1,24 @@
 'use client'
 
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
   AuctionImageUploader,
-  type AuctionUploadedImage,
+  type AuctionImageSlot,
+  serializeAuctionImagesForDraft,
+  countReadyAuctionImages,
+  hasPendingAuctionUploads,
 } from '@/components/auction/AuctionImageUploader'
 import { AUCTION_MIN_PHOTOS } from '@/lib/auction-image-limits'
 import { AuctionBetaActionNotice } from '@/components/auction/AuctionBetaActionNotice'
+import { useLocale } from '@/context/LocaleContext'
 
 const STEPS = ['Fotók', 'Termék', 'Aukció', 'Szállítás', 'Előnézet'] as const
 const DRAFT_KEY = 'gulumen-auction-listing-draft'
 
 type Draft = {
-  images: AuctionUploadedImage[]
-  coverIndex: number
+  images: AuctionImageSlot[]
   title: string
   description: string
   category: string
@@ -35,7 +39,6 @@ type Draft = {
 
 const emptyDraft = (): Draft => ({
   images: [],
-  coverIndex: 0,
   title: '',
   description: '',
   category: '',
@@ -54,33 +57,74 @@ const emptyDraft = (): Draft => ({
   shippingNote: '',
 })
 
+function migrateDraftImages(raw: unknown): AuctionImageSlot[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .map((item) => {
+      const o = item as Record<string, unknown>
+      const url = typeof o.url === 'string' ? o.url : undefined
+      const localPreview =
+        typeof o.localPreview === 'string' ? o.localPreview : url ?? ''
+      const id = typeof o.id === 'string' ? o.id : `legacy-${url ?? Math.random()}`
+      if (!url && !localPreview) return null
+      return {
+        id,
+        localPreview: url ?? localPreview,
+        url,
+        status: url ? ('done' as const) : ('error' as const),
+        progress: url ? 100 : 0,
+      }
+    })
+    .filter(Boolean) as AuctionImageSlot[]
+}
+
 export function CreateAuctionWizard() {
   const router = useRouter()
+  const { t } = useLocale()
   const [step, setStep] = useState(0)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<Draft>(emptyDraft)
+  const [uploadBusy, setUploadBusy] = useState(false)
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(DRAFT_KEY)
-      if (raw) setDraft({ ...emptyDraft(), ...JSON.parse(raw) })
+      if (!raw) return
+      const parsed = JSON.parse(raw) as Record<string, unknown>
+      setDraft({
+        ...emptyDraft(),
+        ...parsed,
+        images: migrateDraftImages(parsed.images),
+      })
     } catch {
       /* ignore */
     }
   }, [])
 
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+        const toSave = {
+          ...draft,
+          images: serializeAuctionImagesForDraft(draft.images),
+        }
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(toSave))
       } catch {
         /* quota */
       }
     }, 400)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [draft])
 
-  const imageUrls = draft.images.map((i) => i.url)
+  const orderedUrls = draft.images.filter((i) => i.url).map((i) => i.url!)
+
+  function photosStepReady() {
+    return (
+      countReadyAuctionImages(draft.images) >= AUCTION_MIN_PHOTOS &&
+      !hasPendingAuctionUploads(draft.images) &&
+      !uploadBusy
+    )
+  }
 
   async function suggestAi() {
     const res = await fetch('/api/auction/ai-suggest', {
@@ -95,8 +139,8 @@ export function CreateAuctionWizard() {
 
   async function publish() {
     setError('')
-    if (imageUrls.length < AUCTION_MIN_PHOTOS) {
-      setError('Legalább egy termékfotó szükséges.')
+    if (!photosStepReady()) {
+      setError(t('auction.upload.publishNeedPhotos'))
       setStep(0)
       return
     }
@@ -119,8 +163,8 @@ export function CreateAuctionWizard() {
         category: draft.category || undefined,
         subcategory: draft.subcategory || undefined,
         defects: draft.defects || undefined,
-        coverImage: imageUrls[draft.coverIndex] ?? imageUrls[0],
-        images: imageUrls,
+        coverImage: orderedUrls[0],
+        images: orderedUrls,
         shippingOptions: { note: draft.shippingNote },
       }),
     })
@@ -134,8 +178,8 @@ export function CreateAuctionWizard() {
   }
 
   function nextStep() {
-    if (step === 0 && draft.images.length < AUCTION_MIN_PHOTOS) {
-      setError('Tölts fel legalább egy képet a folytatáshoz.')
+    if (step === 0 && !photosStepReady()) {
+      setError(t('auction.upload.stepBlocked'))
       return
     }
     setError('')
@@ -160,8 +204,8 @@ export function CreateAuctionWizard() {
         <section className="space-y-4">
           <AuctionImageUploader
             images={draft.images}
-            coverIndex={draft.coverIndex}
-            onChange={(images, coverIndex) => setDraft((d) => ({ ...d, images, coverIndex }))}
+            onChange={(images) => setDraft((d) => ({ ...d, images }))}
+            onBusyChange={setUploadBusy}
           />
         </section>
       )}
@@ -204,11 +248,28 @@ export function CreateAuctionWizard() {
       )}
 
       {step === 4 && (
-        <section className="rounded-2xl border border-violet-500/20 p-6 space-y-2 text-sm">
+        <section className="rounded-2xl border border-violet-500/20 p-6 space-y-3 text-sm">
           <h3 className="font-bold text-lg">{draft.title || '—'}</h3>
+          {orderedUrls.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {orderedUrls.map((url, i) => (
+                <div
+                  key={url}
+                  className="relative h-20 w-20 shrink-0 rounded-lg overflow-hidden border border-[var(--border)]"
+                >
+                  <Image src={url} alt="" fill className="object-cover" sizes="80px" unoptimized />
+                  {i === 0 && (
+                    <span className="absolute bottom-0 inset-x-0 bg-violet-600/90 text-[9px] text-center text-white py-0.5">
+                      {t('auction.upload.cover')}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
           <p className="text-muted whitespace-pre-wrap">{draft.description}</p>
           <p>Kikiáltás: {draft.startPriceHuf.toLocaleString('hu-HU')} Ft · {draft.durationDays} nap</p>
-          <p>{draft.images.length} fotó</p>
+          <p>{orderedUrls.length} fotó</p>
           {error && <p className="text-red-600">{error}</p>}
         </section>
       )}
@@ -222,7 +283,12 @@ export function CreateAuctionWizard() {
           </button>
         )}
         {step < STEPS.length - 1 ? (
-          <button type="button" onClick={nextStep} className="px-4 py-2 rounded-xl bg-violet-600 text-white font-semibold">
+          <button
+            type="button"
+            onClick={nextStep}
+            disabled={step === 0 && !photosStepReady()}
+            className="px-4 py-2 rounded-xl bg-violet-600 text-white font-semibold disabled:opacity-50"
+          >
             Tovább
           </button>
         ) : (
