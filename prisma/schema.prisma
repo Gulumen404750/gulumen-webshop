@@ -193,6 +193,7 @@ model User {
   auctionWatchlists       AuctionWatchlist[]
   auctionNotifications    AuctionNotification[]
   aiTrainingConsent       GulumenAiTrainingConsent?
+  auctionListingDrafts    AuctionListingDraft[]
 }
 
 /// Aktuális AI-tanítási hozzájárulás (shop + auction közös).
@@ -571,6 +572,25 @@ model GulumenAiLearningLog {
 
   @@index([createdAt])
   @@index([entryId])
+}
+
+/// Aukciós hirdetés feltöltő piszkozat (képek + AI + lépés) – nem nyilvános.
+model AuctionListingDraft {
+  id                 String   @id @default(cuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title              String   @default("")
+  coverImageUrl      String?
+  lastStep           Int      @default(0)
+  completionPercent  Int      @default(0)
+  imageCount         Int      @default(0)
+  imageFingerprint   String?
+  payload            Json
+  publishedListingId String?  @unique
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([userId, updatedAt])
 }
 
 /// Szerveroldali aukciós képelemzés cache (fingerprint).

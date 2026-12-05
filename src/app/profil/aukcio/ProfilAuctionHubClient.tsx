@@ -10,6 +10,7 @@ const linkKeys = [
   { href: '/profil/aukcio/tomeges-feltoltes', key: 'auction.profile.bulkUpload' },
   { href: '/profil/aukcio/osszevont-szallitas', key: 'auction.profile.shippingBundles' },
   { href: '/profil/aukcio/ertesitesek', key: 'auction.nav.notifications' },
+  { href: '/profil/aukcio/piszkozataim', key: 'auction.draft.myDrafts' },
   { href: '/auction/create', key: 'auction.profile.create' },
 ] as const
 

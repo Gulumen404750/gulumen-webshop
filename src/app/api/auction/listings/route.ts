@@ -93,6 +93,12 @@ export async function POST(request: Request) {
     }
   }
 
+  const draftId = data.draftId != null ? String(data.draftId) : undefined
+  if (draftId) {
+    const { markDraftPublished } = await import('@/lib/auction-listing-draft')
+    await markDraftPublished(userId, draftId, listing.id)
+  }
+
   const translations = await ensureAuctionListingTranslations(listing.id)
   return NextResponse.json({ listing, translations }, { status: 201 })
 }

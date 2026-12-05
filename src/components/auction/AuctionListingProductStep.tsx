@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Sparkles, ChevronRight, AlertCircle } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { AuctionPickerSheet, PickerRowButton } from '@/components/auction/AuctionPickerSheet'
@@ -90,10 +90,14 @@ export function AuctionListingProductStep({
   draft,
   setDraft,
   imageUrls,
+  imageFingerprint,
+  autoRunVision,
 }: {
   draft: ListingProductDraft
   setDraft: React.Dispatch<React.SetStateAction<ListingProductDraft>>
   imageUrls: string[]
+  imageFingerprint?: string
+  autoRunVision?: boolean
 }) {
   const { t, locale } = useLocale()
   const [taxonomy, setTaxonomy] = useState<TaxonomyPayload | null>(null)
@@ -145,7 +149,7 @@ export function AuctionListingProductStep({
     setDraft((d) => ({ ...d, touched: { ...d.touched, [field]: true } }))
   }
 
-  function applySuggestion(s: ListingVisionSuggestion, fingerprint: string) {
+  const applySuggestion = useCallback((s: ListingVisionSuggestion, fingerprint: string) => {
     setDraft((d) => {
       const touched = d.touched
       const next = { ...d }
@@ -169,16 +173,17 @@ export function AuctionListingProductStep({
       next.aiVisionCache = { fingerprint, suggestion: s, analyzedAt: new Date().toISOString() }
       return next
     })
-  }
+  }, [leaves, setDraft])
 
-  async function runAiRecognition() {
+  const runAiRecognition = useCallback(
+    async (opts?: { forceRefresh?: boolean }) => {
     setAiError('')
     if (imageUrls.length === 0) {
       setAiError(t('auction.listing.aiNeedPhotos'))
       return
     }
-    const fingerprint = fingerprintImageUrls(imageUrls)
-    if (draft.aiVisionCache?.fingerprint === fingerprint) {
+    const fingerprint = imageFingerprint ?? fingerprintImageUrls(imageUrls)
+    if (!opts?.forceRefresh && draft.aiVisionCache?.fingerprint === fingerprint) {
       applySuggestion(draft.aiVisionCache.suggestion, fingerprint)
       return
     }
@@ -190,6 +195,7 @@ export function AuctionListingProductStep({
         body: JSON.stringify({
           imageUrls,
           sellerHint: draft.aiSellerHint || undefined,
+          forceRefresh: opts?.forceRefresh === true,
         }),
       })
       const data = await res.json()
@@ -205,20 +211,40 @@ export function AuctionListingProductStep({
     } finally {
       setAiBusy(false)
     }
-  }
+  },
+  [applySuggestion, draft.aiSellerHint, draft.aiVisionCache, imageFingerprint, imageUrls, t]
+  )
+
+  const autoVisionKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!autoRunVision || imageUrls.length === 0) return
+    const fp = imageFingerprint ?? fingerprintImageUrls(imageUrls)
+    if (draft.aiVisionCache?.fingerprint === fp) return
+    if (autoVisionKeyRef.current === fp) return
+    autoVisionKeyRef.current = fp
+    void runAiRecognition()
+  }, [autoRunVision, draft.aiVisionCache?.fingerprint, imageFingerprint, imageUrls, runAiRecognition])
 
   const reviewFields = draft.aiVisionCache?.suggestion.reviewFields ?? []
+  const hasVisionCache = Boolean(draft.aiVisionCache?.fingerprint)
 
   return (
     <div className="space-y-4 pb-4">
+      {aiBusy && (
+        <p className="text-sm text-violet-700 dark:text-violet-300 font-medium">{t('auction.listing.aiAnalyzingPhotos')}</p>
+      )}
       <button
         type="button"
-        onClick={runAiRecognition}
+        onClick={() => void runAiRecognition({ forceRefresh: hasVisionCache })}
         disabled={aiBusy}
         className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-md disabled:opacity-60"
       >
         <Sparkles className="h-4 w-4" aria-hidden />
-        {aiBusy ? t('auction.listing.aiRunning') : t('auction.listing.aiRecognize')}
+        {aiBusy
+          ? t('auction.listing.aiRunning')
+          : hasVisionCache
+            ? t('auction.listing.aiReanalyze')
+            : t('auction.listing.aiRecognize')}
       </button>
 
       <label className="block text-sm">
