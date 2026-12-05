@@ -86,11 +86,33 @@ export async function fetchAuctionListingCards(params: {
   limit?: number
   endingWithinHours?: number
   locale?: string
+  brand?: string
+  size?: string
+  color?: string
+  material?: string
+  conditionLabel?: string
+  category?: string
+  categoryNodeId?: string
+  minPriceHuf?: number
+  maxPriceHuf?: number
 }): Promise<AuctionListingCardData[]> {
   if (!isDbConfigured()) return []
   const limit = Math.min(params.limit ?? 12, 48)
   const where: Record<string, unknown> = { status: params.status ?? 'active' }
   if (params.listingKind) where.listingKind = params.listingKind
+  if (params.brand?.trim()) where.brand = { equals: params.brand.trim(), mode: 'insensitive' }
+  if (params.size?.trim()) where.size = { equals: params.size.trim(), mode: 'insensitive' }
+  if (params.color?.trim()) where.color = { contains: params.color.trim(), mode: 'insensitive' }
+  if (params.material?.trim()) where.material = { contains: params.material.trim(), mode: 'insensitive' }
+  if (params.conditionLabel?.trim()) where.conditionLabel = { equals: params.conditionLabel.trim(), mode: 'insensitive' }
+  if (params.category?.trim()) where.category = { contains: params.category.trim(), mode: 'insensitive' }
+  if (params.categoryNodeId?.trim()) where.categoryNodeId = params.categoryNodeId.trim()
+  if (params.minPriceHuf != null && Number.isFinite(params.minPriceHuf)) {
+    where.currentPriceHuf = { ...(where.currentPriceHuf as object), gte: params.minPriceHuf }
+  }
+  if (params.maxPriceHuf != null && Number.isFinite(params.maxPriceHuf)) {
+    where.currentPriceHuf = { ...(where.currentPriceHuf as object), lte: params.maxPriceHuf }
+  }
   if (params.endingWithinHours) {
     const before = new Date(Date.now() + params.endingWithinHours * 3600 * 1000)
     where.endsAt = { lte: before }
@@ -120,17 +142,46 @@ export async function fetchAuctionListingCards(params: {
 export async function searchAuctionListingCards(
   q: string,
   limit = 24,
-  locale?: string
+  locale?: string,
+  filters?: {
+    brand?: string
+    size?: string
+    color?: string
+    material?: string
+    conditionLabel?: string
+    category?: string
+    categoryNodeId?: string
+    minPriceHuf?: number
+    maxPriceHuf?: number
+  }
 ): Promise<AuctionListingCardData[]> {
   if (!isDbConfigured() || !q.trim()) return []
-  const rows = await prisma.auctionListing.findMany({
-    where: {
-      status: 'active',
+  const and: Record<string, unknown>[] = [
+    {
       OR: [
         { title: { contains: q, mode: 'insensitive' } },
         { description: { contains: q, mode: 'insensitive' } },
         { brand: { contains: q, mode: 'insensitive' } },
       ],
+    },
+  ]
+  if (filters?.brand?.trim()) and.push({ brand: { equals: filters.brand.trim(), mode: 'insensitive' } })
+  if (filters?.size?.trim()) and.push({ size: { equals: filters.size.trim(), mode: 'insensitive' } })
+  if (filters?.color?.trim()) and.push({ color: { contains: filters.color.trim(), mode: 'insensitive' } })
+  if (filters?.material?.trim()) and.push({ material: { contains: filters.material.trim(), mode: 'insensitive' } })
+  if (filters?.conditionLabel?.trim())
+    and.push({ conditionLabel: { equals: filters.conditionLabel.trim(), mode: 'insensitive' } })
+  if (filters?.category?.trim()) and.push({ category: { contains: filters.category.trim(), mode: 'insensitive' } })
+  if (filters?.categoryNodeId?.trim()) and.push({ categoryNodeId: filters.categoryNodeId.trim() })
+  if (filters?.minPriceHuf != null && Number.isFinite(filters.minPriceHuf))
+    and.push({ currentPriceHuf: { gte: filters.minPriceHuf } })
+  if (filters?.maxPriceHuf != null && Number.isFinite(filters.maxPriceHuf))
+    and.push({ currentPriceHuf: { lte: filters.maxPriceHuf } })
+
+  const rows = await prisma.auctionListing.findMany({
+    where: {
+      status: 'active',
+      AND: and,
     },
     take: limit,
     include: listingInclude,

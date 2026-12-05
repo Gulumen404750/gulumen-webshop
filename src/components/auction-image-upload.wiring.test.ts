@@ -26,5 +26,6 @@ describe('auction image upload wiring', () => {
     expect(wizard).toContain('coverImage: orderedUrls[0]')
     expect(wizard).toContain('photosStepReady')
     expect(wizard).toContain('serializeAuctionImagesForDraft')
+    expect(wizard).toContain('categoryNodeId')
   })
 })

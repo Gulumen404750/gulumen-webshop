@@ -70,6 +70,35 @@
       "stepBlocked": "Încarcă cel puțin o fotografie și așteaptă finalizarea încărcărilor.",
       "publishNeedPhotos": "Este necesară cel puțin o fotografie încărcată cu succes."
     },
+    "listing": {
+      "aiRecognize": "✨ Recunoaște produsul cu AI",
+      "aiRunning": "Analiză AI…",
+      "aiHintLabel": "Informații suplimentare pentru AI (opțional)",
+      "aiHintPlaceholder": "ex. niciodată purtat, ambalaj original…",
+      "aiNeedPhotos": "Încarcă mai întâi fotografii ale produsului.",
+      "aiReview": "Câmpuri de verificat",
+      "aiError": {
+        "failed": "Recunoașterea AI a eșuat.",
+        "vision_unavailable": "Recunoașterea imaginilor este temporar indisponibilă.",
+        "vision_not_configured": "Lipsește cheia API vision — completează manual."
+      },
+      "title": "Titlu",
+      "description": "Descriere",
+      "category": "Categorie",
+      "brand": "Marcă",
+      "size": "Mărime",
+      "colors": "Culori",
+      "materials": "Materiale",
+      "condition": "Stare",
+      "defects": "Defecte",
+      "choose": "Alege…",
+      "search": "Căutare",
+      "closePicker": "Închide",
+      "customSize": "Mărime personalizată",
+      "customSizePlaceholder": "ex. 38/40 sau M/L",
+      "addBrand": "Marcă nouă: {name}",
+      "needTitle": "Introdu un titlu pentru anunț."
+    },
     "hero": {
       "title": "Următoarea ta captură te așteaptă!",
       "subtitle": "Descoperă oferte speciale, licitează la prețuri corecte sau vinde ușor propriile produse."

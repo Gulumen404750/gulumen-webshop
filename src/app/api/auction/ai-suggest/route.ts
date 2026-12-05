@@ -18,12 +18,13 @@ export async function POST(request: Request) {
 
   const apiKey = readEnv('OPENAI_API_KEY')
   if (!apiKey) {
-    const kw = parsed.data.keywords
-    return NextResponse.json({
-      title: kw.slice(0, 80),
-      description: `Eladó tárgy: ${kw}. Állapot: ${parsed.data.condition ?? 'használt'}. Szállítás egyeztetés szerint.`,
-      source: 'template',
-    })
+    return NextResponse.json(
+      {
+        error: 'ai_not_configured',
+        message: 'Szöveges AI javaslat nincs konfigurálva. Használd a fotóalapú „Termék felismerése AI-val” gombot, vagy írd meg manuálisan.',
+      },
+      { status: 503 }
+    )
   }
 
   try {

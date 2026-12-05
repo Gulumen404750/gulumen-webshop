@@ -109,12 +109,16 @@ export async function createAuctionListing(input: {
   shopProductId?: string
   shopSku?: string
   brand?: string
+  productModel?: string
   size?: string
   color?: string
+  colors?: string[]
   material?: string
+  materials?: string[]
   conditionLabel?: string
   category?: string
   subcategory?: string
+  categoryNodeId?: string
   defects?: string
   coverImage?: string
   images?: string[]
@@ -139,12 +143,16 @@ export async function createAuctionListing(input: {
     shopProductId: input.shopProductId ?? null,
     shopSku: input.shopSku ?? null,
     brand: input.brand ?? null,
+    productModel: input.productModel ?? null,
     size: input.size ?? null,
     color: input.color ?? null,
+    colors: input.colors ?? [],
     material: input.material ?? null,
+    materials: input.materials ?? [],
     conditionLabel: input.conditionLabel ?? null,
     category: input.category ?? null,
     subcategory: input.subcategory ?? null,
+    categoryNodeId: input.categoryNodeId ?? null,
     defects: input.defects ?? null,
     coverImage: input.coverImage ?? input.images?.[0] ?? null,
     images: input.images ?? [],

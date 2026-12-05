@@ -70,6 +70,35 @@
       "stepBlocked": "Upload at least one photo and wait for uploads to finish.",
       "publishNeedPhotos": "At least one successfully uploaded photo is required."
     },
+    "listing": {
+      "aiRecognize": "✨ Recognize product with AI",
+      "aiRunning": "AI analyzing…",
+      "aiHintLabel": "Optional extra info for AI",
+      "aiHintPlaceholder": "E.g. never worn, original packaging…",
+      "aiNeedPhotos": "Upload product photos first.",
+      "aiReview": "Fields to verify",
+      "aiError": {
+        "failed": "AI recognition failed.",
+        "vision_unavailable": "Vision is temporarily unavailable.",
+        "vision_not_configured": "No vision API key — fill in fields manually."
+      },
+      "title": "Title",
+      "description": "Description",
+      "category": "Category",
+      "brand": "Brand",
+      "size": "Size",
+      "colors": "Colours",
+      "materials": "Materials",
+      "condition": "Condition",
+      "defects": "Defects",
+      "choose": "Choose…",
+      "search": "Search",
+      "closePicker": "Close",
+      "customSize": "Custom size",
+      "customSizePlaceholder": "E.g. 8 US or M/L",
+      "addBrand": "Add brand: {name}",
+      "needTitle": "Enter a listing title."
+    },
     "hero": {
       "title": "Your next great find is waiting!",
       "subtitle": "Discover special deals, bid at fair prices, or sell your items with ease."

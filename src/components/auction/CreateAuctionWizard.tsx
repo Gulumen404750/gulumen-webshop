@@ -12,23 +12,18 @@ import {
 } from '@/components/auction/AuctionImageUploader'
 import { AUCTION_MIN_PHOTOS } from '@/lib/auction-image-limits'
 import { AuctionBetaActionNotice } from '@/components/auction/AuctionBetaActionNotice'
+import {
+  AuctionListingProductStep,
+  type ListingProductDraft,
+} from '@/components/auction/AuctionListingProductStep'
 import { useLocale } from '@/context/LocaleContext'
+import { colorLabel, conditionLabel } from '@/lib/auction-listing-taxonomy'
 
 const STEPS = ['Fotók', 'Termék', 'Aukció', 'Szállítás', 'Előnézet'] as const
 const DRAFT_KEY = 'gulumen-auction-listing-draft'
 
-type Draft = {
+type Draft = ListingProductDraft & {
   images: AuctionImageSlot[]
-  title: string
-  description: string
-  category: string
-  subcategory: string
-  brand: string
-  size: string
-  color: string
-  material: string
-  conditionLabel: string
-  defects: string
   startPriceHuf: number
   reservePriceHuf: string
   bidIncrementHuf: string
@@ -37,18 +32,27 @@ type Draft = {
   shippingNote: string
 }
 
-const emptyDraft = (): Draft => ({
-  images: [],
+const emptyProduct = (): ListingProductDraft => ({
   title: '',
   description: '',
   category: '',
   subcategory: '',
+  categoryNodeId: '',
   brand: '',
+  productModel: '',
   size: '',
-  color: '',
-  material: '',
-  conditionLabel: '',
+  customSize: '',
+  colorIds: [],
+  materials: [],
+  conditionId: '',
   defects: '',
+  aiSellerHint: '',
+  touched: {},
+})
+
+const emptyDraft = (): Draft => ({
+  ...emptyProduct(),
+  images: [],
   startPriceHuf: 1000,
   reservePriceHuf: '',
   bidIncrementHuf: '',
@@ -78,9 +82,31 @@ function migrateDraftImages(raw: unknown): AuctionImageSlot[] {
     .filter(Boolean) as AuctionImageSlot[]
 }
 
+function migrateDraft(raw: Record<string, unknown>): Draft {
+  const base = emptyDraft()
+  const colorIds = Array.isArray(raw.colorIds)
+    ? (raw.colorIds as string[])
+    : typeof raw.color === 'string' && raw.color
+      ? []
+      : []
+  return {
+    ...base,
+    ...raw,
+    images: migrateDraftImages(raw.images),
+    colorIds,
+    materials: Array.isArray(raw.materials) ? (raw.materials as string[]) : [],
+    touched: (raw.touched as Record<string, boolean>) ?? {},
+    categoryNodeId: typeof raw.categoryNodeId === 'string' ? raw.categoryNodeId : '',
+    conditionId: typeof raw.conditionId === 'string' ? raw.conditionId : '',
+    customSize: typeof raw.customSize === 'string' ? raw.customSize : '',
+    productModel: typeof raw.productModel === 'string' ? raw.productModel : '',
+    aiSellerHint: typeof raw.aiSellerHint === 'string' ? raw.aiSellerHint : '',
+  }
+}
+
 export function CreateAuctionWizard() {
   const router = useRouter()
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const [step, setStep] = useState(0)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<Draft>(emptyDraft)
@@ -91,11 +117,7 @@ export function CreateAuctionWizard() {
       const raw = localStorage.getItem(DRAFT_KEY)
       if (!raw) return
       const parsed = JSON.parse(raw) as Record<string, unknown>
-      setDraft({
-        ...emptyDraft(),
-        ...parsed,
-        images: migrateDraftImages(parsed.images),
-      })
+      setDraft(migrateDraft(parsed))
     } catch {
       /* ignore */
     }
@@ -126,15 +148,11 @@ export function CreateAuctionWizard() {
     )
   }
 
-  async function suggestAi() {
-    const res = await fetch('/api/auction/ai-suggest', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ keywords: draft.title || draft.brand || 'Használt tárgy', condition: draft.conditionLabel }),
-    })
-    const data = await res.json()
-    if (data.title) setDraft((d) => ({ ...d, title: data.title }))
-    if (data.description) setDraft((d) => ({ ...d, description: data.description }))
+  function resolvedSize(): string | undefined {
+    if (!draft.size) return undefined
+    if (draft.size === '_custom') return draft.customSize.trim() || undefined
+    if (draft.size === '_one_size') return locale === 'en' ? 'One size' : 'Egy méret'
+    return draft.size
   }
 
   async function publish() {
@@ -144,6 +162,17 @@ export function CreateAuctionWizard() {
       setStep(0)
       return
     }
+    if (!draft.title.trim()) {
+      setError(t('auction.listing.needTitle'))
+      setStep(1)
+      return
+    }
+    const color =
+      draft.colorIds.length > 0 ? draft.colorIds.map((id) => colorLabel(id, locale)).join(', ') : undefined
+    const material = draft.materials.length ? draft.materials.join(', ') : undefined
+    const condition =
+      draft.conditionId ? conditionLabel(draft.conditionId, locale) : undefined
+
     const res = await fetch('/api/auction/listings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -156,12 +185,16 @@ export function CreateAuctionWizard() {
         reservePriceHuf: draft.reservePriceHuf ? Number(draft.reservePriceHuf) : undefined,
         buyNowPriceHuf: draft.buyNowPriceHuf ? Number(draft.buyNowPriceHuf) : undefined,
         brand: draft.brand || undefined,
-        size: draft.size || undefined,
-        color: draft.color || undefined,
-        material: draft.material || undefined,
-        conditionLabel: draft.conditionLabel || undefined,
+        productModel: draft.productModel || undefined,
+        size: resolvedSize(),
+        color,
+        colors: draft.colorIds,
+        material,
+        materials: draft.materials,
+        conditionLabel: condition,
         category: draft.category || undefined,
         subcategory: draft.subcategory || undefined,
+        categoryNodeId: draft.categoryNodeId || undefined,
         defects: draft.defects || undefined,
         coverImage: orderedUrls[0],
         images: orderedUrls,
@@ -187,7 +220,7 @@ export function CreateAuctionWizard() {
   }
 
   return (
-    <div className="max-w-2xl pb-8">
+    <div className="max-w-2xl pb-28 sm:pb-8">
       <AuctionBetaActionNotice />
       <ol className="flex flex-wrap gap-2 mb-8 text-xs font-medium">
         {STEPS.map((label, i) => (
@@ -211,23 +244,16 @@ export function CreateAuctionWizard() {
       )}
 
       {step === 1 && (
-        <section className="space-y-3">
-          <button type="button" onClick={suggestAi} className="text-sm text-violet-400 underline">
-            AI leírás javaslat
-          </button>
-          <Field label="Cím" value={draft.title} onChange={(v) => setDraft((d) => ({ ...d, title: v }))} />
-          <Field label="Leírás" value={draft.description} onChange={(v) => setDraft((d) => ({ ...d, description: v }))} multiline />
-          <div className="grid sm:grid-cols-2 gap-3">
-            <Field label="Kategória" value={draft.category} onChange={(v) => setDraft((d) => ({ ...d, category: v }))} />
-            <Field label="Alkategória" value={draft.subcategory} onChange={(v) => setDraft((d) => ({ ...d, subcategory: v }))} />
-            <Field label="Márka" value={draft.brand} onChange={(v) => setDraft((d) => ({ ...d, brand: v }))} />
-            <Field label="Méret" value={draft.size} onChange={(v) => setDraft((d) => ({ ...d, size: v }))} />
-            <Field label="Szín" value={draft.color} onChange={(v) => setDraft((d) => ({ ...d, color: v }))} />
-            <Field label="Anyag" value={draft.material} onChange={(v) => setDraft((d) => ({ ...d, material: v }))} />
-            <Field label="Állapot" value={draft.conditionLabel} onChange={(v) => setDraft((d) => ({ ...d, conditionLabel: v }))} />
-          </div>
-          <Field label="Hibák" value={draft.defects} onChange={(v) => setDraft((d) => ({ ...d, defects: v }))} multiline />
-        </section>
+        <AuctionListingProductStep
+          draft={draft}
+          setDraft={(action) =>
+            setDraft((d) => ({
+              ...d,
+              ...(typeof action === 'function' ? action(d) : action),
+            }))
+          }
+          imageUrls={orderedUrls}
+        />
       )}
 
       {step === 2 && (

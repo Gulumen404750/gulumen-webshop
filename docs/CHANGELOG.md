@@ -2,6 +2,12 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (aukció AI termékfelismerés + Vinted mezők)
+
+- Multimodális képelemzés (`/api/me/auction/vision/analyze`): kitölti a cím/leírást és attribútumokat; piszkozat cache + `touched` mezők.
+- DB kategória-fa, márkák, `colors[]` / `materials[]` / `categoryNodeId`; kereső szűrők (márka, méret, szín).
+- Admin: AI vision audit statisztika a BÉTA kezelés oldalon.
+
 ## 2026-12-05 (Auction témaváltás + alsó nav kontraszt)
 
 - Közös `ThemePreferenceMenu`: világos / sötét / automatikus (shop + auction fejléc és mobil menü).

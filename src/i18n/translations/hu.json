@@ -73,6 +73,35 @@
       "stepBlocked": "Tölts fel legalább egy képet, és várd meg a befejeződő feltöltéseket.",
       "publishNeedPhotos": "Legalább egy sikeresen feltöltött fotó szükséges."
     },
+    "listing": {
+      "aiRecognize": "✨ Termék felismerése AI-val",
+      "aiRunning": "AI elemzés…",
+      "aiHintLabel": "Opcionális kiegészítő infó az AI-nak",
+      "aiHintPlaceholder": "Pl. soha nem viselt, eredeti csomagolás…",
+      "aiNeedPhotos": "Előbb tölts fel termékfotókat.",
+      "aiReview": "Ellenőrizendő mezők",
+      "aiError": {
+        "failed": "Az AI felismerés nem sikerült.",
+        "vision_unavailable": "A képfelismerés átmenetileg nem elérhető.",
+        "vision_not_configured": "Nincs vision API kulcs – töltsd ki manuálisan a mezőket."
+      },
+      "title": "Cím",
+      "description": "Leírás",
+      "category": "Kategória",
+      "brand": "Márka",
+      "size": "Méret",
+      "colors": "Színek",
+      "materials": "Anyagok",
+      "condition": "Állapot",
+      "defects": "Hibák leírása",
+      "choose": "Válassz…",
+      "search": "Keresés",
+      "closePicker": "Bezárás",
+      "customSize": "Egyedi méret",
+      "customSizePlaceholder": "Pl. 38/40 vagy M/L",
+      "addBrand": "Új márka: {name}",
+      "needTitle": "Add meg a hirdetés címét."
+    },
     "hero": {
       "title": "A következő nagy fogás rád vár!",
       "subtitle": "Fedezd fel a különleges ajánlatokat, licitálj kedvező áron, vagy értékesítsd saját termékeidet egyszerűen."

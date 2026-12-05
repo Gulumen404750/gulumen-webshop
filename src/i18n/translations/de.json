@@ -70,6 +70,35 @@
       "stepBlocked": "Laden Sie mindestens ein Foto hoch und warten Sie auf den Abschluss.",
       "publishNeedPhotos": "Mindestens ein erfolgreich hochgeladenes Foto ist erforderlich."
     },
+    "listing": {
+      "aiRecognize": "✨ Produkt mit KI erkennen",
+      "aiRunning": "KI analysiert…",
+      "aiHintLabel": "Optionale Zusatzinfo für die KI",
+      "aiHintPlaceholder": "z. B. ungetragen, Originalverpackung…",
+      "aiNeedPhotos": "Lade zuerst Produktfotos hoch.",
+      "aiReview": "Zu prüfende Felder",
+      "aiError": {
+        "failed": "KI-Erkennung fehlgeschlagen.",
+        "vision_unavailable": "Bilderkennung vorübergehend nicht verfügbar.",
+        "vision_not_configured": "Kein Vision-API-Schlüssel – Felder manuell ausfüllen."
+      },
+      "title": "Titel",
+      "description": "Beschreibung",
+      "category": "Kategorie",
+      "brand": "Marke",
+      "size": "Größe",
+      "colors": "Farben",
+      "materials": "Materialien",
+      "condition": "Zustand",
+      "defects": "Mängel",
+      "choose": "Auswählen…",
+      "search": "Suche",
+      "closePicker": "Schließen",
+      "customSize": "Individuelle Größe",
+      "customSizePlaceholder": "z. B. 38/40 oder M/L",
+      "addBrand": "Marke hinzufügen: {name}",
+      "needTitle": "Bitte einen Titel eingeben."
+    },
     "hero": {
       "title": "Dein nächster großer Fund wartet!",
       "subtitle": "Entdecke besondere Angebote, biete fair mit oder verkaufe einfach deine Artikel."

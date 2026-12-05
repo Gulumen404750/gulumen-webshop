@@ -20,16 +20,22 @@ export default function AuctionBetaAdminPage() {
   const [resetPhrase, setResetPhrase] = useState('')
   const [backupAck, setBackupAck] = useState(false)
   const [resetMsg, setResetMsg] = useState('')
+  const [visionStats, setVisionStats] = useState<{ total: number; estimatedCostUsd: number } | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await fetch('/api/admin/auction-beta')
-      const data = await res.json()
-      if (res.ok) {
+      const [betaRes, visionRes] = await Promise.all([
+        fetch('/api/admin/auction-beta'),
+        fetch('/api/admin/auction-ai-vision'),
+      ])
+      const data = await betaRes.json()
+      if (betaRes.ok) {
         setStats(data.stats)
         setFeedback(data.feedback ?? [])
       }
+      const visionData = await visionRes.json()
+      if (visionRes.ok) setVisionStats(visionData.stats ?? null)
     } finally {
       setLoading(false)
     }
@@ -67,6 +73,16 @@ export default function AuctionBetaAdminPage() {
           Csak aukciós tesztadatok. A webshop termékek, rendelések és felhasználói fiókok érintetlenek maradnak.
         </p>
       </div>
+
+      {visionStats && (
+        <section className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <StatCard label="AI képfelismerés (összes)" value={visionStats.total} />
+          <StatCard
+            label="Becsült vision költség (USD)"
+            value={visionStats.estimatedCostUsd.toFixed(4)}
+          />
+        </section>
+      )}
 
       {stats && (
         <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -123,7 +139,7 @@ export default function AuctionBetaAdminPage() {
   )
 }
 
-function StatCard({ label, value }: { label: string; value: number }) {
+function StatCard({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="rounded-lg border border-[var(--border)] p-3">
       <p className="text-xs text-muted">{label}</p>

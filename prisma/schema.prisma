@@ -271,6 +271,13 @@ model AuctionListing {
   material          String?
   category          String?
   subcategory       String?
+  categoryNodeId    String?
+  categoryNode      AuctionCategoryNode? @relation(fields: [categoryNodeId], references: [id], onDelete: SetNull)
+  colors            String[] @default([])
+  materials         String[] @default([])
+  /// women | men | kids | unisex
+  gender            String?
+  productModel      String?
   defects           String?  @db.Text
   /// user | official (Gulumen saját)
   listingKind       String   @default("user")
@@ -307,6 +314,52 @@ model AuctionListing {
   @@index([createdAt])
   @@index([shopSku])
   @@index([shopProductId])
+  @@index([brand])
+  @@index([category])
+  @@index([categoryNodeId])
+  @@index([color])
+  @@index([conditionLabel])
+}
+
+/// Aukciós kategória-fa (Vinted-szerű, kereshető).
+model AuctionCategoryNode {
+  id         String   @id @default(cuid())
+  parentId   String?
+  parent     AuctionCategoryNode?  @relation("AuctionCategoryTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children   AuctionCategoryNode[] @relation("AuctionCategoryTree")
+  slug       String
+  labelHu    String
+  labelEn    String
+  labelDe    String   @default("")
+  labelRo    String   @default("")
+  /// clothing | shoes | pants | kids | none
+  sizeProfile String?
+  sortOrder  Int      @default(0)
+  listings   AuctionListing[]
+
+  @@unique([parentId, slug])
+  @@index([parentId])
+}
+
+/// Kereshető márkalista (aukció).
+model AuctionBrand {
+  id        String @id @default(cuid())
+  name      String @unique
+  sortOrder Int    @default(0)
+}
+
+/// AI képfelismerés audit (költségkövetés).
+model AuctionAiVisionLog {
+  id               String   @id @default(cuid())
+  userId           String
+  imageCount       Int
+  provider         String
+  estimatedCostUsd Float?
+  imageFingerprint String?
+  createdAt        DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
 }
 
 model AuctionBid {
