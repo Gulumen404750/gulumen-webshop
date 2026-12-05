@@ -15,12 +15,21 @@ export async function GET() {
     status: string
     createdAt: string
     email: string | null
+    screenshotUrl: string | null
   }> = []
   if (isDbConfigured()) {
     const rows = await prisma.auctionBetaFeedback.findMany({
       orderBy: { createdAt: 'desc' },
       take: 50,
-      select: { id: true, kind: true, message: true, status: true, createdAt: true, email: true },
+      select: {
+        id: true,
+        kind: true,
+        message: true,
+        status: true,
+        createdAt: true,
+        email: true,
+        screenshotUrl: true,
+      },
     })
     feedback = rows.map((r) => ({
       ...r,

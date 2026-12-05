@@ -10,6 +10,7 @@ type FeedbackRow = {
   status: string
   createdAt: string
   email: string | null
+  screenshotUrl: string | null
 }
 
 export default function AuctionBetaAdminPage() {
@@ -140,6 +141,24 @@ function FeedbackItem({ f }: { f: FeedbackRow }) {
         {f.email && <span>{f.email}</span>}
       </div>
       <p className="whitespace-pre-wrap">{f.message}</p>
+      {f.screenshotUrl && (
+        <p className="mt-2">
+          <a
+            href={f.screenshotUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-violet-600 hover:underline"
+          >
+            Képernyőkép megnyitása
+          </a>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={f.screenshotUrl}
+            alt=""
+            className="mt-2 max-h-40 rounded-lg border border-[var(--border)] object-contain bg-[var(--border)]"
+          />
+        </p>
+      )}
     </>
   )
 }

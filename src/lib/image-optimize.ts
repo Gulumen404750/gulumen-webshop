@@ -6,8 +6,9 @@ import { mkdir, writeFile } from 'fs/promises'
 import path from 'path'
 import sharp from 'sharp'
 import { cleanCdnUrl, getCdnBaseUrl, isBunnyUploadConfigured } from '@/lib/cdn'
+import { MAX_IMAGE_INPUT_SIZE } from '@/lib/image-limits'
 
-export const MAX_IMAGE_INPUT_SIZE = 25 * 1024 * 1024
+export { MAX_IMAGE_INPUT_SIZE } from '@/lib/image-limits'
 export const MAX_IMAGE_WIDTH = 2000
 export const MAX_IMAGE_HEIGHT = 2000
 export const WEBP_QUALITY = 85

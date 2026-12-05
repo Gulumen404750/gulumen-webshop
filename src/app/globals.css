@@ -1136,3 +1136,18 @@
   font-style: italic;
 }
 
+@keyframes fab-sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.fab-sheet-enter {
+  animation: fab-sheet-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+

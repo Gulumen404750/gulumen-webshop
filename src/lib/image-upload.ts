@@ -1,36 +1,10 @@
-import {
-  MAX_IMAGE_INPUT_SIZE,
-  optimizeImageToWebp,
-  persistOptimizedWebp,
-} from '@/lib/image-optimize'
-
-const ALLOWED_TYPES = [
-  'image/jpeg',
-  'image/jpg',
-  'image/pjpeg',
-  'image/png',
-  'image/webp',
-  'image/gif',
-  'image/avif',
-  'image/heic',
-  'image/heif',
-  'image/heic-sequence',
-  'image/heif-sequence',
-]
-const IMAGE_EXT_RE = /\.(jpe?g|png|webp|gif|avif|heic|heif)$/i
-
+import { optimizeImageToWebp, persistOptimizedWebp } from '@/lib/image-optimize'
+import { MAX_IMAGE_INPUT_SIZE } from '@/lib/image-limits'
+import { isAllowedImageFile } from '@/lib/image-file-validation'
 import { AUCTION_MAX_PHOTOS, AUCTION_MIN_PHOTOS } from '@/lib/auction-image-limits'
 
 export { AUCTION_MAX_PHOTOS, AUCTION_MIN_PHOTOS }
-
-export function isAllowedImageFile(file: File): boolean {
-  const mime = (file.type || '').toLowerCase()
-  if (ALLOWED_TYPES.includes(mime)) return true
-  if (!mime || mime === 'application/octet-stream') {
-    return IMAGE_EXT_RE.test(file.name || '')
-  }
-  return false
-}
+export { isAllowedImageFile } from '@/lib/image-file-validation'
 
 export async function uploadOptimizedImageFile(
   file: File,

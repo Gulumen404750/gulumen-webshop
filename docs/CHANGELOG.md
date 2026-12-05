@@ -2,6 +2,12 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (mobil FAB + béta hibajelentés feltöltés)
+
+- Webshop mobil: összecsukott ~52px AI chat FAB; asztali hosszú CTA megmarad.
+- Aukció mobil: lila kör hibajelentés FAB az alsó tab fölött; opaque modál, háttér lock, fájlfeltöltés + admin kép előnézet.
+- Policy: `.cursor/rules/gulumen-development-policy.mdc` mobil lebegő gombok szakasz.
+
 ## 2026-12-05 (kedvencek szinkron + nyilvános aukció béta, `48eabb2`)
 
 - Kedvencek: `ProductLike` CASCADE, wishlist API szűrés, elérhető számláló, webshop/aukció fül, szerencsekerék szűrés.

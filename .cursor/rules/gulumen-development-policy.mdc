@@ -120,6 +120,14 @@ Kötelező sorrend minden feladatnál:
 - Szerencsekerék: csak aktív, vásárolható termékek (`wishlist-catalog` + `lucky-spin`).
 - **Webshop** kedvencek (`/kedvencek`) és **aukció** megfigyelőlista külön fül/API (`/api/me/auction/watchlist`).
 
+## Mobil lebegő gombok és hibajelentés (webshop + aukció)
+
+- **Webshop mobil:** AI-asszisztens alapból **összecsukott** ~52 px kör FAB (jobb alsó); egy érintésre nyílik a chat; bezáráskor visszacsuk; finom animáció (`fab-sheet-enter`); háttér scroll lock modalban.
+- **Webshop asztali:** megtartható a hosszú „Kérdésed van? Segítek!” CTA gomb.
+- **Aukció mobil:** hibajelentés **lila kör FAB** az alsó aukciós tab fölött; asztali: FAB vagy panel a jobb alsó zónában.
+- **Hibajelentés modál:** teljesen **átlátszatlan** panel (`bg-white` / `dark:bg-[#0c1222]`), sötétített háttér (`bg-black/65`), **nincs** átlátszó űrlap; bezáró X; alsó sticky Küldés/Mégsem; opcionális alulról felnyíló sheet mobilon.
+- **Képernyőkép:** fájlfeltöltés galériából/fájlból (`/api/auction/beta-feedback/upload`) + előnézet/törlés; admin listában látható a csatolt kép.
+
 ## GULUMEN AUCTION – nyilvános béta
 
 - **Aktiválás élesben:** `AUCTION_PUBLIC_BETA=true` (implicit nyilvános piactér, Coming Soon nélkül).

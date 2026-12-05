@@ -11,7 +11,9 @@ import {
   mobileAiFabMaxWidth,
   mobileFabBottom,
   mobileFabRight,
+  mobileFabCircleClass,
 } from '@/lib/mobile-fab-layout'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useLocale } from '@/context/LocaleContext'
 import { StorefrontPrice } from '@/components/StorefrontPrice'
 import { useProducts } from '@/context/ProductsContext'
@@ -316,32 +318,41 @@ export function AIAssistant() {
     }
   }
 
+  useBodyScrollLock(open)
+
   return (
     <>
-      {/* Egyetlen lebegő gomb minden breakpointon: kék chat widget */}
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="fixed flex items-center gap-2 px-4 py-3 rounded-full shadow-lg bg-accent text-white font-heading font-semibold hover:opacity-90 transition-opacity"
-        style={{
-          zIndex: MOBILE_FAB_Z,
-          right: mobileFabRight,
-          bottom: mobileFabBottom,
-          maxWidth: mobileAiFabMaxWidth,
-        }}
-        aria-label={t('ai.title')}
-      >
-        <ChatBubbleIcon className="w-5 h-5 shrink-0" />
-        <span className="text-sm truncate">{t('ai.cta')}</span>
-      </button>
+      {!open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={`fixed flex items-center justify-center rounded-full shadow-lg bg-accent text-white font-heading font-semibold hover:opacity-90 active:scale-95 transition-all duration-200 ${mobileFabCircleClass} max-md:p-0 md:h-auto md:w-auto md:min-h-0 md:min-w-0 md:gap-2 md:px-4 md:py-3 md:max-w-[16rem]`}
+          style={{
+            zIndex: MOBILE_FAB_Z,
+            right: mobileFabRight,
+            bottom: mobileFabBottom,
+          }}
+          aria-label={t('ai.title')}
+        >
+          <ChatBubbleIcon className="w-6 h-6 md:w-5 md:h-5 shrink-0" />
+          <span className="hidden md:inline text-sm truncate" style={{ maxWidth: mobileAiFabMaxWidth }}>
+            {t('ai.cta')}
+          </span>
+        </button>
+      )}
 
       {open && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center sm:justify-end p-0 sm:p-4 md:p-6"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-          <div className="absolute inset-0 bg-black/30" onClick={() => setOpen(false)} />
-          <div className="relative w-full sm:max-w-md h-[min(88vh,32rem)] sm:h-[min(80vh,28rem)] flex flex-col rounded-t-2xl sm:rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-xl">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/60"
+            aria-label={t('buttons.close')}
+            onClick={() => setOpen(false)}
+          />
+          <div className="relative w-full sm:max-w-md h-[min(88vh,32rem)] sm:h-[min(80vh,28rem)] flex flex-col rounded-t-2xl sm:rounded-2xl border border-[var(--border)] bg-white dark:bg-[#0c1222] shadow-xl fab-sheet-enter">
             <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border)]">
               <span className="flex min-w-0 items-center gap-2">
                 <ChatAvatar
