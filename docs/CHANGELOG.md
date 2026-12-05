@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (webshop kompakt kategóriaválasztó)
+
+- Eltávolítva a „Rendelésre készülő” csatorna-nav; alapértelmezett lista: összes megvásárolható termék.
+- Lenyitható kategóriaválasztó Lucide ikonokkal; `/shop/3d-printing` → `/shop` redirect.
+
 ## 2026-12-05 (mobil FAB + béta hibajelentés feltöltés)
 
 - Webshop mobil: összecsukott ~52px AI chat FAB; asztali hosszú CTA megmarad.
