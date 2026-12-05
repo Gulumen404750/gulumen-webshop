@@ -144,6 +144,10 @@ DATABASE_URL="postgresql://user:password@host:5432/dbname?sslmode=require"
 | `OPENAI_TRANSLATION_MODEL` | opcionális | Fordítás modell (pl. `gpt-4o-mini`). |
 | `OPENAI_API_KEY` | éles | **Központi GULUMEN AI** – webshop chat, fordítás, aukció képfelismerés (`gpt-4o-mini` vision). |
 | `GULUMEN_AI_VISION_MODEL` | opcionális | Aukció vision modell (alap: `gpt-4o-mini`). |
+| `GULUMEN_AI_STORAGE_QUOTA_GB` | opcionális | DB quota figyelmeztetésekhez (70/85/95%). |
+| `GULUMEN_AI_STORAGE_COST_PER_GB_MONTH_USD` | opcionális | Tárhely költség megjelenítés (csak ha beállítva). |
+| `GULUMEN_AI_BACKUP_BUNNY_PREFIX` | opcionális | AI mentés Bunny mappa (alap: `gulumen-ai-backups`). |
+| `GULUMEN_AI_BACKUP_DIR` | opcionális | Lokális mentés, ha nincs Bunny. |
 | `AUCTION_VISION_API_URL` + `AUCTION_VISION_API_KEY` | opcionális | Saját/Gulumen vision fallback OpenAI nélkül – **nem** külön előfizetés szükséges, ha van `OPENAI_API_KEY`. |
 | `STRIPE_SECRET_KEY` (`sk_test_…`) | staging | Connect teszt checkout – éles `sk_live_` külön OK. |
 | `STRIPE_CONNECT_ACCOUNT_ID` | staging | Opcionális connected account destination. |

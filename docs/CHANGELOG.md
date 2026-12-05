@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (AI tárhely figyelés + mentés)
+
+- Admin AI tárhely: valós DB méret, növekedés, quota riasztások, verziózott backup cron.
+
 ## 2026-12-05 (AI tanítási központ + RAG)
 
 - Dokumentum feltöltés, RAG chunk index, katalógus szinkron, benchmark, metrics, owner-chat, export.

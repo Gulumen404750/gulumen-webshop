@@ -146,6 +146,7 @@ Kötelező sorrend minden feladatnál:
 - **RAG:** `GulumenAiKnowledgeChunk` + relevancia keresés (+ opcionális OpenAI embedding ugyanazon kulccsal); teljes tudásbázis **nem** megy minden promptba.
 - **Katalógus tanulás:** `syncCatalogToKnowledge` – fingerprint alapú, archivált termékek kivezetése.
 - **Automatikus példagyűjtés:** vision siker/hiba és közzététel → `pending_review` (nem auto-approved).
+- **Tárhely és mentés:** `/admin/dashboard/gulumen-ai/storage` – valós PostgreSQL `pg_total_relation_size` / `pg_database_size`; quota: `GULUMEN_AI_STORAGE_QUOTA_GB`; figyelmeztetés 70/85/95%; kép **csak URL** a tanulási metadata-ban (nincs bináris duplikáció). Verziózott mentés: Bunny `gulumen-ai-backups/` vagy `GULUMEN_AI_BACKUP_DIR`; cron `GET /api/cron/gulumen-ai-backup`. Jóváhagyott tudás **nem** törlődik automatikusan tárhely miatt.
 - **Infra:** `OPENAI_API_KEY`; cache `AuctionListingVisionCache`; költség `GulumenAiRequestLog`; napi limit `gulumenAi.auctionVisionDailyLimitPerUser`. Új fizetős fine-tuning / külső szolgáltatás **tilos** jóváhagyás nélkül.
 - **Admin:** `GET /api/admin/auction-ai-vision` – legacy összesítő; részletes stat: `GET /api/admin/gulumen-ai`.
 - **i18n:** HU / EN / DE / RO; mobil választó panelek **átlátszatlan** háttérrel (`AuctionPickerSheet`).

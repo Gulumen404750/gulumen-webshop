@@ -1,20 +1,42 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
 
 export async function exportKnowledgeBackup() {
+  return exportRetainableKnowledge()
+}
+
+/** Jóváhagyott + moderálásra váró tanulási anyag – képek csak URL meta, bináris nélkül. */
+export async function exportRetainableKnowledge() {
   if (!isDbConfigured()) return null
-  const [entries, chunks, documents, logs] = await Promise.all([
-    prisma.gulumenAiKnowledgeEntry.findMany({ orderBy: { createdAt: 'asc' } }),
-    prisma.gulumenAiKnowledgeChunk.findMany({ orderBy: { entryId: 'asc' } }),
+  const [entries, chunks, documents, logs, backups] = await Promise.all([
+    prisma.gulumenAiKnowledgeEntry.findMany({
+      where: { status: { in: ['approved', 'pending_review'] } },
+      orderBy: { createdAt: 'asc' },
+    }),
+    prisma.gulumenAiKnowledgeChunk.findMany({
+      where: { entry: { status: { in: ['approved', 'pending_review'] } } },
+      orderBy: { entryId: 'asc' },
+    }),
     prisma.gulumenAiKnowledgeDocument.findMany({ orderBy: { createdAt: 'asc' } }),
-    prisma.gulumenAiLearningLog.findMany({ orderBy: { createdAt: 'asc' }, take: 5000 }),
+    prisma.gulumenAiLearningLog.findMany({ orderBy: { createdAt: 'asc' }, take: 10_000 }),
+    prisma.gulumenAiKnowledgeBackup.findMany({ orderBy: { version: 'desc' }, take: 50 }),
   ])
   return {
     exportedAt: new Date().toISOString(),
-    version: 1,
+    format: 'gulumen-ai-retainable-export-v2',
+    policy:
+      'Termékfotók nem bináris másolatként – csak imageUrls / fingerprint a metadata-ban. Eredeti képek: CDN / aukció feltöltés.',
     entries,
     chunks,
     documents,
     logs,
+    backupManifest: backups.map((b) => ({
+      version: b.version,
+      sha256: b.sha256,
+      byteSize: Number(b.byteSize),
+      storageKind: b.storageKind,
+      storagePath: b.storagePath,
+      createdAt: b.createdAt.toISOString(),
+    })),
   }
 }
 

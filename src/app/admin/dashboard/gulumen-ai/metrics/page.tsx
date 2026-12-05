@@ -120,9 +120,17 @@ export default function GulumenAiMetricsPage() {
         {benchMsg && <p className="text-sm text-muted">{benchMsg}</p>}
       </section>
 
-      <button type="button" onClick={exportBackup} className="rounded-lg border px-4 py-2 text-sm font-medium">
-        Tudásbázis export (JSON)
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <Link
+          href="/admin/dashboard/gulumen-ai/storage"
+          className="rounded-lg border px-4 py-2 text-sm font-medium"
+        >
+          Tárhely és memória
+        </Link>
+        <button type="button" onClick={exportBackup} className="rounded-lg border px-4 py-2 text-sm font-medium">
+          Tudásbázis export (JSON)
+        </button>
+      </div>
     </div>
   )
 }

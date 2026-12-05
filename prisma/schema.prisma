@@ -450,6 +450,36 @@ model GulumenAiBenchmarkResult {
   @@index([caseId])
 }
 
+/// Tárhely trend – valós mérések (növekedés számításhoz).
+model GulumenAiStorageSnapshot {
+  id                  String   @id @default(cuid())
+  recordedAt          DateTime @default(now())
+  databaseBytes       BigInt
+  aiTablesBytes       BigInt
+  textKnowledgeBytes  BigInt
+  vectorBytes         BigInt
+  cacheBytes          BigInt
+  learnedExampleCount Int
+  imageRefCount       Int
+  hostTotalBytes      BigInt?
+  hostFreeBytes       BigInt?
+
+  @@index([recordedAt])
+}
+
+/// Verziózott AI tudás mentés (elsődleges DB-től elkülönített útvonal).
+model GulumenAiKnowledgeBackup {
+  id          String   @id @default(cuid())
+  version     Int      @unique
+  sha256      String
+  byteSize    BigInt
+  storageKind String
+  storagePath String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
+
 /// Verziózott tanulási / moderációs napló.
 model GulumenAiLearningLog {
   id          String   @id @default(cuid())
