@@ -140,7 +140,8 @@ Kötelező sorrend minden feladatnál:
 - **2. lépés (Termék):** „✨ Termék felismerése AI-val” → `POST /api/me/auction/vision/analyze` multimodális elemzés (feltöltött URL-ek, max. 3–5 kép, `detail: low`). Kulcsszavas `/api/auction/ai-suggest` **nem** helyettesíti a fotóalapú feltöltést; kulcs hiányában 503, ne sablon/hallucináció.
 - **Mezők:** kereshető kategória-fa (`AuctionCategoryNode` DB + seed), márka, kategóriafüggő méret, színkörök (többválasztás), anyagok (többválasztás), állapot lista + hibák. Piszkozat: `touched` + `aiVisionCache` (fingerprint) – ne írja felül a kézzel javított mezőket, ne elemezze újra ugyanazt a képsort.
 - **Listing DB:** `categoryNodeId`, `colors[]`, `materials[]`, szűrés a katalógus/keresőben (márka, méret, szín, kategória).
-- **Admin:** `GET /api/admin/auction-ai-vision` – felismerések száma és becsült költség (`AuctionAiVisionLog`).
+- **Központi GULUMEN AI:** `src/lib/gulumen-ai/*` – egy `OPENAI_API_KEY` (webshop chat / fordítás / aukció vision); opcionális saját `AUCTION_VISION_API_URL` külső előfizetés nélkül. Szerver cache: `AuctionListingVisionCache`; napló: `GulumenAiRequestLog`; admin: `/admin/dashboard/gulumen-ai`; napi limit: `gulumenAi.auctionVisionDailyLimitPerUser`.
+- **Admin:** `GET /api/admin/auction-ai-vision` – legacy összesítő; részletes stat: `GET /api/admin/gulumen-ai`.
 - **i18n:** HU / EN / DE / RO; mobil választó panelek **átlátszatlan** háttérrel (`AuctionPickerSheet`).
 
 ## Aukciós termékfotók feltöltése

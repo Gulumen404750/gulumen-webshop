@@ -40,39 +40,50 @@ export async function translateText(params: {
     }
   }
 
-  const openai = readEnv('OPENAI_API_KEY')
-  if (openai) {
-    try {
-      const res = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${openai}`,
-          'Content-Type': 'application/json',
+  const { getGulumenAiConfig, gulumenOpenAiChatCompletion, logGulumenAiRequest, estimateOpenAiCostUsd } =
+    await import('@/lib/gulumen-ai')
+  const config = await getGulumenAiConfig()
+  if (config.openaiApiKey) {
+    const started = Date.now()
+    const result = await gulumenOpenAiChatCompletion({
+      config,
+      model: config.translationModel,
+      temperature: 0.2,
+      maxTokens: 1200,
+      messages: [
+        {
+          role: 'system',
+          content: 'You are a marketplace translator. Return only the translated text, no quotes.',
         },
-        body: JSON.stringify({
-          model: readEnv('OPENAI_TRANSLATION_MODEL') || 'gpt-4o-mini',
-          temperature: 0.2,
-          messages: [
-            {
-              role: 'system',
-              content:
-                'You are a marketplace translator. Return only the translated text, no quotes.',
-            },
-            {
-              role: 'user',
-              content: `Translate from ${params.sourceLocale} to ${params.targetLocale}:\n${params.text}`,
-            },
-          ],
-        }),
+        {
+          role: 'user',
+          content: `Translate from ${params.sourceLocale} to ${params.targetLocale}:\n${params.text}`,
+        },
+      ],
+    })
+  if (result.ok) {
+      const pt = result.usage?.promptTokens ?? 0
+      const ct = result.usage?.completionTokens ?? 0
+      void logGulumenAiRequest({
+        feature: 'translation',
+        success: true,
+        provider: 'openai',
+        model: result.model,
+        promptTokens: pt,
+        completionTokens: ct,
+        latencyMs: Date.now() - started,
+        estimatedCostUsd: estimateOpenAiCostUsd(result.model, pt, ct),
       })
-      const data = (await res.json()) as {
-        choices?: { message?: { content?: string } }[]
-      }
-      const out = data.choices?.[0]?.message?.content?.trim()
-      if (out) return { ok: true, text: out, provider: 'openai' }
-    } catch (e) {
-      return { ok: false, code: 'error', message: e instanceof Error ? e.message : 'openai_failed' }
+      return { ok: true, text: result.text, provider: 'gulumen_ai_openai' }
     }
+    void logGulumenAiRequest({
+      feature: 'translation',
+      success: false,
+      provider: 'openai',
+      model: config.translationModel,
+      latencyMs: Date.now() - started,
+      errorCode: result.error,
+    })
   }
 
   return { ok: false, code: 'blocked', message: 'translation_provider_not_configured' }

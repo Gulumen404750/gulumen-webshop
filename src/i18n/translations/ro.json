@@ -80,7 +80,9 @@
       "aiError": {
         "failed": "Recunoașterea AI a eșuat.",
         "vision_unavailable": "Recunoașterea imaginilor este temporar indisponibilă.",
-        "vision_not_configured": "Lipsește cheia API vision — completează manual."
+        "vision_not_configured": "Lipsește cheia API vision — completează manual.",
+        "gulumen_ai_not_configured": "GULUMEN AI nu este configurat (aceeași cheie OPENAI ca asistentul shop).",
+        "daily_limit": "Limita zilnică de recunoaștere AI a fost atinsă."
       },
       "title": "Titlu",
       "description": "Descriere",

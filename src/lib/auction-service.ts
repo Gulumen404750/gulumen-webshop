@@ -13,6 +13,8 @@ export type PublicAuctionListing = {
   id: string
   title: string
   description: string
+  coverImage: string | null
+  images: string[]
   currentPriceHuf: number
   startPriceHuf: number
   endsAt: Date
@@ -26,16 +28,21 @@ function mapListing(row: {
   id: string
   title: string
   description: string
+  coverImage?: string | null
+  images?: string[]
   currentPriceHuf: number
   startPriceHuf: number
   endsAt: Date
   status: string
   _count?: { bids: number }
 }): PublicAuctionListing {
+  const images = Array.isArray(row.images) ? row.images : []
   return {
     id: row.id,
     title: row.title,
     description: row.description,
+    coverImage: row.coverImage ?? images[0] ?? null,
+    images,
     currentPriceHuf: row.currentPriceHuf,
     startPriceHuf: row.startPriceHuf,
     endsAt: row.endsAt,

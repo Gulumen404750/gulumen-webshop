@@ -177,6 +177,7 @@ export function navPermissionForHref(href: string): AdminPermission | null {
   if (href.startsWith('/admin/dashboard/gamification')) return 'settings:write'
   if (href.startsWith('/admin/dashboard/users')) return 'customers:pii'
   if (href.startsWith('/admin/dashboard/chat')) return 'settings:write'
+  if (href.startsWith('/admin/dashboard/gulumen-ai')) return 'settings:write'
   if (href.startsWith('/admin/dashboard/calls')) return 'support:write'
   if (href.startsWith('/admin/dashboard/deal-popup')) return 'settings:write'
   if (href.startsWith('/admin/dashboard/settings')) return 'settings:write'

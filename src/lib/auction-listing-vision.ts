@@ -1,4 +1,3 @@
-import { readEnv } from '@/lib/bootstrap-auth-env'
 import { suggestProductFromImageUrl } from '@/lib/auction-vision'
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import {
@@ -8,6 +7,14 @@ import {
   AUCTION_CONDITIONS,
 } from '@/lib/auction-listing-taxonomy'
 import { ensureAuctionTaxonomySeeded } from '@/lib/auction-taxonomy-service'
+import {
+  getGulumenAiConfig,
+  getGulumenAiConfigFromEnv,
+  gulumenOpenAiVisionJson,
+  isGulumenAiConfigured,
+  logGulumenAiRequest,
+  estimateOpenAiCostUsd,
+} from '@/lib/gulumen-ai'
 
 export type ListingVisionSuggestion = {
   title?: string
@@ -90,59 +97,10 @@ function normalizeCondition(id?: string, tagsVisible?: boolean): { conditionId?:
   return { conditionId: id, conditionLabel: c.labelHu, review: tagsVisible === true && id !== 'new_with_tags' }
 }
 
-export async function analyzeListingFromImages(
-  imageUrls: string[],
-  opts?: { sellerHint?: string }
-): Promise<ListingVisionSuggestion | null> {
-  const urls = imageUrls.filter(Boolean).slice(0, 3)
-  if (urls.length === 0) return null
-
-  const openai = readEnv('OPENAI_API_KEY')
-  if (!openai) {
-    const ext = await suggestProductFromImageUrl(urls[0]!)
-    if (ext.ok) {
-      return {
-        brand: ext.brand,
-        categoryPathSlugs: ext.category ? [ext.category] : undefined,
-        title: ext.titleHint,
-        provider: ext.provider,
-        reviewFields: ['title', 'description', 'category', 'materials', 'size', 'colors'],
-      }
-    }
-    return null
-  }
-
-  try {
-    const hint = opts?.sellerHint?.trim()
-    const content: Array<{ type: string; text?: string; image_url?: { url: string; detail?: string } }> = [
-      {
-        type: 'text',
-        text: hint ? `${VISION_JSON_PROMPT}\n\nSeller optional hint (may help, do not trust over images): ${hint}` : VISION_JSON_PROMPT,
-      },
-      ...urls.map((url) => ({
-        type: 'image_url',
-        image_url: { url, detail: 'low' },
-      })),
-    ]
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${openai}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        max_tokens: 900,
-        temperature: 0.2,
-        messages: [{ role: 'user', content }],
-      }),
-    })
-    const data = await res.json()
-    const text = data.choices?.[0]?.message?.content ?? ''
-    const match = text.match(/\{[\s\S]*\}/)
-    if (!match) return null
-    const parsed = JSON.parse(match[0]) as Record<string, unknown>
-
+async function buildSuggestionFromJson(
+  parsed: Record<string, unknown>,
+  provider: string
+): Promise<ListingVisionSuggestion> {
     const colorIds =
       Array.isArray(parsed.colorIds) && parsed.colorIds.length
         ? (parsed.colorIds as string[])
@@ -169,7 +127,7 @@ export async function analyzeListingFromImages(
     const reviewFields = Array.isArray(parsed.reviewFields) ? [...(parsed.reviewFields as string[])] : []
     if (cond.review && cond.conditionId) reviewFields.push('condition')
 
-    const suggestion: ListingVisionSuggestion = {
+    return {
       title: typeof parsed.title === 'string' ? parsed.title : undefined,
       description: typeof parsed.description === 'string' ? parsed.description : undefined,
       brand: typeof parsed.brand === 'string' ? parsed.brand : undefined,
@@ -191,14 +149,95 @@ export async function analyzeListingFromImages(
       retailPrice: typeof parsed.retailPrice === 'string' ? parsed.retailPrice : undefined,
       uncertainFields: reviewFields.length ? [...new Set(reviewFields)] : undefined,
       reviewFields: reviewFields.length ? [...new Set(reviewFields)] : undefined,
-      provider: 'openai_vision',
+      provider,
     }
-    return suggestion
-  } catch {
-    return null
-  }
 }
 
+export async function analyzeListingFromImages(
+  imageUrls: string[],
+  opts?: { sellerHint?: string; userId?: string }
+): Promise<ListingVisionSuggestion | null> {
+  const urls = imageUrls.filter(Boolean).slice(0, 5)
+  if (urls.length === 0) return null
+
+  const config = await getGulumenAiConfig()
+  const started = Date.now()
+
+  if (config.openaiApiKey) {
+    const hint = opts?.sellerHint?.trim()
+    const prompt = hint
+      ? `${VISION_JSON_PROMPT}\n\nSeller optional hint (may help, do not trust over images): ${hint}`
+      : VISION_JSON_PROMPT
+
+    const vision = await gulumenOpenAiVisionJson({
+      config,
+      prompt,
+      imageUrls: urls.slice(0, 3),
+    })
+
+    const latencyMs = Date.now() - started
+    if (vision.ok) {
+      const suggestion = await buildSuggestionFromJson(vision.json, 'gulumen_ai_openai')
+      const pt = vision.usage?.promptTokens ?? 0
+      const ct = vision.usage?.completionTokens ?? 0
+      await logGulumenAiRequest({
+        feature: 'auction_listing_vision',
+        userId: opts?.userId,
+        success: true,
+        provider: 'openai',
+        model: vision.model,
+        promptTokens: pt,
+        completionTokens: ct,
+        latencyMs,
+        estimatedCostUsd: estimateOpenAiCostUsd(vision.model, pt, ct),
+      })
+      return suggestion
+    }
+
+    await logGulumenAiRequest({
+      feature: 'auction_listing_vision',
+      userId: opts?.userId,
+      success: false,
+      provider: 'openai',
+      model: config.visionModel,
+      latencyMs,
+      errorCode: vision.error,
+    })
+  }
+
+  const ext = await suggestProductFromImageUrl(urls[0]!)
+  if (ext.ok) {
+    await logGulumenAiRequest({
+      feature: 'auction_listing_vision',
+      userId: opts?.userId,
+      success: true,
+      provider: 'gulumen_vision',
+      model: null,
+      latencyMs: Date.now() - started,
+    })
+    return {
+      brand: ext.brand,
+      categoryPathSlugs: ext.category ? [ext.category] : undefined,
+      title: ext.titleHint,
+      provider: ext.provider,
+      reviewFields: ['title', 'description', 'category', 'materials', 'size', 'colors'],
+    }
+  }
+
+  if (!isGulumenAiConfigured(getGulumenAiConfigFromEnv())) {
+    await logGulumenAiRequest({
+      feature: 'auction_listing_vision',
+      userId: opts?.userId,
+      success: false,
+      provider: 'openai',
+      errorCode: 'gulumen_ai_not_configured',
+      latencyMs: Date.now() - started,
+    })
+  }
+  return null
+}
+
+/** @deprecated Use logGulumenAiRequest – megtartva a BÉTA dashboard kompatibilitására. */
 export async function logAuctionVisionUsage(input: {
   userId: string
   imageCount: number
@@ -219,13 +258,11 @@ export async function logAuctionVisionUsage(input: {
 }
 
 export async function getAuctionVisionStats() {
-  if (!isDbConfigured()) return { total: 0, estimatedCostUsd: 0 }
-  const agg = await prisma.auctionAiVisionLog.aggregate({
-    _count: true,
-    _sum: { estimatedCostUsd: true },
-  })
+  const { getGulumenAiStats } = await import('@/lib/gulumen-ai/usage-log')
+  const stats = await getGulumenAiStats()
+  const vision = stats.byFeature.find((f) => f.feature === 'auction_listing_vision')
   return {
-    total: agg._count,
-    estimatedCostUsd: agg._sum.estimatedCostUsd ?? 0,
+    total: vision?.count ?? 0,
+    estimatedCostUsd: stats.estimatedCostUsd,
   }
 }

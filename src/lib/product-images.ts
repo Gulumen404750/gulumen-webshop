@@ -52,11 +52,8 @@ export function normalizeImageUrls(urls: unknown): string[] {
  */
 export function buildProductGallery(image: string | undefined | null, images: unknown): string[] {
   const gallery = normalizeImageUrls(images)
-  const main = typeof image === 'string' ? normalizeImageUrl(image) : ''
-  if (isValidImageUrl(main) && !gallery.includes(main)) {
-    return [main, ...gallery]
-  }
   if (gallery.length > 0) return gallery
+  const main = typeof image === 'string' ? normalizeImageUrl(image) : ''
   if (isValidImageUrl(main)) return [main]
   return []
 }

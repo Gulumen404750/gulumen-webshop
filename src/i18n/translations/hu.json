@@ -83,7 +83,9 @@
       "aiError": {
         "failed": "Az AI felismerés nem sikerült.",
         "vision_unavailable": "A képfelismerés átmenetileg nem elérhető.",
-        "vision_not_configured": "Nincs vision API kulcs – töltsd ki manuálisan a mezőket."
+        "vision_not_configured": "Nincs vision API kulcs – töltsd ki manuálisan a mezőket.",
+        "gulumen_ai_not_configured": "A GULUMEN AI nincs beállítva (ugyanaz az OPENAI kulcs, mint a webshop asszisztensnél).",
+        "daily_limit": "Elérted a napi AI felismerés limitet."
       },
       "title": "Cím",
       "description": "Leírás",

@@ -348,6 +348,37 @@ model AuctionBrand {
   sortOrder Int    @default(0)
 }
 
+/// Központi GULUMEN AI kérés napló (chat, fordítás, aukció vision, …).
+model GulumenAiRequestLog {
+  id               String   @id @default(cuid())
+  feature          String
+  userId           String?
+  success          Boolean
+  model            String?
+  provider         String
+  promptTokens     Int?
+  completionTokens Int?
+  latencyMs        Int?
+  estimatedCostUsd Float?
+  errorCode        String?
+  createdAt        DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([feature, createdAt])
+  @@index([userId, feature, createdAt])
+}
+
+/// Szerveroldali aukciós képelemzés cache (fingerprint).
+model AuctionListingVisionCache {
+  id               String   @id @default(cuid())
+  imageFingerprint String   @unique
+  suggestion       Json
+  provider         String
+  model            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
 /// AI képfelismerés audit (költségkövetés).
 model AuctionAiVisionLog {
   id               String   @id @default(cuid())

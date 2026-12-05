@@ -3,7 +3,9 @@ import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { analyzeListingFromImages, logAuctionVisionUsage } from '@/lib/auction-listing-vision'
 import { fingerprintImageUrls } from '@/lib/auction-vision-fingerprint'
 import { normalizeImageUrl, isValidImageUrl } from '@/lib/product-images'
-import { readEnv } from '@/lib/bootstrap-auth-env'
+import { isGulumenAiConfigured, getGulumenAiConfigFromEnv } from '@/lib/gulumen-ai'
+import { checkGulumenAiDailyLimit } from '@/lib/gulumen-ai/limits'
+import { getCachedListingVision, setCachedListingVision } from '@/lib/gulumen-ai/vision-cache'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -14,7 +16,7 @@ export async function POST(request: Request) {
   const userId = await resolveSessionUserId(session)
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
-  let body: { imageUrls?: unknown; sellerHint?: unknown; fingerprint?: unknown }
+  let body: { imageUrls?: unknown; sellerHint?: unknown }
   try {
     body = await request.json()
   } catch {
@@ -32,27 +34,44 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'missing_image_urls' }, { status: 400 })
   }
 
-  const fingerprint = fingerprintImageUrls(imageUrls)
-
-  const openai = readEnv('OPENAI_API_KEY')
-  const visionUrl = readEnv('AUCTION_VISION_API_URL')
-  if (!openai && !visionUrl) {
+  if (!isGulumenAiConfigured(getGulumenAiConfigFromEnv())) {
     return NextResponse.json(
       {
         ok: false,
-        error: 'vision_not_configured',
-        message: 'Nincs vision API kulcs. Töltsd ki manuálisan a mezőket.',
+        error: 'gulumen_ai_not_configured',
+        message:
+          'A GULUMEN AI nincs konfigurálva (OPENAI_API_KEY – ugyanaz, mint a webshop asszisztens). Töltsd ki manuálisan a mezőket.',
       },
       { status: 503 }
     )
   }
 
+  const limit = await checkGulumenAiDailyLimit('auction_listing_vision', userId)
+  if (!limit.ok) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: 'daily_limit',
+        limit: limit.limit,
+        message: `Elérted a napi ${limit.limit} AI felismerés limitet. Holnap újra próbálhatod, vagy töltsd ki kézzel.`,
+      },
+      { status: 429 }
+    )
+  }
+
+  const fingerprint = fingerprintImageUrls(imageUrls)
+  const cached = await getCachedListingVision(fingerprint)
+  if (cached) {
+    return NextResponse.json({ ok: true, fingerprint, suggestion: cached, fromCache: true })
+  }
+
   const sellerHint = typeof body.sellerHint === 'string' ? body.sellerHint : undefined
-  const suggestion = await analyzeListingFromImages(imageUrls, { sellerHint })
+  const suggestion = await analyzeListingFromImages(imageUrls, { sellerHint, userId })
   if (!suggestion) {
     return NextResponse.json({ ok: false, error: 'vision_unavailable' }, { status: 503 })
   }
 
+  await setCachedListingVision(fingerprint, suggestion, suggestion.provider)
   await logAuctionVisionUsage({
     userId,
     imageCount: imageUrls.length,

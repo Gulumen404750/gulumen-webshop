@@ -21,7 +21,7 @@ describe('auction AI listing wiring', () => {
   })
 
   it('vision analyze refuses without API configuration', () => {
-    expect(analyze).toContain('vision_not_configured')
+    expect(analyze).toContain('gulumen_ai_not_configured')
     expect(analyze).toContain('analyzeListingFromImages')
   })
 })

@@ -80,7 +80,9 @@
       "aiError": {
         "failed": "AI recognition failed.",
         "vision_unavailable": "Vision is temporarily unavailable.",
-        "vision_not_configured": "No vision API key — fill in fields manually."
+        "vision_not_configured": "No vision API key — fill in fields manually.",
+        "gulumen_ai_not_configured": "GULUMEN AI is not configured (same OPENAI key as the shop assistant).",
+        "daily_limit": "Daily AI recognition limit reached."
       },
       "title": "Title",
       "description": "Description",

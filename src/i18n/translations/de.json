@@ -80,7 +80,9 @@
       "aiError": {
         "failed": "KI-Erkennung fehlgeschlagen.",
         "vision_unavailable": "Bilderkennung vorübergehend nicht verfügbar.",
-        "vision_not_configured": "Kein Vision-API-Schlüssel – Felder manuell ausfüllen."
+        "vision_not_configured": "Kein Vision-API-Schlüssel – Felder manuell ausfüllen.",
+        "gulumen_ai_not_configured": "GULUMEN AI nicht konfiguriert (gleicher OPENAI-Schlüssel wie Shop-Assistent).",
+        "daily_limit": "Tageslimit für KI-Erkennung erreicht."
       },
       "title": "Titel",
       "description": "Beschreibung",

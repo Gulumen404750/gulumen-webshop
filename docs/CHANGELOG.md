@@ -2,6 +2,12 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (központi GULUMEN AI + galéria)
+
+- `src/lib/gulumen-ai` – shop/aukció/fordítás egy OPENAI kulccson; vision cache, napló, napi limit.
+- Aukció részletező: `ProductImageGallery`; `buildProductGallery` – `images[]` sorrend elsőbbsége.
+- Admin: `/admin/dashboard/gulumen-ai`.
+
 ## 2026-12-05 (aukció mobil fejléc + tartalom offset)
 
 - Közös `AuctionMainShell` / `AuctionChannelChrome` – `/auction` és `/profil/aukcio` ugyanazt a fejléc/altáb távolságot kapja.

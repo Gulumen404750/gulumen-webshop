@@ -59,6 +59,22 @@ function flattenLeaves(nodes: TaxonomyNodeDto[], trail: TaxonomyNodeDto[] = []):
   return out
 }
 
+function sortAiFirst(list: string[], preferred: string[]): string[] {
+  const keys = preferred.map((p) => p.toLowerCase()).filter(Boolean)
+  const picked: string[] = []
+  for (const k of keys) {
+    const hit = list.find((x) => x.toLowerCase() === k)
+    if (hit && !picked.includes(hit)) picked.push(hit)
+  }
+  for (const item of list) {
+    if (!picked.includes(item)) picked.push(item)
+  }
+  for (const k of preferred) {
+    if (k && !picked.some((x) => x.toLowerCase() === k.toLowerCase())) picked.unshift(k)
+  }
+  return picked
+}
+
 function findNodeProfile(tree: TaxonomyNodeDto[], nodeId: string): string | null {
   for (const n of tree) {
     if (n.id === nodeId) return n.sizeProfile
@@ -101,6 +117,23 @@ export function AuctionListingProductStep({
     ? findNodeProfile(taxonomy?.tree ?? [], draft.categoryNodeId)
     : null
   const sizeOptions = sizesForProfile(sizeProfile)
+  const aiSuggest = draft.aiVisionCache?.suggestion
+  const brandOptions = useMemo(
+    () => sortAiFirst(taxonomy?.brands ?? [], [aiSuggest?.brand ?? '', draft.brand].filter(Boolean)),
+    [taxonomy?.brands, aiSuggest?.brand, draft.brand]
+  )
+  const materialOptions = useMemo(
+    () => sortAiFirst([...AUCTION_MATERIALS], aiSuggest?.materials ?? draft.materials),
+    [aiSuggest?.materials, draft.materials]
+  )
+  const colorOptions = useMemo(() => {
+    const preferred = aiSuggest?.colorIds ?? draft.colorIds
+    return [...AUCTION_COLORS].sort((a, b) => {
+      const pa = preferred.includes(a.id) ? 0 : 1
+      const pb = preferred.includes(b.id) ? 0 : 1
+      return pa - pb
+    })
+  }, [aiSuggest?.colorIds, draft.colorIds])
 
   const selectedCategoryLabel = useMemo(() => {
     const hit = leaves.find((l) => l.node.id === draft.categoryNodeId)
@@ -161,7 +194,9 @@ export function AuctionListingProductStep({
       })
       const data = await res.json()
       if (!res.ok) {
-        setAiError(data.message ?? t(`auction.listing.aiError.${data.error ?? 'failed'}`))
+        const key = `auction.listing.aiError.${data.error ?? 'failed'}`
+        const translated = t(key)
+        setAiError(data.message ?? (translated !== key ? translated : t('auction.listing.aiError.failed')))
         return
       }
       applySuggestion(data.suggestion as ListingVisionSuggestion, data.fingerprint ?? fingerprint)
@@ -346,7 +381,7 @@ export function AuctionListingProductStep({
         onSearchChange={setPickerSearch}
         onClose={() => setPicker(null)}
       >
-        {(taxonomy?.brands ?? [])
+        {brandOptions
           .filter((b) => !pickerSearch.trim() || b.toLowerCase().includes(pickerSearch.trim().toLowerCase()))
           .map((b) => (
             <PickerRowButton
@@ -361,7 +396,7 @@ export function AuctionListingProductStep({
               {b}
             </PickerRowButton>
           ))}
-        {pickerSearch.trim() && !(taxonomy?.brands ?? []).some((b) => b.toLowerCase() === pickerSearch.trim().toLowerCase()) && (
+        {pickerSearch.trim() && !brandOptions.some((b) => b.toLowerCase() === pickerSearch.trim().toLowerCase()) && (
           <PickerRowButton
             active={false}
             onClick={() => {
@@ -408,7 +443,7 @@ export function AuctionListingProductStep({
 
       <AuctionPickerSheet open={picker === 'colors'} title={t('auction.listing.colors')} onClose={() => setPicker(null)}>
         <div className="grid grid-cols-2 gap-2 px-2">
-          {AUCTION_COLORS.map((c) => (
+          {colorOptions.map((c) => (
             <ColorChip
               key={c.id}
               color={c}
@@ -436,9 +471,9 @@ export function AuctionListingProductStep({
         onSearchChange={setPickerSearch}
         onClose={() => setPicker(null)}
       >
-        {AUCTION_MATERIALS.filter(
-          (m) => !pickerSearch.trim() || m.toLowerCase().includes(pickerSearch.trim().toLowerCase())
-        ).map((m) => (
+        {materialOptions
+          .filter((m) => !pickerSearch.trim() || m.toLowerCase().includes(pickerSearch.trim().toLowerCase()))
+          .map((m) => (
           <PickerRowButton
             key={m}
             active={draft.materials.includes(m)}
