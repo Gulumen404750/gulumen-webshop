@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useLocale } from '@/context/LocaleContext'
 import { GulumenHomeLogoLink } from '@/components/GulumenHomeLogoLink'
+import { GULUMEN_CHAT_LOGO_FALLBACK_SRC } from '@/lib/profile-avatars'
 
 type Props = {
   open: boolean
@@ -46,7 +47,7 @@ export function AiTrainingConsentModal({ open, busy, onGrant, onDecline }: Props
 
   return (
     <div
-      className="fixed inset-0 z-[78] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[350] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ai-training-consent-title"
@@ -54,8 +55,7 @@ export function AiTrainingConsentModal({ open, busy, onGrant, onDecline }: Props
       <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-2xl">
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card-bg)] px-5 py-3">
           <GulumenHomeLogoLink className="shrink-0 flex items-center gap-2 opacity-95">
-            <Image src="/gulumen-logo-light.png" alt="" width={36} height={36} className="dark:hidden rounded-lg" />
-            <Image src="/gulumen-logo-dark.png" alt="" width={36} height={36} className="hidden dark:block rounded-lg" />
+            <Image src={GULUMEN_CHAT_LOGO_FALLBACK_SRC} alt="" width={36} height={36} className="rounded-lg" />
             <span className="font-heading font-bold text-sm text-foreground">Gulumen</span>
           </GulumenHomeLogoLink>
           <span className="text-[10px] uppercase tracking-wider text-muted font-medium">Gulumen AI</span>
