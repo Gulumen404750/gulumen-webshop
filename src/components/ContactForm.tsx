@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useLocale } from '@/context/LocaleContext'
 import { localeNoticeText, type LocaleNotice } from '@/lib/locale-notice'
+import { safeOrderModificationPath } from '@/lib/safe-order-path'
 
 type ContactFormProps = {
   supportEmail: string
@@ -46,11 +47,9 @@ export function ContactForm({ supportEmail }: ContactFormProps) {
     const rendeles = params.get('rendeles')?.trim()
     const tipus = params.get('tipus')?.trim()
     // Régi e-mail linkek: kapcsolat?tipus=modositas → valódi szerkesztő oldal
-    const safeOrderId = /^[a-z0-9]{20,32}$/i
-    if (tipus === 'modositas' && rendeles && safeOrderId.test(rendeles)) {
-      window.location.replace(
-        `/rendelesek/${encodeURIComponent(rendeles)}/modositas`
-      )
+    const editPath = tipus === 'modositas' ? safeOrderModificationPath(rendeles) : null
+    if (editPath) {
+      window.location.replace(editPath)
       return
     }
     if (rendeles) setOrderRef(rendeles)
