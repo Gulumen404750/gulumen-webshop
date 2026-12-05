@@ -77,6 +77,11 @@ export async function captureAuctionListingAiCorrections(input: {
   const diffs = diffAiSuggestionVsFinal(input.aiSuggestion, input.finalFields)
   if (diffs.length === 0) return null
 
+  const { userMayContributeToAiTraining, AI_TRAINING_POLICY_VERSION } = await import(
+    '@/lib/gulumen-ai/training-consent'
+  )
+  if (!(await userMayContributeToAiTraining(input.userId))) return null
+
   const bodyLines = diffs.map((d) => `- ${d.field}: AI="${d.aiValue}" → helyes="${d.finalValue}"`)
   const title =
     input.finalFields.brand?.trim() ||
@@ -106,14 +111,15 @@ export async function captureAuctionListingAiCorrections(input: {
       diffs,
       aiSuggestion: input.aiSuggestion,
       finalFields: input.finalFields,
-      consentBasis: 'auction_listing_upload',
+      aiTrainingConsentVersion: AI_TRAINING_POLICY_VERSION,
+      consentBasis: 'ai_training_consent',
     },
   })
   if (entry && input.imageUrls?.length) {
     const { ensureLearningImagesArchivedForEntry } = await import('@/lib/gulumen-ai/learning-image-store')
     void ensureLearningImagesArchivedForEntry(entry.id, {
       uploaderUserId: input.userId,
-      consentBasis: 'auction_listing_upload',
+      consentBasis: 'ai_training_consent',
     })
   }
   return entry

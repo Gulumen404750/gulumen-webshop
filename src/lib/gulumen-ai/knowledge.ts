@@ -172,6 +172,12 @@ export async function setKnowledgeEntryStatus(input: {
   })
   const { reindexKnowledgeEntry } = await import('@/lib/gulumen-ai/chunk-index')
   if (input.status === KNOWLEDGE_STATUS.approved) {
+    if (prev.createdByUserId && prev.kind === KNOWLEDGE_KIND.visionExample) {
+      const { userMayContributeToAiTraining } = await import('@/lib/gulumen-ai/training-consent')
+      if (!(await userMayContributeToAiTraining(prev.createdByUserId))) {
+        throw new Error('training_consent_required')
+      }
+    }
     await reindexKnowledgeEntry(entry.id)
     const { ensureLearningImagesArchivedForEntry } = await import('@/lib/gulumen-ai/learning-image-store')
     await ensureLearningImagesArchivedForEntry(entry.id, { uploaderUserId: input.actorUserId ?? prev.createdByUserId ?? undefined })

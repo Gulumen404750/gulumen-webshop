@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (AI-tanítási hozzájárulás)
+
+- Egységes modal shop/outlet/auction, profil menü, admin statisztika, audit napló; `GULUMEN_AI_TRAINING_COLLECTION_LIVE` kapcsoló.
+
 ## 2026-12-05 (AI szuverén export + központi tanulási képtár)
 
 - `GulumenAiLearningImage` dedupe archiválás; GDPR törlés API; gyors és darabolt teljes export (offline JSONL + képek).
