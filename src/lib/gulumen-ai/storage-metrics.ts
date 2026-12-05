@@ -16,6 +16,9 @@ const AI_TABLES = [
   'GulumenAiCatalogSyncState',
   'AuctionListingVisionCache',
   'AuctionAiVisionLog',
+  'GulumenAiLearningImage',
+  'GulumenAiExportJob',
+  'GulumenAiBackupRun',
 ] as const
 
 function formatBytes(n: number): string {
@@ -97,7 +100,8 @@ async function imageReferenceStats(): Promise<{ count: number; metadataBytes: nu
 export async function measureGulumenAiStorage() {
   if (!isDbConfigured()) throw new Error('no_db')
 
-  const [databaseBytes, textBytes, vectorB, cacheB, learnedExampleCount, imageRefs] = await Promise.all([
+  const [databaseBytes, textBytes, vectorB, cacheB, learnedExampleCount, imageRefs, learningImageAgg] =
+    await Promise.all([
     databaseSizeBytes(),
     textKnowledgeBytes(),
     vectorBytes(),
@@ -109,6 +113,11 @@ export async function measureGulumenAiStorage() {
       },
     }),
     imageReferenceStats(),
+    prisma.gulumenAiLearningImage.aggregate({
+      where: { gdprErasedAt: null },
+      _count: true,
+      _sum: { byteSize: true },
+    }),
   ])
 
   const tableBreakdown: { table: string; bytes: number; pretty: string }[] = []
@@ -143,8 +152,14 @@ export async function measureGulumenAiStorage() {
       uniqueImageUrls: imageRefs.uniqueUrls,
       metadataUrlBytes: imageRefs.metadataBytes,
       metadataUrlPretty: formatBytes(imageRefs.metadataBytes),
-      note: 'Tanulási rekordokban csak URL/fingerprint szerepel – termékfotó bináris másolat nem tárolódik az AI táblákban.',
+      centralStoreCount: learningImageAgg._count,
+      centralStoreBytes: Number(learningImageAgg._sum.byteSize ?? 0),
+      centralStorePretty: formatBytes(Number(learningImageAgg._sum.byteSize ?? 0)),
+      note:
+        'Központi tanulási képtár: fingerprint/SHA-256 dedupe – egy fájl, több rekord. Metadata-ban továbbra is lehet URL; jóváhagyott példákhoz archivált bináris a Bunny-n vagy GULUMEN_AI_LEARNING_IMAGE_DIR-ben.',
     },
+    quotaDisclaimer:
+      'A GULUMEN_AI_STORAGE_QUOTA_GB csak figyelmeztetési küszöb – nem a Railway/szolgáltató tényleges DB-kapacitása.',
     host,
     quotaBytes,
     quotaPretty: quotaBytes ? formatBytes(quotaBytes) : null,

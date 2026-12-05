@@ -137,6 +137,8 @@ export async function createKnowledgeEntry(input: {
   if (input.status === KNOWLEDGE_STATUS.approved) {
     const { reindexKnowledgeEntry } = await import('@/lib/gulumen-ai/chunk-index')
     await reindexKnowledgeEntry(entry.id)
+    const { ensureLearningImagesArchivedForEntry } = await import('@/lib/gulumen-ai/learning-image-store')
+    await ensureLearningImagesArchivedForEntry(entry.id, { uploaderUserId: input.createdByUserId ?? undefined })
   }
   return entry
 }
@@ -177,6 +179,8 @@ export async function setKnowledgeEntryStatus(input: {
       }
     }
     await reindexKnowledgeEntry(entry.id)
+    const { ensureLearningImagesArchivedForEntry } = await import('@/lib/gulumen-ai/learning-image-store')
+    await ensureLearningImagesArchivedForEntry(entry.id, { uploaderUserId: input.actorUserId ?? prev.createdByUserId ?? undefined })
   } else if (input.status === KNOWLEDGE_STATUS.archived || input.status === KNOWLEDGE_STATUS.rejected) {
     await prisma.gulumenAiKnowledgeChunk.deleteMany({ where: { entryId: entry.id } })
   }
