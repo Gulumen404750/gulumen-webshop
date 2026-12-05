@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (egységes tanuló asszisztens)
+
+- Központi asszisztens: chat + aukció vision ugyanazon `assistant.ts` rétegen; DB tudásbázis + moderált tanulás.
+- Admin **AI tanítása**: `/admin/dashboard/gulumen-ai/training`.
+
 ## 2026-12-05 (központi GULUMEN AI + galéria)
 
 - `src/lib/gulumen-ai` – shop/aukció/fordítás egy OPENAI kulccson; vision cache, napló, napi limit.

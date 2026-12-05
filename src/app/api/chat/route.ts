@@ -7,9 +7,9 @@ import { hashClientIp, logChatQuestion } from '@/lib/chat-log'
 import {
   getChatSettingsFromDb,
   getChatFallbackForLocale,
-  resolveOpenAiModels,
   type ChatSettings,
 } from '@/lib/chat-settings'
+import { runGulumenAssistantChat } from '@/lib/gulumen-ai/assistant'
 import {
   formatVisitorDateTimeAnswer,
   getAiVisitorDateTimeContext,
@@ -41,8 +41,6 @@ import {
   buildChatVisitorNameBlock,
   resolveChatVisitorDisplayName,
 } from '@/lib/chat-visitor-name'
-
-const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions'
 
 export async function POST(request: Request) {
   const settings = await getChatSettingsFromDb()
@@ -105,10 +103,7 @@ export async function POST(request: Request) {
       })
     }
 
-    const apiKey = process.env.OPENAI_API_KEY?.trim()
-
-    if (apiKey) {
-      const models = resolveOpenAiModels(settings.openaiModel)
+    if (process.env.OPENAI_API_KEY?.trim()) {
       const nowContext = await getAiVisitorDateTimeContext(visitorTime)
       const fx = await fetchEuroToHufRate()
       const moneyDisplay = { locale, rate: fx.rate }
@@ -128,73 +123,47 @@ export async function POST(request: Request) {
       const visitorNameContext = buildChatVisitorNameBlock(visitorDisplayName)
       const languageLock = buildChatLanguageLock(locale)
 
-      const openAiMessages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
-        { role: 'system', content: languageLock },
-        {
-          role: 'system',
-          content: [
-            settings.systemPrompt,
-            nowContext,
-            visitorNameContext,
-            productContext,
-            recommendationsContext,
-            'Az árakat a kontextusban megadott megjelenítési formában írd (HU: Ft, egyéb: €). Ha az ár euróban van, ne írj HUF-ot vagy Ft-ot.',
-          ]
-            .filter(Boolean)
-            .join('\n\n'),
-        },
-        ...history,
-        { role: 'user', content: wrapUserMessageForLocale(message, locale) },
-        { role: 'system', content: languageLock },
-      ]
+      const ai = await runGulumenAssistantChat({
+        locale,
+        settings,
+        userId: chatUserId,
+        extraSystemBlocks: [
+          languageLock,
+          nowContext,
+          visitorNameContext,
+          productContext,
+          recommendationsContext,
+          'Az árakat a kontextusban megadott megjelenítési formában írd (HU: Ft, egyéb: €). Ha az ár euróban van, ne írj HUF-ot vagy Ft-ot.',
+          languageLock,
+        ],
+        messages: [
+          ...history,
+          { role: 'user', content: wrapUserMessageForLocale(message, locale) },
+        ],
+      })
 
-      for (const model of models) {
-        try {
-          const res = await fetch(OPENAI_API_URL, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${apiKey}`,
-            },
-            body: JSON.stringify({
-              model,
-              messages: openAiMessages,
-              max_tokens: 400,
-              temperature: 0.65,
-            }),
-          })
-
-          const data = await res.json().catch(() => ({}))
-          const text = data?.choices?.[0]?.message?.content?.trim()
-
-          if (res.ok && text) {
-            const formatted = formatChatAssistantText(text)
-            if (assistantReplyIgnoresLocale(formatted, locale)) {
-              return fallbackResponse(
-                message,
-                locale,
-                settings,
-                visitorTime,
-                recommendedProducts,
-                search.missingExactMatch,
-                search.matchKind
-              )
-            }
-            const escalate = /emberi ügyintéző|továbbítom|chargeback|jogi ügy/i.test(formatted)
-            return chatJsonResponse({
-              text: withMissingProductLeadIn(formatted, locale, search),
-              escalate,
-              productIds,
-              products: recommendedProducts,
-              matchKind: search.matchKind,
-              missingExactMatch: search.missingExactMatch,
-            })
-          }
-
-          if (!res.ok && res.status === 401) break
-        } catch {
-          // próbáljuk a következő modellt
+      if (ai.ok) {
+        const formatted = formatChatAssistantText(ai.text)
+        if (assistantReplyIgnoresLocale(formatted, locale)) {
+          return fallbackResponse(
+            message,
+            locale,
+            settings,
+            visitorTime,
+            recommendedProducts,
+            search.missingExactMatch,
+            search.matchKind
+          )
         }
+        const escalate = /emberi ügyintéző|továbbítom|chargeback|jogi ügy/i.test(formatted)
+        return chatJsonResponse({
+          text: withMissingProductLeadIn(formatted, locale, search),
+          escalate,
+          productIds,
+          products: recommendedProducts,
+          matchKind: search.matchKind,
+          missingExactMatch: search.missingExactMatch,
+        })
       }
     }
 

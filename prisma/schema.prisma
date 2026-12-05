@@ -368,6 +368,43 @@ model GulumenAiRequestLog {
   @@index([userId, feature, createdAt])
 }
 
+/// Jóváhagyott / várakozó GULUMEN AI tudás (tartós, deploy után is megmarad).
+model GulumenAiKnowledgeEntry {
+  id               String    @id @default(cuid())
+  kind             String
+  status           String
+  title            String?
+  body             String    @db.Text
+  locale           String?
+  metadata         Json?
+  source           String
+  version          Int       @default(1)
+  parentId         String?
+  createdByUserId  String?
+  approvedByUserId String?
+  approvedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, kind])
+  @@index([createdAt])
+  @@index([parentId])
+}
+
+/// Verziózott tanulási / moderációs napló.
+model GulumenAiLearningLog {
+  id          String   @id @default(cuid())
+  action      String
+  entryId     String?
+  actorUserId String?
+  snapshot    Json?
+  note        String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entryId])
+}
+
 /// Szerveroldali aukciós képelemzés cache (fingerprint).
 model AuctionListingVisionCache {
   id               String   @id @default(cuid())

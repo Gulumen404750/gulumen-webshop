@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 
 type Stats = {
@@ -70,6 +71,12 @@ export default function GulumenAiAdminPage() {
           Webshop chat, fordítás és aukciós képfelismerés ugyanazon <code className="text-xs">OPENAI_API_KEY</code>{' '}
           (Railway) alatt. Opcionális saját vision: <code className="text-xs">AUCTION_VISION_API_URL</code>.
         </p>
+        <Link
+          href="/admin/dashboard/gulumen-ai/training"
+          className="inline-flex mt-3 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white"
+        >
+          AI tanítása
+        </Link>
         <p className={`text-sm mt-2 ${configured ? 'text-green-700 dark:text-green-400' : 'text-amber-700'}`}>
           {configured ? 'AI konfigurálva – éles használatra kész.' : 'Nincs OPENAI / Gulumen vision kulcs – AI funkciók manuális módba esnek.'}
         </p>

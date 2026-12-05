@@ -20,7 +20,8 @@ describe('chat locale + missing-product wiring', () => {
     expect(chatRoute).toContain('resolveChatLocale(body?.locale, request)')
     expect(chatRoute).toContain('assistantReplyIgnoresLocale')
     expect(chatRoute).toContain('isCasualChatGreeting')
-    expect(chatRoute).toMatch(/role: 'system',\s*content: languageLock/)
+    expect(chatRoute).toContain('runGulumenAssistantChat')
+    expect(chatRoute).toMatch(/extraSystemBlocks:\s*\[[\s\S]*languageLock[\s\S]*languageLock/)
   })
 
   it('resets the on-site chat when the storefront locale changes', () => {

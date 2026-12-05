@@ -199,6 +199,25 @@ export function CreateAuctionWizard() {
         coverImage: orderedUrls[0],
         images: orderedUrls,
         shippingOptions: { note: draft.shippingNote },
+        aiLearning: draft.aiVisionCache
+          ? {
+              imageFingerprint: draft.aiVisionCache.fingerprint,
+              suggestion: draft.aiVisionCache.suggestion,
+              final: {
+                title: draft.title,
+                description: draft.description,
+                brand: draft.brand || undefined,
+                productModel: draft.productModel || undefined,
+                size: resolvedSize(),
+                colorIds: draft.colorIds,
+                materials: draft.materials,
+                categoryNodeId: draft.categoryNodeId || undefined,
+                conditionId: draft.conditionId || undefined,
+                defects: draft.defects || undefined,
+              },
+              imageUrls: orderedUrls,
+            }
+          : undefined,
       }),
     })
     const data = await res.json()

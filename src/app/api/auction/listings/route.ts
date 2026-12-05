@@ -67,6 +67,23 @@ export async function POST(request: Request) {
     images: Array.isArray(data.images) ? (data.images as string[]) : undefined,
     shippingOptions: data.shippingOptions,
   })
+  const aiLearning = data.aiLearning as Record<string, unknown> | undefined
+  if (aiLearning?.suggestion && aiLearning?.final) {
+    try {
+      const { captureAuctionListingAiCorrections } = await import('@/lib/gulumen-ai/learning-capture')
+      await captureAuctionListingAiCorrections({
+        userId,
+        imageFingerprint:
+          typeof aiLearning.imageFingerprint === 'string' ? aiLearning.imageFingerprint : undefined,
+        aiSuggestion: aiLearning.suggestion as import('@/lib/auction-listing-vision').ListingVisionSuggestion,
+        finalFields: aiLearning.final as import('@/lib/gulumen-ai/learning-capture').FinalListingAiFields,
+        imageUrls: Array.isArray(aiLearning.imageUrls) ? (aiLearning.imageUrls as string[]) : undefined,
+      })
+    } catch {
+      // tanulási napló hiba ne akadályozza a közzétételt
+    }
+  }
+
   const translations = await ensureAuctionListingTranslations(listing.id)
   return NextResponse.json({ listing, translations }, { status: 201 })
 }

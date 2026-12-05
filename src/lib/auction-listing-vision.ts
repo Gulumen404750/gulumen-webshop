@@ -14,6 +14,7 @@ import {
   isGulumenAiConfigured,
   logGulumenAiRequest,
   estimateOpenAiCostUsd,
+  buildGulumenVisionPromptAppendix,
 } from '@/lib/gulumen-ai'
 
 export type ListingVisionSuggestion = {
@@ -165,9 +166,14 @@ export async function analyzeListingFromImages(
 
   if (config.openaiApiKey) {
     const hint = opts?.sellerHint?.trim()
-    const prompt = hint
-      ? `${VISION_JSON_PROMPT}\n\nSeller optional hint (may help, do not trust over images): ${hint}`
-      : VISION_JSON_PROMPT
+    const appendix = await buildGulumenVisionPromptAppendix({ sellerHint: hint })
+    const prompt = [
+      appendix,
+      VISION_JSON_PROMPT,
+      hint ? `Seller optional hint (may help, do not trust over images): ${hint}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n')
 
     const vision = await gulumenOpenAiVisionJson({
       config,
