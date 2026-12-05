@@ -49,6 +49,8 @@ export function ContactForm({ supportEmail }: ContactFormProps) {
     // Régi e-mail linkek: kapcsolat?tipus=modositas → valódi szerkesztő oldal
     const editPath = tipus === 'modositas' ? safeOrderModificationPath(rendeles) : null
     if (editPath) {
+      // Belső útvonal: safeOrderModificationPath() csak /^ord_[a-z0-9_]{8,80}$/i ID-t enged.
+      // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect
       window.location.replace(editPath)
       return
     }
