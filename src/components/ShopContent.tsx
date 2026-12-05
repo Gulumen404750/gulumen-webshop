@@ -1,10 +1,10 @@
 'use client'
 
 import { usePathname, useSearchParams, useRouter } from 'next/navigation'
-import { ShopChannelNav } from '@/components/ShopChannelNav'
 import { shopListPath, type ShopSegment } from '@/lib/shop-routes'
 import { useMemo, useCallback, useState, useEffect } from 'react'
-import { mockProducts, getCategoryName, threeDSubcategories, is3DProduct } from '@/lib/data'
+import { mockProducts, is3DProduct, getMaxQty } from '@/lib/data'
+import { ShopCategoryDropdown } from '@/components/ShopCategoryDropdown'
 import type { Product } from '@/lib/data'
 import { AUTO_HIDE_FILTERS_BELOW_COUNT, isSaleActive } from '@/lib/storefront-config'
 import { SlidersHorizontal } from 'lucide-react'
@@ -16,8 +16,6 @@ import { useLocale } from '@/context/LocaleContext'
 import { matchesProductSearch } from '@/lib/product-search'
 
 const defaultStockProducts = mockProducts.filter((p) => p.type !== 'sourcing_deal')
-/** Összes termék és a többi kategória: csak nem 3D termékek. 3D kategória: csak 3D termékek – külön "doboz". */
-const threeDSlugs = threeDSubcategories.map((c) => c.slug)
 
 type SortOption = 'newest' | 'price-asc' | 'price-desc'
 
@@ -45,22 +43,25 @@ export function ShopContent({ initialProducts, shopSegment, listBasePath }: Shop
         ? shopListPath(shopSegment)
         : '/termekek')
 
-  const categoryFromSegment =
-    shopSegment === '3d-printing'
-      ? '3d-nyomtatott'
-      : shopSegment === 'outlet'
-        ? '__outlet__'
-        : ''
+  const categoryFromSegment = shopSegment === 'outlet' ? '__outlet__' : ''
 
-  const categoryParam = categoryFromSegment || (searchParams.get('kategoria') ?? '')
-  const subParam = searchParams.get('sub') ?? ''
+  const rawKategoria = categoryFromSegment || (searchParams.get('kategoria') ?? '')
+  const legacySub = searchParams.get('sub') ?? ''
+  const selectedCategorySlug =
+    legacySub ||
+    (rawKategoria && rawKategoria !== '3d-nyomtatott' ? rawKategoria : '') ||
+    ''
   const searchQuery = searchParams.get('kereses') ?? ''
   const sizeFilter = searchParams.get('size') ?? ''
   const priceMin = searchParams.get('priceMin') ?? ''
   const priceMax = searchParams.get('priceMax') ?? ''
   const conditionFilter = searchParams.get('condition') ?? ''
   const sort = (searchParams.get('sort') as SortOption) || 'newest'
-  const is3DPage = categoryParam === '3d-nyomtatott' || !categoryParam
+
+  const catalogProducts = useMemo(
+    () => stockProducts.filter((p) => getMaxQty(p) > 0),
+    [stockProducts]
+  )
 
   const setParams = useCallback(
     (updates: Record<string, string>) => {
@@ -74,35 +75,23 @@ export function ShopContent({ initialProducts, shopSegment, listBasePath }: Shop
     },
     [router, searchParams, effectiveListBase]
   )
-  const setSub = useCallback(
-    (sub: string) => setParams({ sub }),
+  const setCategory = useCallback(
+    (slug: string) => setParams({ kategoria: slug, sub: '' }),
     [setParams]
   )
 
-  /** Az aktuális nézet alap listája. Keresésnél a teljes kínálat, különben 3D (alap) vagy a választott kategória. */
+  /** Keresésnél teljes katalógus; egyébként összes vagy kiválasztott alkategória. */
   const productsForView = useMemo(() => {
-    if (searchQuery) return stockProducts
-    if (categoryParam === '__outlet__') {
-      return stockProducts.filter((p) => !is3DProduct(p))
+    if (searchQuery) return catalogProducts
+    if (selectedCategorySlug === '__outlet__') {
+      return catalogProducts.filter((p) => !is3DProduct(p))
     }
-    if (categoryParam === '3d-nyomtatott' || (!categoryParam && shopSegment !== 'outlet')) {
-      return stockProducts.filter((p) => is3DProduct(p))
-    }
-    if (!categoryParam) return stockProducts.filter((p) => is3DProduct(p))
-    return stockProducts.filter((p) => !is3DProduct(p) && p.category === categoryParam)
-  }, [categoryParam, stockProducts, searchQuery, shopSegment])
+    if (!selectedCategorySlug) return catalogProducts
+    return catalogProducts.filter((p) => p.category === selectedCategorySlug)
+  }, [selectedCategorySlug, catalogProducts, searchQuery])
 
   const filtered = useMemo(() => {
     let list = [...productsForView]
-    if (!searchQuery) {
-      if (categoryParam === '3d-nyomtatott' || !categoryParam) {
-        if (subParam && threeDSlugs.includes(subParam as typeof threeDSlugs[number])) {
-          list = list.filter((p) => p.category === subParam)
-        }
-      } else if (categoryParam) {
-        list = list.filter((p) => p.category === categoryParam)
-      }
-    }
     if (searchQuery) list = list.filter((p) => matchesProductSearch(p, searchQuery, locale))
     if (sizeFilter) {
       list = list.filter((p) =>
@@ -122,7 +111,7 @@ export function ShopContent({ initialProducts, shopSegment, listBasePath }: Shop
     if (sort === 'price-asc') list.sort((a, b) => (a.discountPriceHuf ?? a.priceHuf) - (b.discountPriceHuf ?? b.priceHuf))
     if (sort === 'price-desc') list.sort((a, b) => (b.discountPriceHuf ?? b.priceHuf) - (a.discountPriceHuf ?? a.priceHuf))
     return list
-  }, [productsForView, categoryParam, subParam, searchQuery, sizeFilter, priceMin, priceMax, conditionFilter, sort, locale])
+  }, [productsForView, searchQuery, sizeFilter, priceMin, priceMax, conditionFilter, sort, locale])
 
   const conditions = Array.from(new Set(productsForView.map((p) => p.condition)))
   const sizes = Array.from(
@@ -130,12 +119,11 @@ export function ShopContent({ initialProducts, shopSegment, listBasePath }: Shop
   ).filter(Boolean) as string[]
   const pageTitle = t('pages.productsTitle')
   const showFilters = filtered.length >= AUTO_HIDE_FILTERS_BELOW_COUNT || sizes.length > 1 || conditions.length > 1
-  const show3DTabs = is3DPage && !searchQuery && productsForView.length > AUTO_HIDE_FILTERS_BELOW_COUNT
   const saleAlternatives = useMemo(() => {
-    const sales = stockProducts.filter((p) => isSaleActive(p)).slice(0, 6)
+    const sales = catalogProducts.filter((p) => isSaleActive(p)).slice(0, 6)
     if (sales.length > 0) return sales
-    return stockProducts.slice(0, 6)
-  }, [stockProducts])
+    return catalogProducts.slice(0, 6)
+  }, [catalogProducts])
   const saleAlternativesAreOnSale = useMemo(
     () => saleAlternatives.some((p) => isSaleActive(p)),
     [saleAlternatives]
@@ -155,44 +143,29 @@ export function ShopContent({ initialProducts, shopSegment, listBasePath }: Shop
   }, [sizeFilter, priceMin, priceMax, conditionFilter])
   useEffect(() => {
     setVisibleCount(INITIAL_PAGE_SIZE)
-  }, [categoryParam, subParam, searchQuery, sizeFilter, priceMin, priceMax, conditionFilter, sort])
+  }, [selectedCategorySlug, searchQuery, sizeFilter, priceMin, priceMax, conditionFilter, sort])
   const visibleProducts = filtered.slice(0, visibleCount)
   const hasMore = filtered.length > visibleCount
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <ShopChannelNav />
-      <h1 className="font-heading text-2xl font-bold text-foreground mb-2">{pageTitle}</h1>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-5">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 mb-3">
+        <h1 className="font-heading text-xl sm:text-2xl font-bold text-foreground">{pageTitle}</h1>
+        {!searchQuery && (
+          <ShopCategoryDropdown
+            selectedSlug={selectedCategorySlug === '__outlet__' ? '' : selectedCategorySlug}
+            onSelect={setCategory}
+            className="sm:max-w-xs"
+          />
+        )}
+      </div>
       {searchQuery && (
-        <p className="text-muted text-sm mb-6">
+        <p className="text-muted text-sm mb-3">
           {t('common.search')}: &quot;{searchQuery}&quot;
         </p>
       )}
 
-      {show3DTabs && (
-        <div className="flex flex-wrap gap-2 mb-6">
-          <button
-            type="button"
-            onClick={() => setSub('')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${!subParam ? 'bg-indigo-600 text-white' : 'bg-[var(--border)] text-foreground hover:bg-indigo-100 dark:hover:bg-indigo-900/30'}`}
-          >
-            {t('nav.allProducts')}
-          </button>
-          {threeDSubcategories.map((sub) => (
-            <button
-              key={sub.slug}
-              type="button"
-              onClick={() => setSub(sub.slug)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${subParam === sub.slug ? 'bg-indigo-600 text-white' : 'bg-[var(--border)] text-foreground hover:bg-indigo-100 dark:hover:bg-indigo-900/30'}`}
-            >
-              <span>{sub.icon}</span>
-              <span>{getCategoryName(sub, locale)}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="flex flex-col lg:flex-row gap-8">
+      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
         {showFilters && (
           <aside className="hidden lg:block lg:w-56 shrink-0">
             <div className="sticky top-24">
@@ -211,7 +184,7 @@ export function ShopContent({ initialProducts, shopSegment, listBasePath }: Shop
         )}
 
         <div className="flex-1 min-w-0">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
             {!(searchQuery && filtered.length === 0) && (
               <p className="text-muted text-sm">{t('product.productsCount', { count: filtered.length })}</p>
             )}
@@ -243,7 +216,7 @@ export function ShopContent({ initialProducts, shopSegment, listBasePath }: Shop
             </div>
           </div>
           <div
-            key={`${categoryParam}|${subParam}`}
+            key={selectedCategorySlug}
             className="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
           >
             {visibleProducts.map((p, i) => (

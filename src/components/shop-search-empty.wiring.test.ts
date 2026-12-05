@@ -26,7 +26,7 @@ describe('shop search + empty results + heading wiring', () => {
   })
 
   it('searches the full catalog, not only the 3D category view', () => {
-    expect(shop).toMatch(/if \(searchQuery\) return stockProducts/)
+    expect(shop).toMatch(/if \(searchQuery\) return catalogProducts/)
   })
 
   it('shows a no-results message and sale alternatives when search is empty', () => {

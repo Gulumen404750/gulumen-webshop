@@ -38,7 +38,7 @@ describe('ambient atmosphere wiring', () => {
 
   it('replays product stagger when the shop category changes', () => {
     const shop = readFileSync(join(process.cwd(), 'src/components/ShopContent.tsx'), 'utf-8')
-    expect(shop).toMatch(/key=\{`\$\{categoryParam\}\|\$\{subParam\}`\}/)
+    expect(shop).toMatch(/key=\{selectedCategorySlug\}/)
     expect(shop).toMatch(/ProductStaggerItem/)
   })
 })
