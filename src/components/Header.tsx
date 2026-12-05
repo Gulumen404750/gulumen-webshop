@@ -14,6 +14,7 @@ import { SearchModal } from '@/components/SearchModal'
 import { CartDrawer } from '@/components/CartDrawer'
 import { CallUsModal } from '@/components/CallUsModal'
 import { PointsDisplay } from '@/components/PointsDisplay'
+import { GulumenChannelSwitcher } from '@/components/channel/GulumenChannelSwitcher'
 
 const helpDropdownItems: { href: string; labelKey: string }[] = [
   { href: '/szallitas', labelKey: 'nav.shipping' },
@@ -94,18 +95,6 @@ export function Header() {
           <div className="flex items-center gap-1.5 sm:gap-3 h-14 sm:h-16 min-w-0 overflow-visible">
             <Link
               href="/shop"
-              className="hidden sm:inline-flex text-sm font-semibold text-foreground hover:text-accent px-2"
-            >
-              {t('nav.shop')}
-            </Link>
-            <Link
-              href="/auction"
-              className="hidden sm:inline-flex text-sm font-semibold text-foreground hover:text-accent px-2"
-            >
-              {t('nav.auction')}
-            </Link>
-            <Link
-              href="/"
               className="flex items-center gap-2 min-w-0 shrink-0"
               onClick={() => {
                 closeMobileNav()
@@ -116,12 +105,16 @@ export function Header() {
                 <Image src="/img/logo.png" alt="Gulumen" width={40} height={40} className="object-cover w-full h-full" unoptimized />
               </span>
               <span className="font-heading font-bold text-lg sm:text-xl text-foreground truncate hidden sm:inline">
-                Gulumen
+                Gulumen Shop
               </span>
             </Link>
 
+            <div className="hidden lg:flex flex-1 justify-center px-2 min-w-0">
+              <GulumenChannelSwitcher active="shop" className="max-w-sm" />
+            </div>
+
             {/* Desktop nav */}
-            <nav className="hidden md:flex flex-1 items-center justify-center gap-4 lg:gap-6 min-h-[2.5rem]">
+            <nav className="hidden md:flex flex-1 items-center justify-center gap-4 lg:gap-6 min-h-[2.5rem] lg:flex-none">
               <div
                 className="relative flex items-center h-full"
                 ref={productsRef}
@@ -393,6 +386,14 @@ export function Header() {
                 {mobileNavOpen ? <CloseIcon className="w-6 h-6" /> : <HamburgerIcon className="w-6 h-6" />}
               </button>
             </div>
+          </div>
+
+          <div className="md:hidden px-1 pb-2 pt-1 border-t border-[var(--border)]/80">
+            <GulumenChannelSwitcher active="shop" />
+          </div>
+
+          <div className="hidden md:block lg:hidden border-t border-[var(--border)]/80 px-3 py-2">
+            <GulumenChannelSwitcher active="shop" className="mx-auto" />
           </div>
 
           {/* Mobile menu panel */}

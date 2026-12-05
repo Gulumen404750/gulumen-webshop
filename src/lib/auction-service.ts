@@ -99,8 +99,21 @@ export async function createAuctionListing(input: {
   durationDays: number
   bidIncrementHuf?: number
   reservePriceHuf?: number
+  buyNowPriceHuf?: number
   shopProductId?: string
   shopSku?: string
+  brand?: string
+  size?: string
+  color?: string
+  material?: string
+  conditionLabel?: string
+  category?: string
+  subcategory?: string
+  defects?: string
+  coverImage?: string
+  images?: string[]
+  shippingOptions?: unknown
+  listingKind?: string
 }) {
   const seller = await ensureSellerProfile(input.userId, input.displayName)
   const days = Math.min(30, Math.max(1, input.durationDays))
@@ -124,10 +137,23 @@ export async function createAuctionListing(input: {
       currentPriceHuf: 0,
       bidIncrementHuf: input.bidIncrementHuf ?? null,
       reservePriceHuf: input.reservePriceHuf ?? null,
+      buyNowPriceHuf: input.buyNowPriceHuf ?? null,
       status: 'active',
       endsAt,
       shopProductId: input.shopProductId ?? null,
       shopSku: input.shopSku ?? null,
+      brand: input.brand ?? null,
+      size: input.size ?? null,
+      color: input.color ?? null,
+      material: input.material ?? null,
+      conditionLabel: input.conditionLabel ?? null,
+      category: input.category ?? null,
+      subcategory: input.subcategory ?? null,
+      defects: input.defects ?? null,
+      coverImage: input.coverImage ?? null,
+      images: input.images ?? [],
+      shippingOptions: input.shippingOptions ?? undefined,
+      listingKind: input.listingKind ?? 'user',
     },
   })
 }

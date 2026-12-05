@@ -4,15 +4,22 @@ const base = process.env.SCREENSHOT_BASE_URL || 'http://127.0.0.1:3099'
 const outDir = process.env.SCREENSHOT_OUT || '/opt/cursor/artifacts'
 
 const pages = [
-  ['/shop', 'shop-catalog-desktop.png'],
-  ['/auction', 'auction-browse-desktop.png'],
-  ['/auction/create', 'auction-create-desktop.png'],
-  ['/profil/aukcio', 'account-auction-hub-desktop.png'],
+  ['/shop', 'shop-channel-desktop-1440.png'],
+  ['/auction', 'auction-channel-desktop-1440.png'],
+  ['/auction/create', 'auction-wizard-desktop.png'],
+  ['/auction/search', 'auction-search-desktop.png'],
 ]
 
 const mobilePages = [
-  ['/shop', 'shop-catalog-mobile.png'],
-  ['/auction/create', 'auction-create-mobile.png'],
+  ['/shop', 'shop-channel-mobile-390.png'],
+  ['/auction', 'auction-channel-mobile-390.png'],
+  ['/auction/create', 'auction-wizard-mobile-390.png'],
+]
+
+const widths = [
+  { w: 320, h: 640, path: '/shop', file: 'shop-channel-320.png' },
+  { w: 768, path: '/auction', file: 'auction-channel-768.png' },
+  { w: 1920, path: '/auction', file: 'auction-channel-1920.png' },
 ]
 
 const browser = await chromium.launch()

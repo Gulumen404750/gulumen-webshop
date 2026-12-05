@@ -1,0 +1,106 @@
+'use client'
+
+import Image from 'next/image'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { Heart } from 'lucide-react'
+import { minimumNextBidHuf } from '@/lib/auction-increment'
+import type { AuctionListingCardData } from '@/lib/auction-catalog'
+
+function formatCountdown(endsAt: string): string {
+  const end = new Date(endsAt).getTime()
+  const diff = Math.max(0, end - Date.now())
+  const s = Math.floor(diff / 1000)
+  const d = Math.floor(s / 86400)
+  const h = Math.floor((s % 86400) / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  if (d > 0) return `${d}n ${h}ó ${m}p`
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+}
+
+type Props = {
+  listing: AuctionListingCardData
+  onWatchToggle?: (listingId: string) => void
+}
+
+export function AuctionListingCard({ listing, onWatchToggle }: Props) {
+  const [countdown, setCountdown] = useState(() => formatCountdown(listing.endsAt))
+  const hasBids = listing.bidCount > 0
+  const current = hasBids ? listing.currentPriceHuf : listing.startPriceHuf
+  const nextBid = minimumNextBidHuf(
+    listing.currentPriceHuf,
+    listing.startPriceHuf,
+    hasBids,
+    listing.bidIncrementHuf
+  )
+
+  useEffect(() => {
+    const id = setInterval(() => setCountdown(formatCountdown(listing.endsAt)), 1000)
+    return () => clearInterval(id)
+  }, [listing.endsAt])
+
+  const img = listing.coverImage || listing.images[0] || '/icon.png'
+  const official = listing.listingKind === 'official'
+
+  return (
+    <article className="group rounded-2xl border border-violet-500/15 bg-[var(--card-bg)] overflow-hidden hover:border-violet-400/40 transition-shadow hover:shadow-lg hover:shadow-violet-500/10">
+      <div className="relative aspect-[4/3] bg-black/20">
+        <Link href={`/auction/${listing.id}`}>
+          <Image src={img} alt="" fill className="object-cover" sizes="(max-width:768px) 100vw, 33vw" unoptimized />
+        </Link>
+        {official && (
+          <span className="absolute top-2 left-2 rounded-md bg-violet-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+            Gulumen
+          </span>
+        )}
+        <button
+          type="button"
+          className="absolute top-2 right-2 p-2 rounded-full bg-black/50 text-white"
+          aria-label="Kedvencek"
+          onClick={() => onWatchToggle?.(listing.id)}
+        >
+          <Heart className="w-4 h-4" />
+        </button>
+        <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-2 py-1 text-xs font-mono text-white tabular-nums">
+          {countdown}
+        </span>
+      </div>
+      <div className="p-4 space-y-2">
+        <Link href={`/auction/${listing.id}`} className="font-semibold text-foreground line-clamp-2 group-hover:text-violet-300">
+          {listing.title}
+        </Link>
+        {(listing.brand || listing.size) && (
+          <p className="text-xs text-muted">
+            {[listing.brand, listing.size && `Méret: ${listing.size}`].filter(Boolean).join(' · ')}
+          </p>
+        )}
+        {listing.conditionLabel && <p className="text-xs text-muted">Állapot: {listing.conditionLabel}</p>}
+        <div className="flex justify-between items-end pt-1">
+          <div>
+            <p className="text-lg font-bold text-foreground">{current.toLocaleString('hu-HU')} Ft</p>
+            <p className="text-xs text-muted">Következő: {nextBid.toLocaleString('hu-HU')} Ft</p>
+          </div>
+          <p className="text-xs text-muted">{listing.bidCount} licit</p>
+        </div>
+        <p className="text-xs text-muted truncate">
+          {listing.sellerName}
+          {listing.sellerRatingAvg != null ? ` ★ ${listing.sellerRatingAvg.toFixed(1)}` : ''}
+        </p>
+        <div className="flex gap-2 pt-2">
+          <Link
+            href={`/auction/${listing.id}`}
+            className="flex-1 text-center rounded-xl bg-violet-600 text-white text-sm font-semibold py-2"
+          >
+            Licitálás
+          </Link>
+          {listing.buyNowPriceHuf != null && listing.buyNowPriceHuf > 0 && (
+            <span className="text-xs self-center text-muted whitespace-nowrap">
+              Azonnal: {listing.buyNowPriceHuf.toLocaleString('hu-HU')} Ft
+            </span>
+          )}
+        </div>
+      </div>
+    </article>
+  )
+}

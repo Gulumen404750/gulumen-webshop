@@ -187,6 +187,17 @@ model User {
   auctionOrdersAsBuyer    AuctionOrder[]    @relation("AuctionOrderBuyer")
   marketplaceDisputes     MarketplaceDispute[] @relation("MarketplaceDisputeReporter")
   sellerRatingsGiven      SellerRating[]    @relation("SellerRatingReviewer")
+  auctionWatchlists       AuctionWatchlist[]
+}
+
+model AuctionWatchlist {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId  String
+  listing    AuctionListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, listingId])
 }
 
 /// Marketplace eladói profil (magán / vállalkozás / Gulumen official).
@@ -216,6 +227,19 @@ model AuctionListing {
   seller            SellerProfile @relation(fields: [sellerProfileId], references: [id], onDelete: Cascade)
   title             String
   description       String   @default("") @db.Text
+  coverImage        String?
+  images            String[] @default([])
+  brand             String?
+  size              String?
+  color             String?
+  conditionLabel    String?
+  material          String?
+  category          String?
+  subcategory       String?
+  defects           String?  @db.Text
+  /// user | official (Gulumen saját)
+  listingKind       String   @default("user")
+  shippingOptions   Json?
   startPriceHuf     Int
   currentPriceHuf   Int      @default(0)
   bidIncrementHuf   Int?
@@ -238,8 +262,11 @@ model AuctionListing {
   order             AuctionOrder?
   disputes          MarketplaceDispute[]
   ratings           SellerRating[]
+  watchlists        AuctionWatchlist[]
 
   @@index([status, endsAt])
+  @@index([listingKind, status])
+  @@index([createdAt])
   @@index([shopSku])
   @@index([shopProductId])
 }

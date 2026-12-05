@@ -1,4 +1,9 @@
 {
+  "channelSwitcher": {
+    "aria": "Webshop és aukció váltó",
+    "webshop": "Webshop",
+    "auction": "Aukció"
+  },
   "channelNav": {
     "shopLabel": "Gulumen Shop",
     "auctionLabel": "Gulumen Aukció",

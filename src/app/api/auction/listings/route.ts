@@ -42,6 +42,18 @@ export async function POST(request: Request) {
     reservePriceHuf: data.reservePriceHuf != null ? Number(data.reservePriceHuf) : undefined,
     shopProductId: data.shopProductId != null ? String(data.shopProductId) : undefined,
     shopSku: data.shopSku != null ? String(data.shopSku) : undefined,
+    buyNowPriceHuf: data.buyNowPriceHuf != null ? Number(data.buyNowPriceHuf) : undefined,
+    brand: data.brand != null ? String(data.brand) : undefined,
+    size: data.size != null ? String(data.size) : undefined,
+    color: data.color != null ? String(data.color) : undefined,
+    material: data.material != null ? String(data.material) : undefined,
+    conditionLabel: data.conditionLabel != null ? String(data.conditionLabel) : undefined,
+    category: data.category != null ? String(data.category) : undefined,
+    subcategory: data.subcategory != null ? String(data.subcategory) : undefined,
+    defects: data.defects != null ? String(data.defects) : undefined,
+    coverImage: data.coverImage != null ? String(data.coverImage) : undefined,
+    images: Array.isArray(data.images) ? (data.images as string[]) : undefined,
+    shippingOptions: data.shippingOptions,
   })
   return NextResponse.json({ listing }, { status: 201 })
 }

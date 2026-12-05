@@ -1,4 +1,9 @@
 {
+  "channelSwitcher": {
+    "aria": "Shop and auction switcher",
+    "webshop": "Webshop",
+    "auction": "Auction"
+  },
   "channelNav": {
     "shopLabel": "Gulumen Shop",
     "auctionLabel": "Gulumen Auction",

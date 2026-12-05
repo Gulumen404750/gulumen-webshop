@@ -3,8 +3,10 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { Poppins, Inter } from 'next/font/google'
 import './globals.css'
-import { Header } from '@/components/Header'
-import { AIAssistant } from '@/components/AIAssistant'
+import { ChannelHeader } from '@/components/channel/ChannelHeader'
+import { ChannelFooter } from '@/components/channel/ChannelFooter'
+import { ShopOnlyCartBanner } from '@/components/channel/ShopOnlyCartBanner'
+import { ShopOnlyAi } from '@/components/channel/ShopOnlyAi'
 import { LocaleProvider } from '@/context/LocaleContext'
 import { SourcingDealOrdersProvider } from '@/context/SourcingDealOrdersContext'
 import { AuthProvider } from '@/context/AuthContext'
@@ -107,13 +109,13 @@ export default async function RootLayout({
                     <ThemeChooser />
                     <AmbientAtmosphere />
                     <Suspense fallback={<div className="h-16 border-b border-[var(--border)] bg-[var(--card-bg)]" aria-hidden />}>
-                      <Header />
+                      <ChannelHeader />
                     </Suspense>
-                    <MobileCartStickyBanner />
+                    <ShopOnlyCartBanner />
                     <BrowseHeartbeatTracker />
                     <main className="flex-1 min-w-0">{children}</main>
-                    <Footer />
-                    <AIAssistant />
+                    <ChannelFooter />
+                    <ShopOnlyAi />
                     {/* Admin: /admin/dashboard/deal-popup – csak ha enabled + van termék */}
                     <DealPopup />
                   </ToastProvider>

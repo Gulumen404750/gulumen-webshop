@@ -1,4 +1,9 @@
 {
+  "channelSwitcher": {
+    "aria": "Comutator shop și licitație",
+    "webshop": "Webshop",
+    "auction": "Licitație"
+  },
   "channelNav": {
     "shopLabel": "Gulumen Shop",
     "auctionLabel": "Gulumen Licitație",

@@ -14,6 +14,11 @@ Egy **weboldalon belül két elkülönített értékesítési rendszer**:
 
 A végcél a meglévő shop továbbfejlesztése és az aukció modul **új, izolált** rétegként való építése – **nem** új projekt indítása és **nem** a működő shop felülírása.
 
+## Vizuális felületváltó (kötelező)
+
+- `GulumenChannelSwitcher` mindkét fejlécben; aktív csatorna **csak URL** alapján.
+- Részletek: `docs/VISUAL_CHANNEL_SEPARATION.md`
+
 ## Kötelező elkülönítés (SHOP vs AUCTION)
 
 - Külön domain modellek / táblák (aukció: listing, bid, auto-bid, seller profile – shop `Order`/`Product` ne keveredjen).
