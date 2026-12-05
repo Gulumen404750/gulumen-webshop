@@ -30,6 +30,7 @@ type Draft = ListingProductDraft & {
   buyNowPriceHuf: string
   durationDays: number
   shippingNote: string
+  sellerOffersFreeShipping: boolean
 }
 
 const emptyProduct = (): ListingProductDraft => ({
@@ -59,6 +60,7 @@ const emptyDraft = (): Draft => ({
   buyNowPriceHuf: '',
   durationDays: 7,
   shippingNote: '',
+  sellerOffersFreeShipping: false,
 })
 
 function migrateDraftImages(raw: unknown): AuctionImageSlot[] {
@@ -198,7 +200,10 @@ export function CreateAuctionWizard() {
         defects: draft.defects || undefined,
         coverImage: orderedUrls[0],
         images: orderedUrls,
-        shippingOptions: { note: draft.shippingNote },
+        shippingOptions: {
+          note: draft.shippingNote,
+          sellerOffersFreeShipping: draft.sellerOffersFreeShipping,
+        },
         aiLearning: draft.aiVisionCache
           ? {
               imageFingerprint: draft.aiVisionCache.fingerprint,
@@ -288,6 +293,14 @@ export function CreateAuctionWizard() {
       {step === 3 && (
         <section className="space-y-3">
           <p className="text-sm text-muted">Add meg a szállítási lehetőségeket (csomagpont, futár, személyes átvétel).</p>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={draft.sellerOffersFreeShipping}
+              onChange={(e) => setDraft((d) => ({ ...d, sellerOffersFreeShipping: e.target.checked }))}
+            />
+            Ingyenes szállítást vállalok (a webshop 25 000 Ft küszöb nem vonatkozik automatikusan)
+          </label>
           <Field label="Szállítás" value={draft.shippingNote} onChange={(v) => setDraft((d) => ({ ...d, shippingNote: v }))} multiline />
         </section>
       )}

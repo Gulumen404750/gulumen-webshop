@@ -20,12 +20,15 @@ import {
   getFilamentColorName,
 } from '@/lib/filamentColors'
 import { isSaleActive } from '@/lib/storefront-config'
+import { MAX_CART_POINTS_COVERAGE, POINTS_PER_HUF } from '@/lib/gamification/constants'
 import {
-  FREE_SHIPPING_THRESHOLD,
-  MAX_CART_POINTS_COVERAGE,
-  POINTS_PER_HUF,
-  STANDARD_SHIPPING_FEE_HUF,
-} from '@/lib/gamification/constants'
+  computeFreeShippingRemainingForShop,
+  computeShippingHuf as computeShopShippingHuf,
+  FREE_SHIPPING_THRESHOLD_HUF_DEFAULT,
+  STANDARD_SHIPPING_FEE_HUF_DEFAULT,
+} from '@/lib/shipping/free-shipping-rules'
+import type { FreeShippingRulesConfig } from '@/lib/shipping/free-shipping-settings'
+import type { ShippingCarrierId } from '@/lib/shipping/carriers'
 import { MAX_COMBINED_COUPON_PERCENT, capLoyaltyPercent, hasCouponExtraDiscount } from '@/lib/coupon-config'
 import {
   computeAbandonedCartDiscountHuf,
@@ -47,12 +50,10 @@ import {
   computeMixedPointsRedemption,
 } from '@/lib/gamification/purchase-points'
 
-export {
-  FREE_SHIPPING_THRESHOLD,
-  STANDARD_SHIPPING_FEE_HUF,
-  POINTS_PER_HUF,
-  MAX_CART_POINTS_COVERAGE,
-}
+/** @deprecated használd a szállítási szabály modult / admin küszöböt */
+export const FREE_SHIPPING_THRESHOLD = FREE_SHIPPING_THRESHOLD_HUF_DEFAULT
+export const STANDARD_SHIPPING_FEE_HUF = STANDARD_SHIPPING_FEE_HUF_DEFAULT
+export { POINTS_PER_HUF, MAX_CART_POINTS_COVERAGE }
 
 /** Szerencsekerék kedvezmény % – darabszám és pontbeváltás alapján. */
 export function calculateDiscount(itemCount: number, usePoints = false): number {
@@ -307,19 +308,21 @@ export function computePointsRedemption(
  */
 export function computeShippingHuf(
   merchandiseTotalHuf: number,
-  options?: { hasItems?: boolean }
-): number {
-  const hasItems = options?.hasItems ?? merchandiseTotalHuf > 0
-  if (merchandiseTotalHuf <= 0) {
-    return hasItems ? STANDARD_SHIPPING_FEE_HUF : 0
+  options?: {
+    hasItems?: boolean
+    countryCode?: string
+    carrierId?: ShippingCarrierId
+    rules?: FreeShippingRulesConfig
   }
-  if (merchandiseTotalHuf >= FREE_SHIPPING_THRESHOLD) return 0
-  return STANDARD_SHIPPING_FEE_HUF
+): number {
+  return computeShopShippingHuf(merchandiseTotalHuf, options)
 }
 
-export function computeFreeShippingRemainingHuf(merchandiseTotalHuf: number): number {
-  if (merchandiseTotalHuf >= FREE_SHIPPING_THRESHOLD) return 0
-  return Math.max(0, FREE_SHIPPING_THRESHOLD - merchandiseTotalHuf)
+export function computeFreeShippingRemainingHuf(
+  merchandiseTotalHuf: number,
+  options?: { countryCode?: string; carrierId?: ShippingCarrierId; rules?: FreeShippingRulesConfig }
+): number {
+  return computeFreeShippingRemainingForShop(merchandiseTotalHuf, options)
 }
 
 function emptySplit(): CheckoutOrderSplit {
@@ -450,6 +453,11 @@ export type ComputeCheckoutTotalsParams = {
    * Nem zárja ki a pontot vagy egy külön kupont a többlet/új tételeken.
    */
   abandonedCart?: AbandonedCartOfferDiscount | null
+  shippingQuote?: {
+    countryCode?: string
+    carrierId?: ShippingCarrierId
+    rules?: FreeShippingRulesConfig
+  }
 }
 
 /**
@@ -464,6 +472,7 @@ export function computeCheckoutTotals(params: ComputeCheckoutTotalsParams): Chec
     loyaltyPercent,
     now = new Date(),
     abandonedCart,
+    shippingQuote,
   } = params
   const lines = applyLuckySpinLockedPrices(rawLines, luckySpin)
 
@@ -556,14 +565,22 @@ export function computeCheckoutTotals(params: ComputeCheckoutTotalsParams): Chec
   }
 
   const merchandiseTotalHuf = Math.max(0, afterCouponAndLuckyHuf - pointsDiscountHuf)
-  const shippingHuf = computeShippingHuf(merchandiseTotalHuf, {
+  const shippingOpts = {
     hasItems: lines.length > 0,
-  })
+    countryCode: shippingQuote?.countryCode,
+    carrierId: shippingQuote?.carrierId,
+    rules: shippingQuote?.rules,
+  }
+  const shippingHuf = computeShippingHuf(merchandiseTotalHuf, shippingOpts)
   const finalTotalHuf = merchandiseTotalHuf + shippingHuf
   const freeShippingRemainingHuf =
     merchandiseTotalHuf <= 0 && pointsUsed > 0
       ? 0
-      : computeFreeShippingRemainingHuf(merchandiseTotalHuf)
+      : computeFreeShippingRemainingHuf(merchandiseTotalHuf, {
+          countryCode: shippingQuote?.countryCode,
+          carrierId: shippingQuote?.carrierId,
+          rules: shippingQuote?.rules,
+        })
 
   const stockSubtotal = lines
     .filter((l) => l.fulfillmentType === 'stock')

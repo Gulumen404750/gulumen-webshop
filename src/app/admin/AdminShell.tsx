@@ -33,6 +33,7 @@ const nav = [
   { href: '/admin/dashboard/gulumen-ai/storage', label: 'AI tárhely' },
   { href: '/admin/dashboard/gulumen-ai/consent', label: 'AI hozzájárulás' },
   { href: '/admin/dashboard/gulumen-ai/operations', label: 'AI üzemeltetés' },
+  { href: '/admin/dashboard/shipping', label: 'Szállítás' },
   { href: '/admin/dashboard/calls', label: 'Hívások' },
   { href: '/admin/dashboard/deal-popup', label: 'Akciós popup' },
   { href: '/admin/dashboard/settings', label: 'Beállítások' },

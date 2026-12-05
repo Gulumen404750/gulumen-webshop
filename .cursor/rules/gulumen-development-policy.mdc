@@ -183,6 +183,15 @@ Kötelező sorrend minden feladatnál:
 - Railway éles service: **gulumen-webshop** → `main` → `www.gulumen.com` (`docs/RAILWAY_DEPLOY.md`).
 - Checklist: `docs/MASTER_COMPLETION_CHECKLIST.md`.
 
+## Központi szállítás (shop / outlet / auction)
+
+- **Ingyenes szállítás webshop:** alapértelmezett **25 000 Ft** (HU) – `src/lib/shipping/free-shipping-rules.ts`; admin: `/admin/dashboard/shipping` (`Setting` `gulumen_free_shipping_rules_v1`). Országonként és **futáronként** (FOXPOST, Packeta, GLS, MPL, **DPD**) külön küszöb.
+- **Kosár / pénztár:** `freeShippingRemainingHuf` + automatikus 0 Ft szállítás a küszöb felett; checkout API `shippingQuote` + DB szabályok.
+- **Outlet:** külön csatorna-szabály – nem feltételezi a shop küszöböt.
+- **Aukció (magánszemély):** a webshop 25 000 Ft **nem** vonatkozik automatikusan; eladó: `shippingOptions.sellerOffersFreeShipping` a wizardban.
+- **Futár interfész:** `CourierProvider` + szimulált adapter; `SHIPPING_<CARRIER>_MODE` = `live` csak szerződés + tulajdonosi OK után. Valódi címke/feladás BÉTA alatt **tilos**.
+- **Adatvédelem:** postázási címek/telefon **nem** mennek AI tanításba (`userMayContributeToAiTraining` / cím-adatok kizárva).
+
 ## Szakasz végi jelentés (magyar)
 
 Minden szakasz végén rövid beszámoló:

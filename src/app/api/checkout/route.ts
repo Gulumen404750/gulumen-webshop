@@ -55,6 +55,9 @@ import {
   validateCouponPercent,
   FREE_SHIPPING_THRESHOLD,
 } from '@/lib/checkout'
+import { getFreeShippingRulesFromDb } from '@/lib/shipping/free-shipping-settings-db'
+import { resolveFreeShippingThresholdHuf } from '@/lib/shipping/free-shipping-rules'
+import { SHIPPING_CARRIER_IDS } from '@/lib/shipping/carriers'
 import { maybeSendOrderGroupConfirmationEmail } from '@/lib/order-email'
 import { resolveCheckoutCoupons } from '@/lib/coupon-checkout'
 import { getUserPromoCouponState } from '@/lib/promo-coupons'
@@ -129,6 +132,7 @@ const checkoutBodySchema = z.object({
   paymentMethod: z.enum(CHECKOUT_PAYMENT_METHODS).optional(),
   /** Felület nyelve – HUF (hu) / EUR (en, de, ro) terheléshez. */
   locale: z.enum(LOCALES).optional(),
+  shippingCarrier: z.enum(SHIPPING_CARRIER_IDS).optional(),
 })
 
 async function stripeSessionFailedResponse(
@@ -204,7 +208,14 @@ export async function POST(request: Request) {
     selectedCoupons: bodySelectedCoupons,
     paymentMethod: bodyPaymentMethod,
     locale: bodyLocale,
+    shippingCarrier: bodyShippingCarrier,
   } = parsed.data
+  const freeShippingRules = await getFreeShippingRulesFromDb()
+  const shippingQuote = {
+    countryCode: 'HU',
+    carrierId: bodyShippingCarrier,
+    rules: freeShippingRules,
+  }
   const paymentMethod = bodyPaymentMethod ?? DEFAULT_CHECKOUT_PAYMENT_METHOD
   const checkoutLocale = bodyLocale ?? 'hu'
   const chargeCurrency = resolveChargeCurrency(paymentMethod, checkoutLocale)
@@ -519,6 +530,7 @@ export async function POST(request: Request) {
     loyaltyPercent,
     abandonedCart: abandonedCartOffer,
     now,
+    shippingQuote,
   })
 
   let validatedPointsHuf = 0
@@ -543,6 +555,7 @@ export async function POST(request: Request) {
     luckySpin,
     loyaltyPercent,
     abandonedCart: abandonedCartOffer,
+    shippingQuote,
     points:
       validatedPointsHuf > 0 && checkoutUserId
         ? {
@@ -935,7 +948,14 @@ export async function POST(request: Request) {
       : undefined,
     shipping: {
       shippingHuf: totals.shippingHuf,
-      freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
+      freeShippingThreshold:
+        resolveFreeShippingThresholdHuf({
+          channel: 'shop',
+          merchandiseTotalHuf: totals.merchandiseTotalHuf,
+          countryCode: shippingQuote.countryCode,
+          carrierId: shippingQuote.carrierId,
+          rules: freeShippingRules,
+        }) ?? FREE_SHIPPING_THRESHOLD,
       freeShippingRemainingHuf: totals.freeShippingRemainingHuf,
     },
     totals: {

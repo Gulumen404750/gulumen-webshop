@@ -157,3 +157,5 @@ DATABASE_URL="postgresql://user:password@host:5432/dbname?sslmode=require"
 | `STRIPE_SECRET_KEY` (`sk_test_…`) | staging | Connect teszt checkout – éles `sk_live_` külön OK. |
 | `STRIPE_CONNECT_ACCOUNT_ID` | staging | Opcionális connected account destination. |
 | `CRON_SECRET` | staging + éles | `GET /api/cron/close-auctions`, `auction-notifications`. |
+| `SHIPPING_FOXPOST_MODE` / `PACKETA` / `GLS` / `MPL` / `DPD` | alap: hiányzik = **disabled** | `sandbox` vagy `live` – valódi feladás csak szerződés után. |
+| `SHIPPING_<CARRIER>_API_KEY` | opcionális | Futár API kulcs (szerveroldali). |
