@@ -18,7 +18,8 @@ import {
   useSortable,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Camera, GripVertical, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { Camera, GripVertical, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { AuctionPhotoEditorModal, type PhotoEditorResult } from '@/components/auction/AuctionPhotoEditorModal'
 import { AUCTION_MAX_PHOTOS, AUCTION_MIN_PHOTOS } from '@/lib/auction-image-limits'
 import { normalizeImageUrl } from '@/lib/product-images'
 import { compressImageFileForUpload } from '@/lib/client-image-compress'
@@ -33,6 +34,7 @@ export type AuctionImageSlot = {
   status: 'compressing' | 'uploading' | 'done' | 'error'
   progress: number
   errorCode?: string
+  contentRevision?: number
 }
 
 /** @deprecated használd AuctionImageSlot */
@@ -75,6 +77,7 @@ export function AuctionImageUploader({ images, onChange, onBusyChange }: Props) 
   const inputRef = useRef<HTMLInputElement>(null)
   const imagesRef = useRef(images)
   imagesRef.current = images
+  const [editorSlotId, setEditorSlotId] = useState<string | null>(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -183,6 +186,24 @@ export function AuctionImageUploader({ images, onChange, onBusyChange }: Props) 
   }
 
   const canAdd = images.length < AUCTION_MAX_PHOTOS
+  const editorSlot = editorSlotId ? images.find((s) => s.id === editorSlotId) : null
+
+  function applyEditorResult(slotId: string, result: PhotoEditorResult) {
+    const next = imagesRef.current.map((s) => {
+      if (s.id !== slotId) return s
+      if (s.localPreview.startsWith('blob:')) URL.revokeObjectURL(s.localPreview)
+      return {
+        ...s,
+        url: result.url,
+        localPreview: result.localPreview,
+        contentRevision: result.contentRevision,
+        status: 'done' as const,
+        progress: 100,
+      }
+    })
+    imagesRef.current = next
+    onChange(next)
+  }
 
   return (
     <div className="space-y-3">
@@ -205,6 +226,7 @@ export function AuctionImageUploader({ images, onChange, onBusyChange }: Props) 
                   const file = fileBySlotRef.current.get(slot.id)
                   void retrySlot(slot, file)
                 }}
+                onEdit={() => setEditorSlotId(slot.id)}
               />
             ))}
             {canAdd && (
@@ -260,6 +282,16 @@ export function AuctionImageUploader({ images, onChange, onBusyChange }: Props) 
           />
         </label>
       </div>
+
+      {editorSlot && (
+        <AuctionPhotoEditorModal
+          open
+          imageSrc={editorSlot.url || editorSlot.localPreview}
+          contentRevision={editorSlot.contentRevision}
+          onClose={() => setEditorSlotId(null)}
+          onSaved={(result) => applyEditorResult(editorSlot.id, result)}
+        />
+      )}
     </div>
   )
 }
@@ -270,12 +302,14 @@ function SortableThumb({
   t,
   onRemove,
   onRetry,
+  onEdit,
 }: {
   slot: AuctionImageSlot
   index: number
   t: (key: string, vars?: Record<string, string | number>) => string
   onRemove: () => void
   onRetry: () => void
+  onEdit: () => void
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: slot.id,
@@ -301,8 +335,18 @@ function SortableThumb({
       <span className="absolute top-1 left-1 rounded-md bg-black/65 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
         {index + 1}
       </span>
+      {slot.status === 'done' && (
+        <button
+          type="button"
+          className="absolute top-1 right-1 p-1 rounded-md bg-black/60 text-white hover:bg-black/80"
+          aria-label={t('auction.editor.open')}
+          onClick={onEdit}
+        >
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+      )}
       {isCover && slot.status === 'done' && (
-        <span className="absolute top-1 right-1 rounded-md bg-violet-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+        <span className="absolute top-8 right-1 rounded-md bg-violet-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
           {t('auction.upload.cover')}
         </span>
       )}
@@ -361,6 +405,7 @@ export function serializeAuctionImagesForDraft(slots: AuctionImageSlot[]): Aucti
       url: s.url,
       status: 'done' as const,
       progress: 100,
+      contentRevision: s.contentRevision ?? 0,
     }))
 }
 

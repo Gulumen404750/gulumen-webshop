@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { analyzeListingFromImages, logAuctionVisionUsage } from '@/lib/auction-listing-vision'
 import { fingerprintImageUrls } from '@/lib/auction-vision-fingerprint'
-import { normalizeImageUrl, isValidImageUrl } from '@/lib/product-images'
+import { normalizeImageUrl } from '@/lib/product-images'
+import { toVisionAccessibleImageUrls } from '@/lib/vision-image-urls'
 import { isGulumenAiConfigured, getGulumenAiConfigFromEnv } from '@/lib/gulumen-ai'
 import { checkGulumenAiDailyLimit } from '@/lib/gulumen-ai/limits'
 import { getCachedListingVision, setCachedListingVision } from '@/lib/gulumen-ai/vision-cache'
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
   const userId = await resolveSessionUserId(session)
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
-  let body: { imageUrls?: unknown; sellerHint?: unknown }
+  let body: { imageUrls?: unknown; sellerHint?: unknown; forceRefresh?: unknown }
   try {
     body = await request.json()
   } catch {
@@ -24,14 +25,21 @@ export async function POST(request: Request) {
   }
 
   const raw = Array.isArray(body.imageUrls) ? body.imageUrls : []
-  const imageUrls = raw
-    .filter((u): u is string => typeof u === 'string')
-    .map((u) => normalizeImageUrl(u))
-    .filter(isValidImageUrl)
-    .slice(0, 5)
+  const imageUrls = toVisionAccessibleImageUrls(
+    raw
+      .filter((u): u is string => typeof u === 'string')
+      .map((u) => normalizeImageUrl(u))
+  ).slice(0, 5)
 
   if (imageUrls.length === 0) {
-    return NextResponse.json({ error: 'missing_image_urls' }, { status: 400 })
+    return NextResponse.json(
+      {
+        error: 'missing_image_urls',
+        message:
+          'A képeknek előbb szerverre kell kerülniük (feltöltés befejezése), és nyilvános CDN URL szükséges.',
+      },
+      { status: 400 }
+    )
   }
 
   if (!isGulumenAiConfigured(getGulumenAiConfigFromEnv())) {
@@ -60,9 +68,12 @@ export async function POST(request: Request) {
   }
 
   const fingerprint = fingerprintImageUrls(imageUrls)
-  const cached = await getCachedListingVision(fingerprint)
-  if (cached) {
-    return NextResponse.json({ ok: true, fingerprint, suggestion: cached, fromCache: true })
+  const forceRefresh = body.forceRefresh === true
+  if (!forceRefresh) {
+    const cached = await getCachedListingVision(fingerprint)
+    if (cached) {
+      return NextResponse.json({ ok: true, fingerprint, suggestion: cached, fromCache: true })
+    }
   }
 
   const sellerHint = typeof body.sellerHint === 'string' ? body.sellerHint : undefined

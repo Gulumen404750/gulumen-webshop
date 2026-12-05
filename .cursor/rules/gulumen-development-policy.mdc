@@ -137,8 +137,9 @@ Kötelező sorrend minden feladatnál:
 
 ## Aukciós termékadatok – AI képfelismerés + Vinted mezők
 
-- **2. lépés (Termék):** „✨ Termék felismerése AI-val” → `POST /api/me/auction/vision/analyze` multimodális elemzés (feltöltött URL-ek, max. 3–5 kép, `detail: low`). Kulcsszavas `/api/auction/ai-suggest` **nem** helyettesíti a fotóalapú feltöltést; kulcs hiányában 503, ne sablon/hallucináció.
-- **Mezők:** kereshető kategória-fa (`AuctionCategoryNode` DB + seed), márka, kategóriafüggő méret, színkörök (többválasztás), anyagok (többválasztás), állapot lista + hibák. Piszkozat: `touched` + `aiVisionCache` (fingerprint) – ne írja felül a kézzel javított mezőket, ne elemezze újra ugyanazt a képsort.
+- **2. lépés (Termék):** belépéskor automatikus elemzés („A GULUMEN AI elemzi a termékfotókat…”) + „Újraelemzés AI-val” → `POST /api/me/auction/vision/analyze` (nyilvános **https** CDN URL, blob/relatív **tilos**; `toVisionAccessibleImageUrls`; max. 5 kép, `detail: auto`). Kulcsszavas `/api/auction/ai-suggest` **nem** helyettesíti a fotóalapú feltöltést.
+- **Mezők:** kereshető kategória-fa (`AuctionCategoryNode` DB + seed), márka, kategóriafüggő méret, színkörök (többválasztás), anyagok (többválasztás), állapot lista + hibák. **DB piszkozat:** `AuctionListingDraft` – `/api/me/auction/drafts`, `/profil/aukcio/piszkozataim`, autosave „Piszkozat mentve ✓”. `touched` + `aiVisionCache` + `contentRevision` fingerprint – képcsere törli a nem szerkesztett AI-mezőket; ne elemezze újra változatlan képet.
+- **Fotószerkesztő:** ceruza ikon → forgatás, fényerő/kontraszt, zoom; mentés ugyanazon slotra (új CDN URL, nincs duplikált kártya).
 - **Listing DB:** `categoryNodeId`, `colors[]`, `materials[]`, szűrés a katalógus/keresőben (márka, méret, szín, kategória).
 - **Központi GULUMEN AI-asszisztens:** `src/lib/gulumen-ai/assistant.ts` – **egy** asszisztens identitás (`gulumen-cx-handbook` + `chat.systemPrompt` változatlanul); vásárlói `/api/chat` → `runGulumenAssistantChat`; aukció vision → `buildGulumenVisionPromptAppendix` + ugyanaz a motor. Ne külön „mini-asszisztenseket” építeni.
 - **Tartós tudásbázis:** `GulumenAiKnowledgeEntry` (jóváhagyott / `pending_review`); eladói javítás közzétételkor `captureAuctionListingAiCorrections` – **nem** kerül automatikusan jóváhagyott státuszba. Napló: `GulumenAiLearningLog`.
@@ -155,6 +156,7 @@ Kötelező sorrend minden feladatnál:
 
 ## Aukciós termékfotók feltöltése
 
+- **Piszkozat:** képek és szerkesztések a `AuctionListingDraft.payload` JSON-ban (nem localStorage). Új feltöltés: `/auction/create` mindig új piszkozat; folytatás: `?draft=`. Közzététel után `publishedListingId` – ne duplikáljon hirdetést.
 - **Kliens:** böngészőben WebP tömörítés max. **1920 px**, cél ~150–500 KB; azonnali blob előnézet; **2–3 párhuzamos** feltöltés; XHR százalék; automatikus + manuális **újrapróbálás** képenként.
 - **Szerver:** `clientOptimized` WebP esetén Sharp kihagyása (Railway CPU/timeout); `maxDuration` 120s az upload útvonalon.
 - **UX:** vízszintes görgethető sáv, sorszám, drag-and-drop (touch + egér); bal első = **borítókép** („Borítókép” jelv); max 20 kép.
