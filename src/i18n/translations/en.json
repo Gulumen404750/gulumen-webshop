@@ -1,6 +1,20 @@
 {
+  "channelNav": {
+    "shopLabel": "Gulumen Shop",
+    "auctionLabel": "Gulumen Auction",
+    "shopAll": "All products",
+    "shop3d": "3D printing",
+    "shopOutlet": "Outlet",
+    "auctionBrowse": "Marketplace",
+    "auctionCategories": "Categories",
+    "auctionCreate": "Sell",
+    "auctionMyBids": "My bids",
+    "auctionMyListings": "My listings"
+  },
   "nav": {
     "menu": "Menu",
+    "shop": "Shop",
+    "auction": "Auction",
     "products": "Products",
     "allProducts": "All products",
     "new": "New",

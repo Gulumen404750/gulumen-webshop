@@ -1,0 +1,283 @@
+import { prisma, isDbConfigured } from '@/lib/prisma'
+import { placeBidOnListing, closeListing, type AuctionEngineListing } from '@/lib/auction-bidding-engine'
+import { computeMarketplaceFees, getMarketplaceFeeConfig } from '@/lib/marketplace-fees'
+import { registerInventoryChannelLock, type InventoryLockStore } from '@/lib/inventory-channel-lock'
+
+export type PublicAuctionListing = {
+  id: string
+  title: string
+  description: string
+  currentPriceHuf: number
+  startPriceHuf: number
+  endsAt: Date
+  status: string
+  bidCount: number
+}
+
+const memoryLocks: InventoryLockStore = new Map()
+
+function mapListing(row: {
+  id: string
+  title: string
+  description: string
+  currentPriceHuf: number
+  startPriceHuf: number
+  endsAt: Date
+  status: string
+  _count?: { bids: number }
+}): PublicAuctionListing {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    currentPriceHuf: row.currentPriceHuf,
+    startPriceHuf: row.startPriceHuf,
+    endsAt: row.endsAt,
+    status: row.status,
+    bidCount: row._count?.bids ?? 0,
+  }
+}
+
+export async function getAuctionListingsPublic(params: {
+  status?: string
+  limit?: number
+}): Promise<PublicAuctionListing[]> {
+  if (!isDbConfigured()) return []
+  const limit = Math.min(params.limit ?? 24, 100)
+  const rows = await prisma.auctionListing.findMany({
+    where: { status: params.status ?? 'active' },
+    orderBy: { endsAt: 'asc' },
+    take: limit,
+    include: { _count: { select: { bids: true } } },
+  })
+  return rows.map(mapListing)
+}
+
+export async function getAuctionListingPublic(id: string): Promise<
+  | (PublicAuctionListing & {
+      bidIncrementHuf: number | null
+      reservePriceHuf: number | null
+      bids: { amountHuf: number; createdAt: Date; bidderUserId: string }[]
+    })
+  | null
+> {
+  if (!isDbConfigured()) return null
+  const row = await prisma.auctionListing.findUnique({
+    where: { id },
+    include: {
+      _count: { select: { bids: true } },
+      bids: { orderBy: { createdAt: 'desc' }, take: 20 },
+    },
+  })
+  if (!row) return null
+  return {
+    ...mapListing(row),
+    bidIncrementHuf: row.bidIncrementHuf,
+    reservePriceHuf: row.reservePriceHuf,
+    bids: row.bids.map((b) => ({
+      amountHuf: b.amountHuf,
+      createdAt: b.createdAt,
+      bidderUserId: b.bidderUserId,
+    })),
+  }
+}
+
+export async function ensureSellerProfile(userId: string, displayName: string) {
+  return prisma.sellerProfile.upsert({
+    where: { userId },
+    create: { userId, displayName, sellerType: 'private' },
+    update: {},
+  })
+}
+
+export async function createAuctionListing(input: {
+  userId: string
+  displayName: string
+  title: string
+  description: string
+  startPriceHuf: number
+  durationDays: number
+  bidIncrementHuf?: number
+  reservePriceHuf?: number
+  shopProductId?: string
+  shopSku?: string
+}) {
+  const seller = await ensureSellerProfile(input.userId, input.displayName)
+  const days = Math.min(30, Math.max(1, input.durationDays))
+  const endsAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000)
+
+  if (input.shopSku || input.shopProductId) {
+    registerInventoryChannelLock(memoryLocks, {
+      sku: input.shopSku,
+      productId: input.shopProductId,
+      channel: 'auction',
+      referenceId: `new:${seller.id}`,
+    })
+  }
+
+  return prisma.auctionListing.create({
+    data: {
+      sellerProfileId: seller.id,
+      title: input.title,
+      description: input.description,
+      startPriceHuf: input.startPriceHuf,
+      currentPriceHuf: 0,
+      bidIncrementHuf: input.bidIncrementHuf ?? null,
+      reservePriceHuf: input.reservePriceHuf ?? null,
+      status: 'active',
+      endsAt,
+      shopProductId: input.shopProductId ?? null,
+      shopSku: input.shopSku ?? null,
+    },
+  })
+}
+
+export async function placeAuctionBid(input: {
+  listingId: string
+  bidderUserId: string
+  amountHuf: number
+  idempotencyKey?: string
+}) {
+  if (input.idempotencyKey) {
+    const existing = await prisma.auctionBid.findUnique({
+      where: { idempotencyKey: input.idempotencyKey },
+    })
+    if (existing) return { ok: true as const, bidId: existing.id, duplicate: true }
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const listing = await tx.auctionListing.findUnique({
+      where: { id: input.listingId },
+      include: {
+        seller: true,
+        autoBids: true,
+        bids: { orderBy: { amountHuf: 'desc' }, take: 1 },
+        _count: { select: { bids: true } },
+      },
+    })
+    if (!listing) return { ok: false as const, code: 'not_found' }
+
+    const engine: AuctionEngineListing = {
+      id: listing.id,
+      sellerUserId: listing.seller.userId,
+      startPriceHuf: listing.startPriceHuf,
+      currentPriceHuf: listing.currentPriceHuf,
+      bidIncrementHuf: listing.bidIncrementHuf,
+      reservePriceHuf: listing.reservePriceHuf,
+      status: listing.status,
+      endsAt: listing.endsAt,
+      bidCount: listing._count.bids,
+      highBidderUserId: listing.bids[0]?.bidderUserId ?? null,
+    }
+
+    const result = placeBidOnListing({
+      listing: engine,
+      bidderUserId: input.bidderUserId,
+      bidAmountHuf: input.amountHuf,
+      autoBids: listing.autoBids.map((a) => ({ userId: a.userId, maxAmountHuf: a.maxAmountHuf })),
+    })
+    if (!result.ok) return result
+
+    for (const pb of result.placedBids) {
+      await tx.auctionBid.create({
+        data: {
+          listingId: listing.id,
+          bidderUserId: pb.userId,
+          amountHuf: pb.amountHuf,
+          isProxyDerived: pb.isProxyDerived,
+          idempotencyKey:
+            pb === result.placedBids[result.placedBids.length - 1]
+              ? input.idempotencyKey
+              : undefined,
+        },
+      })
+    }
+
+    await tx.auctionListing.update({
+      where: { id: listing.id },
+      data: {
+        currentPriceHuf: result.listing.currentPriceHuf,
+        endsAt: result.extendedEndsAt ?? result.listing.endsAt,
+        version: { increment: 1 },
+      },
+    })
+
+    const lastBid = await tx.auctionBid.findFirst({
+      where: { listingId: listing.id },
+      orderBy: { createdAt: 'desc' },
+    })
+    return { ok: true as const, bidId: lastBid?.id ?? '', duplicate: false }
+  })
+}
+
+export async function setAuctionAutoBid(input: {
+  listingId: string
+  userId: string
+  maxAmountHuf: number
+}) {
+  await prisma.auctionAutoBid.upsert({
+    where: { listingId_userId: { listingId: input.listingId, userId: input.userId } },
+    create: {
+      listingId: input.listingId,
+      userId: input.userId,
+      maxAmountHuf: input.maxAmountHuf,
+    },
+    update: { maxAmountHuf: input.maxAmountHuf },
+  })
+  return placeAuctionBid({
+    listingId: input.listingId,
+    bidderUserId: input.userId,
+    amountHuf: input.maxAmountHuf,
+  })
+}
+
+export async function closeExpiredAuctions(now = new Date()) {
+  if (!isDbConfigured()) return { closed: 0 }
+  const expired = await prisma.auctionListing.findMany({
+    where: { status: 'active', endsAt: { lte: now } },
+    include: { bids: { orderBy: { amountHuf: 'desc' }, take: 1 } },
+  })
+  const feeConfig = await getMarketplaceFeeConfig()
+  let closed = 0
+  for (const row of expired) {
+    const engine: AuctionEngineListing = {
+      id: row.id,
+      sellerUserId: '',
+      startPriceHuf: row.startPriceHuf,
+      currentPriceHuf: row.currentPriceHuf,
+      bidIncrementHuf: row.bidIncrementHuf,
+      reservePriceHuf: row.reservePriceHuf,
+      status: row.status,
+      endsAt: row.endsAt,
+      bidCount: row.bids.length,
+      highBidderUserId: row.bids[0]?.bidderUserId ?? null,
+    }
+    const outcome = closeListing(engine, now)
+    if (outcome.status === 'sold' && outcome.winnerUserId) {
+      const fees = computeMarketplaceFees(outcome.finalPriceHuf, feeConfig)
+      await prisma.$transaction([
+        prisma.auctionListing.update({
+          where: { id: row.id },
+          data: { status: 'sold' },
+        }),
+        prisma.auctionOrder.create({
+          data: {
+            listingId: row.id,
+            buyerUserId: outcome.winnerUserId,
+            finalPriceHuf: outcome.finalPriceHuf,
+            sellerFeeHuf: fees.sellerFeeHuf,
+            buyerFeeHuf: fees.buyerFeeHuf,
+            status: 'pending_payment',
+          },
+        }),
+      ])
+    } else {
+      await prisma.auctionListing.update({
+        where: { id: row.id },
+        data: { status: 'ended' },
+      })
+    }
+    closed += 1
+  }
+  return { closed }
+}

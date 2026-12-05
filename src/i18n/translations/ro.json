@@ -1,6 +1,20 @@
 {
+  "channelNav": {
+    "shopLabel": "Gulumen Shop",
+    "auctionLabel": "Gulumen Licitație",
+    "shopAll": "Toate produsele",
+    "shop3d": "Imprimare 3D",
+    "shopOutlet": "Outlet",
+    "auctionBrowse": "Piață",
+    "auctionCategories": "Categorii",
+    "auctionCreate": "Vinde",
+    "auctionMyBids": "Ofertele mele",
+    "auctionMyListings": "Anunțurile mele"
+  },
   "nav": {
     "menu": "Meniu",
+    "shop": "Shop",
+    "auction": "Licitație",
     "products": "Produse",
     "allProducts": "Toate produsele",
     "new": "Noutăți",

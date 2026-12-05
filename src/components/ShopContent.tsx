@@ -1,6 +1,8 @@
 'use client'
 
-import { useSearchParams, useRouter } from 'next/navigation'
+import { usePathname, useSearchParams, useRouter } from 'next/navigation'
+import { ShopChannelNav } from '@/components/ShopChannelNav'
+import { shopListPath, type ShopSegment } from '@/lib/shop-routes'
 import { useMemo, useCallback, useState, useEffect } from 'react'
 import { mockProducts, getCategoryName, threeDSubcategories, is3DProduct } from '@/lib/data'
 import type { Product } from '@/lib/data'
@@ -22,15 +24,35 @@ type SortOption = 'newest' | 'price-asc' | 'price-desc'
 type ShopContentProps = {
   /** Szerverről betöltött stock termékek (DB vagy mock). Ha nincs megadva, mockProducts-ból szűr. */
   initialProducts?: Product[]
+  /** /shop szegmens – URL kategória helyett (2. szakasz). */
+  shopSegment?: ShopSegment
+  /** Lista oldal alap útvonal (query sync). */
+  listBasePath?: string
 }
 
-export function ShopContent({ initialProducts }: ShopContentProps = {}) {
+export function ShopContent({ initialProducts, shopSegment, listBasePath }: ShopContentProps = {}) {
   const stockProducts = initialProducts ?? defaultStockProducts
   const { t, locale } = useLocale()
   const router = useRouter()
+  const pathname = usePathname()
   const searchParams = useSearchParams()
 
-  const categoryParam = searchParams.get('kategoria') ?? ''
+  const effectiveListBase =
+    listBasePath ??
+    (pathname.startsWith('/shop')
+      ? pathname
+      : shopSegment && shopSegment !== 'all'
+        ? shopListPath(shopSegment)
+        : '/termekek')
+
+  const categoryFromSegment =
+    shopSegment === '3d-printing'
+      ? '3d-nyomtatott'
+      : shopSegment === 'outlet'
+        ? '__outlet__'
+        : ''
+
+  const categoryParam = categoryFromSegment || (searchParams.get('kategoria') ?? '')
   const subParam = searchParams.get('sub') ?? ''
   const searchQuery = searchParams.get('kereses') ?? ''
   const sizeFilter = searchParams.get('size') ?? ''
@@ -47,9 +69,10 @@ export function ShopContent({ initialProducts }: ShopContentProps = {}) {
         if (value === '' || value === 'newest') next.delete(key)
         else next.set(key, value)
       }
-      router.replace(`/termekek?${next.toString()}`, { scroll: false })
+      const qs = next.toString()
+      router.replace(qs ? `${effectiveListBase}?${qs}` : effectiveListBase, { scroll: false })
     },
-    [router, searchParams]
+    [router, searchParams, effectiveListBase]
   )
   const setSub = useCallback(
     (sub: string) => setParams({ sub }),
@@ -59,11 +82,15 @@ export function ShopContent({ initialProducts }: ShopContentProps = {}) {
   /** Az aktuális nézet alap listája. Keresésnél a teljes kínálat, különben 3D (alap) vagy a választott kategória. */
   const productsForView = useMemo(() => {
     if (searchQuery) return stockProducts
-    if (categoryParam === '3d-nyomtatott' || !categoryParam) {
+    if (categoryParam === '__outlet__') {
+      return stockProducts.filter((p) => !is3DProduct(p))
+    }
+    if (categoryParam === '3d-nyomtatott' || (!categoryParam && shopSegment !== 'outlet')) {
       return stockProducts.filter((p) => is3DProduct(p))
     }
+    if (!categoryParam) return stockProducts.filter((p) => is3DProduct(p))
     return stockProducts.filter((p) => !is3DProduct(p) && p.category === categoryParam)
-  }, [categoryParam, stockProducts, searchQuery])
+  }, [categoryParam, stockProducts, searchQuery, shopSegment])
 
   const filtered = useMemo(() => {
     let list = [...productsForView]
@@ -134,6 +161,7 @@ export function ShopContent({ initialProducts }: ShopContentProps = {}) {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <ShopChannelNav />
       <h1 className="font-heading text-2xl font-bold text-foreground mb-2">{pageTitle}</h1>
       {searchQuery && (
         <p className="text-muted text-sm mb-6">

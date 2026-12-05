@@ -32,6 +32,9 @@ const nextConfig = {
         destination: '/termek/:slug',
         permanent: false,
       },
+      { source: '/termekek', destination: '/shop', permanent: false },
+      { source: '/account', destination: '/profil', permanent: false },
+      { source: '/account/:path*', destination: '/profil/:path*', permanent: false },
     ]
   },
   async headers() {

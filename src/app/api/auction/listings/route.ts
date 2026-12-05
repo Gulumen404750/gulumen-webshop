@@ -1,0 +1,47 @@
+import { NextResponse } from 'next/server'
+import { getSession, resolveSessionUserId } from '@/lib/auth'
+import { createAuctionListing, getAuctionListingsPublic } from '@/lib/auction-service'
+
+export async function GET(request: Request) {
+  const url = new URL(request.url)
+  const status = url.searchParams.get('status') ?? 'active'
+  const listings = await getAuctionListingsPublic({ status })
+  return NextResponse.json({ listings })
+}
+
+export async function POST(request: Request) {
+  const session = await getSession(request)
+  if (!session) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  const userId = await resolveSessionUserId(session)
+  if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return NextResponse.json({ error: 'invalid_json' }, { status: 400 })
+  }
+  const data = body as Record<string, unknown>
+  const title = String(data.title ?? '').trim()
+  const description = String(data.description ?? '').trim()
+  const startPriceHuf = Number(data.startPriceHuf)
+  const durationDays = Number(data.durationDays ?? 7)
+  if (!title || !Number.isFinite(startPriceHuf) || startPriceHuf < 1) {
+    return NextResponse.json({ error: 'validation' }, { status: 400 })
+  }
+
+  const displayName = session?.email?.split('@')[0] ?? 'Eladó'
+  const listing = await createAuctionListing({
+    userId,
+    displayName,
+    title,
+    description,
+    startPriceHuf,
+    durationDays,
+    bidIncrementHuf: data.bidIncrementHuf != null ? Number(data.bidIncrementHuf) : undefined,
+    reservePriceHuf: data.reservePriceHuf != null ? Number(data.reservePriceHuf) : undefined,
+    shopProductId: data.shopProductId != null ? String(data.shopProductId) : undefined,
+    shopSku: data.shopSku != null ? String(data.shopSku) : undefined,
+  })
+  return NextResponse.json({ listing }, { status: 201 })
+}

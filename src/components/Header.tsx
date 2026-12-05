@@ -93,6 +93,18 @@ export function Header() {
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 overflow-visible">
           <div className="flex items-center gap-1.5 sm:gap-3 h-14 sm:h-16 min-w-0 overflow-visible">
             <Link
+              href="/shop"
+              className="hidden sm:inline-flex text-sm font-semibold text-foreground hover:text-accent px-2"
+            >
+              {t('nav.shop')}
+            </Link>
+            <Link
+              href="/auction"
+              className="hidden sm:inline-flex text-sm font-semibold text-foreground hover:text-accent px-2"
+            >
+              {t('nav.auction')}
+            </Link>
+            <Link
               href="/"
               className="flex items-center gap-2 min-w-0 shrink-0"
               onClick={() => {
@@ -120,7 +132,7 @@ export function Header() {
                 onMouseLeave={() => setProductsOpen(false)}
               >
                 <Link
-                  href="/termekek?kategoria=3d-nyomtatott"
+                  href="/shop/3d-printing"
                   className={`text-sm font-medium leading-none transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 h-full px-2 lg:px-3 py-1 ${
                     is3DProductsActive ? 'text-accent' : 'text-foreground hover:text-accent'
                   }`}
@@ -146,7 +158,7 @@ export function Header() {
                         {threeDCat && (
                           <li>
                             <Link
-                              href="/termekek?kategoria=3d-nyomtatott"
+                              href="/shop/3d-printing"
                               className={`flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold transition-colors ${
                                 is3DParentActive
                                   ? 'bg-[var(--border)] text-accent'
@@ -414,7 +426,7 @@ export function Header() {
                     <ul className="mt-1 ml-2 border-l border-[var(--border)] pl-2 space-y-0.5">
                       <li>
                         <Link
-                          href="/termekek?kategoria=3d-nyomtatott"
+                          href="/shop/3d-printing"
                           className="block px-3 py-2.5 text-sm font-medium text-foreground hover:bg-[var(--border)] rounded-lg"
                           onClick={closeMobileNav}
                         >

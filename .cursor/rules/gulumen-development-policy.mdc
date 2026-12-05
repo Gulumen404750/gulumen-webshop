@@ -61,7 +61,7 @@ Részletes sorrend és függőségek: `docs/DEVELOPMENT_ROADMAP.md`.
 - Meglévő adatok **törlése** és tartalom **indokolatlan felülírása** tilos.
 - **Titkos kulcsok / jelszavak** nem kerülhetnek a repóba és nem jelenhetnek meg a felhasználónak.
 
-**Ne ugorj szakaszt** tulajdonosi utasítás nélkül. Szakasz végén **állj meg**, várd a következő utasítást.
+**Sorrend:** az eredeti 1–10 (11) szakasz szerint haladj (`docs/DEVELOPMENT_ROADMAP.md` + `docs/MASTER_REQUIREMENTS.md`). Szakasz után: teszt, dokumentáció, majd **következő szakasz automatikusan** (tulajdonos 2026-12 felülírás). Megállás csak kritikus hiba, hiányzó hozzáférés vagy nélkülözhetetlen döntés esetén.
 
 ## Git és ágak
 

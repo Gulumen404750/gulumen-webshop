@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest'
+import {
+  applyAntiSniping,
+  closeListing,
+  placeBidOnListing,
+  type AuctionEngineListing,
+} from '@/lib/auction-bidding-engine'
+
+function baseListing(over: Partial<AuctionEngineListing> = {}): AuctionEngineListing {
+  const endsAt = new Date('2026-12-10T12:00:00Z')
+  return {
+    id: 'L1',
+    sellerUserId: 'seller',
+    startPriceHuf: 1000,
+    currentPriceHuf: 0,
+    bidIncrementHuf: 100,
+    reservePriceHuf: null,
+    status: 'active',
+    endsAt,
+    bidCount: 0,
+    highBidderUserId: null,
+    ...over,
+  }
+}
+
+describe('auction-bidding-engine', () => {
+  it('1 – first manual bid at start price', () => {
+    const r = placeBidOnListing({
+      listing: baseListing(),
+      bidderUserId: 'u1',
+      bidAmountHuf: 1000,
+      autoBids: [],
+    })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.listing.currentPriceHuf).toBe(1000)
+    expect(r.listing.highBidderUserId).toBe('u1')
+  })
+
+  it('2 – rejects bid below minimum increment', () => {
+    const r = placeBidOnListing({
+      listing: baseListing({ currentPriceHuf: 1000, bidCount: 1, highBidderUserId: 'u0' }),
+      bidderUserId: 'u1',
+      bidAmountHuf: 1050,
+      autoBids: [],
+    })
+    expect(r.ok).toBe(false)
+    if (r.ok) return
+    expect(r.code).toBe('bid_too_low')
+  })
+
+  it('3 – proxy auto-bid counters challenger', () => {
+    const r = placeBidOnListing({
+      listing: baseListing({ currentPriceHuf: 1000, bidCount: 1, highBidderUserId: 'u0' }),
+      bidderUserId: 'u1',
+      bidAmountHuf: 1500,
+      autoBids: [{ userId: 'u0', maxAmountHuf: 5000 }],
+    })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.listing.highBidderUserId).toBe('u0')
+    expect(r.listing.currentPriceHuf).toBe(1600)
+  })
+
+  it('4 – challenger proxy wins higher max', () => {
+    const r = placeBidOnListing({
+      listing: baseListing({ currentPriceHuf: 1000, bidCount: 1, highBidderUserId: 'u0' }),
+      bidderUserId: 'u1',
+      bidAmountHuf: 2000,
+      autoBids: [
+        { userId: 'u0', maxAmountHuf: 1500 },
+        { userId: 'u1', maxAmountHuf: 3000 },
+      ],
+    })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.listing.highBidderUserId).toBe('u1')
+    expect(r.listing.currentPriceHuf).toBeGreaterThanOrEqual(1600)
+  })
+
+  it('5 – tie max keeps incumbent', () => {
+    const r = placeBidOnListing({
+      listing: baseListing({ currentPriceHuf: 2000, bidCount: 2, highBidderUserId: 'u0' }),
+      bidderUserId: 'u1',
+      bidAmountHuf: 2500,
+      autoBids: [
+        { userId: 'u0', maxAmountHuf: 2500 },
+        { userId: 'u1', maxAmountHuf: 2500 },
+      ],
+    })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.listing.highBidderUserId).toBe('u0')
+  })
+
+  it('6 – anti-sniping extends end time', () => {
+    const endsAt = new Date('2026-12-10T12:00:00Z')
+    const now = new Date(endsAt.getTime() - 60_000)
+    const extended = applyAntiSniping(endsAt, now)
+    expect(extended?.getTime()).toBe(endsAt.getTime() + 2 * 60 * 1000)
+  })
+
+  it('7 – self bid forbidden', () => {
+    const r = placeBidOnListing({
+      listing: baseListing(),
+      bidderUserId: 'seller',
+      bidAmountHuf: 1000,
+      autoBids: [],
+    })
+    expect(r.ok).toBe(false)
+  })
+
+  it('8 – ended auction rejected', () => {
+    const r = placeBidOnListing({
+      listing: baseListing({ endsAt: new Date('2020-01-01') }),
+      bidderUserId: 'u1',
+      bidAmountHuf: 1000,
+      autoBids: [],
+      now: new Date('2026-01-01'),
+    })
+    expect(r.ok).toBe(false)
+  })
+
+  it('9 – close without bids', () => {
+    const c = closeListing(baseListing(), new Date('2026-12-11'))
+    expect(c.winnerUserId).toBeNull()
+    expect(c.status).toBe('ended')
+  })
+
+  it('10 – close with winner', () => {
+    const c = closeListing(
+      baseListing({ currentPriceHuf: 5000, bidCount: 3, highBidderUserId: 'u9' }),
+      new Date('2026-12-11')
+    )
+    expect(c.status).toBe('sold')
+    expect(c.winnerUserId).toBe('u9')
+  })
+
+  it('11 – reserve not met', () => {
+    const c = closeListing(
+      baseListing({
+        currentPriceHuf: 500,
+        bidCount: 1,
+        highBidderUserId: 'u1',
+        reservePriceHuf: 2000,
+      }),
+      new Date('2026-12-11')
+    )
+    expect(c.winnerUserId).toBeNull()
+  })
+
+  it('12 – idempotent path: already high bidder blocked', () => {
+    const r = placeBidOnListing({
+      listing: baseListing({ currentPriceHuf: 1500, bidCount: 1, highBidderUserId: 'u1' }),
+      bidderUserId: 'u1',
+      bidAmountHuf: 2000,
+      autoBids: [],
+    })
+    expect(r.ok).toBe(false)
+  })
+})

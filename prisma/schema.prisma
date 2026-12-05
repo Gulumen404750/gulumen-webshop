@@ -68,9 +68,29 @@ model Product {
   sortOrder        Int?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  shopVariants     ShopProductVariant[]
 
   @@index([active, archived])
   @@index([category, active])
+}
+
+/// Fix áras méret/SKU változat (outlet – pl. cipőméretenként készlet és ár).
+model ShopProductVariant {
+  id              String   @id @default(cuid())
+  productId       String
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size            String?
+  label           String?
+  sku             String   @unique @db.VarChar(50)
+  stock           Int      @default(0)
+  purchaseCostHuf Int?
+  priceHuf        Int?
+  priceEur        Int?
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([productId, active])
 }
 
 /// Kuponok / kedvezmények – adminból kezelhetők.
@@ -161,6 +181,108 @@ model User {
   giftPointGrants GiftPointGrant[]
   claimedGiftPointCodes GiftPointCode[] @relation("ClaimedGiftPointCodes")
   giftPointBatchesCreated GiftPointBatch[]
+  sellerProfile           SellerProfile?
+  auctionBids             AuctionBid[]
+  auctionAutoBids         AuctionAutoBid[]
+  auctionOrdersAsBuyer    AuctionOrder[]    @relation("AuctionOrderBuyer")
+}
+
+/// Marketplace eladói profil (magán / vállalkozás / Gulumen official).
+model SellerProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// private | business | official
+  sellerType      String   @default("private")
+  displayName     String
+  businessName    String?
+  taxId           String?
+  verified        Boolean  @default(false)
+  suspended       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  listings        AuctionListing[]
+
+  @@index([sellerType, verified])
+}
+
+/// Nyilvános aukciós tétel (külön a shop Order-től).
+model AuctionListing {
+  id                String   @id @default(cuid())
+  sellerProfileId   String
+  seller            SellerProfile @relation(fields: [sellerProfileId], references: [id], onDelete: Cascade)
+  title             String
+  description       String   @default("") @db.Text
+  startPriceHuf     Int
+  currentPriceHuf   Int      @default(0)
+  bidIncrementHuf   Int?
+  reservePriceHuf   Int?
+  buyNowPriceHuf    Int?
+  currency          String   @default("HUF")
+  status            String   @default("draft")
+  startsAt          DateTime @default(now())
+  endsAt            DateTime
+  /// Opcionális shop Product / SKU – inventory channel lock.
+  shopProductId     String?
+  shopSku           String?
+  winningBidId      String?
+  /// active | ended | cancelled | sold
+  version           Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  bids              AuctionBid[]
+  autoBids          AuctionAutoBid[]
+  order             AuctionOrder?
+
+  @@index([status, endsAt])
+  @@index([shopSku])
+  @@index([shopProductId])
+}
+
+model AuctionBid {
+  id              String   @id @default(cuid())
+  listingId       String
+  listing         AuctionListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  bidderUserId    String
+  bidder          User     @relation(fields: [bidderUserId], references: [id], onDelete: Cascade)
+  amountHuf       Int
+  isProxyDerived  Boolean  @default(false)
+  idempotencyKey  String?  @unique
+  createdAt       DateTime @default(now())
+
+  @@index([listingId, createdAt])
+  @@index([bidderUserId])
+}
+
+model AuctionAutoBid {
+  id            String   @id @default(cuid())
+  listingId     String
+  listing       AuctionListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  maxAmountHuf  Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([listingId, userId])
+}
+
+/// Megnyert aukció rendelés – külön a shop Order-től.
+model AuctionOrder {
+  id              String   @id @default(cuid())
+  listingId       String   @unique
+  listing         AuctionListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyerUserId     String
+  buyer           User     @relation("AuctionOrderBuyer", fields: [buyerUserId], references: [id], onDelete: Cascade)
+  finalPriceHuf   Int
+  sellerFeeHuf    Int      @default(0)
+  buyerFeeHuf     Int      @default(0)
+  /// pending_payment | paid | refunded | cancelled
+  status          String   @default("pending_payment")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([buyerUserId, status])
 }
 
 /// E-mail szintű marketing hozzájárulás (hírlevél, vendég, leiratkozási token).

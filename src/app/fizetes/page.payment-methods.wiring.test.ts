@@ -4,6 +4,10 @@ import { join } from 'path'
 
 describe('checkout payment method picker', () => {
   const src = readFileSync(join(process.cwd(), 'src/app/fizetes/page.tsx'), 'utf-8')
+  const checkoutErrorsSrc = readFileSync(
+    join(process.cwd(), 'src/lib/checkout-client-errors.ts'),
+    'utf-8'
+  )
 
   it('sends the selected payment method and locale to checkout', () => {
     expect(src).toMatch(/PaymentMethodPicker/)
@@ -20,8 +24,8 @@ describe('checkout payment method picker', () => {
     expect(src).toMatch(/disabled=\{usePoints\}/)
     expect(src).toMatch(/disabled=\{hasCouponExtra\}/)
     expect(src).toMatch(/extraExclusiveHint/)
-    expect(src).toMatch(/if \(!hasCouponExtra\) return/)
-    expect(src).toMatch(/!hasCouponExtra && pointsDiscountHuf/)
+    expect(src).toMatch(/if \(!hasBlockingCouponExtra\) return/)
+    expect(src).toMatch(/!hasBlockingCouponExtra && pointsDiscountHuf/)
     expect(src).toMatch(/setUseGiftPoints\(false\)/)
     expect(src).toMatch(/setUseActivityPoints\(false\)/)
     expect(src).toMatch(/typedCoupon\?\.discountType === 'percent'/)
@@ -41,10 +45,11 @@ describe('checkout payment method picker', () => {
     expect(src).toMatch(/unavailableMethods=\{klarnaEligible \? \[\] : \['klarna'\]\}/)
     expect(src).toMatch(/methodKlarnaMinHint/)
     expect(src).toMatch(/errorKlarnaMinAmount/)
-    expect(src).toMatch(/errorStripeSession/)
-    expect(src).toMatch(/errorStripeNotConfigured/)
-    expect(src).toMatch(/errorOutOfStock/)
-    expect(src).toMatch(/isOutOfStockError/)
+    expect(src).toMatch(/checkoutErrorI18nKey/)
+    expect(checkoutErrorsSrc).toMatch(/errorStripeNotConfigured/)
+    expect(checkoutErrorsSrc).toMatch(/errorStripeSession/)
+    expect(checkoutErrorsSrc).toMatch(/errorOutOfStock/)
+    expect(src).toMatch(/payment\.errorOutOfStock/)
     expect(src).not.toMatch(/checkout_order_failed' \|\| data\.code === 'out_of_stock'/)
   })
 })

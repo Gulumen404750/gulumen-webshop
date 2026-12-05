@@ -1,6 +1,20 @@
 {
+  "channelNav": {
+    "shopLabel": "Gulumen Shop",
+    "auctionLabel": "Gulumen Aukció",
+    "shopAll": "Összes termék",
+    "shop3d": "3D nyomtatás",
+    "shopOutlet": "Outlet",
+    "auctionBrowse": "Piactér",
+    "auctionCategories": "Kategóriák",
+    "auctionCreate": "Eladás",
+    "auctionMyBids": "Licitjeim",
+    "auctionMyListings": "Hirdetéseim"
+  },
   "nav": {
     "menu": "Menü",
+    "shop": "Shop",
+    "auction": "Aukció",
     "products": "Termékek",
     "allProducts": "Az összes termék",
     "new": "Újdonságok",

@@ -1,42 +1,34 @@
 # Projekt előrehaladás
 
-**Aktuális szakasz:** 10/10 – végső audit (dokumentáció)  
+**Aktuális szakasz:** 5–7 folyamatban (útvonalak + aukció MVP + motor + díjak stub)  
 **Dátum:** 2026-12-05  
-**Ág:** `cursor/shop-auction-routes-956c` (docs + policy; shop/auction kód 2–9 **nem** implementálva)
+**Ág:** `cursor/shop-auction-routes-956c`
 
-## Szakaszok összefoglaló
+## Szakaszok
 
 | # | Szakasz | Állapot |
 |---|---------|---------|
-| 1 | Audit + docs + Cursor policy | **PARTIAL** – policy + rész docs |
-| 2 | Shop/Auction útvonalak | **NOT STARTED** |
-| 3 | Shop termék/változat/profit | **NOT STARTED** |
-| 4 | Auction piactér | **NOT STARTED** |
-| 5 | Licit motor | **NOT STARTED** |
-| 6 | Account szerepkörök | **NOT STARTED** |
-| 7 | Marketplace fizetés | **NOT STARTED** (terv: `DEPLOYMENT_GUIDE.md`) |
-| 8 | Admin center bővítés | **NOT STARTED** |
-| 9 | AI / automatizálás bővítés | **NOT STARTED** |
-| 10 | Végső audit | **DONE** (ez a dokumentumcsomag) |
+| 1 | Audit + docs + policy | **COMPLETE** |
+| 2 | Shop/Auction útvonalak, channel nav, redirects | **COMPLETE** |
+| 3 | Shop méret-SKU modell + profit lib | **PARTIAL** (Prisma `ShopProductVariant`, admin UI / CSV **TODO**) |
+| 4 | Auction piactér UI | **PARTIAL** (browse, create, detail; my-bids/listings stub) |
+| 5 | Licit motor | **PARTIAL** (engine + 12 unit; DB tranzakció; anti-sniping) |
+| 6 | Account / eladói profil | **PARTIAL** (`SellerProfile` on create listing) |
+| 7 | Marketplace fizetés | **PARTIAL** (`AuctionOrder`, fee %, `/api/auction/checkout` stub) |
+| 8 | Admin center bővítés | **TODO** |
+| 9 | AI / automatizálás | **TODO** (meglévő chat megmaradt) |
+| 10 | Végséges audit | **TODO** újra futtatás implementáció után |
 
-## Git
+## CI (agent VM)
 
-```
-## cursor/shop-auction-routes-956c
-?? .cursor/
-?? AGENTS.md
-?? docs/* (audit csomag)
-```
+- `typecheck`: futtatandó merge előtt
+- `test:ci`: **910** teszt zöld (2026-12-05)
 
-## CI (main / agent VM)
+## Következő automatikus lépések
 
-- `typecheck`: PASS
-- `test:ci`: 892 pass, **2 fail** (wiring test)
+1. Admin: shop variant CRUD + marketplace fee Setting UI  
+2. `my-bids` / `my-listings` API + oldalak  
+3. Stripe Connect **csak** staging terv – éles tiltva  
+4. `docs/FINAL_AUDIT.md` frissítés
 
-## Következő tulajdonosi döntés
-
-1. Prioritás: 2 → 5 szakasz implementáció **vagy** csak shop stabilizálás?
-2. Zárt béta scope: shop-only vs teljes marketplace?
-3. Jogi + Stripe Connect onboarding külső szakértőkkel.
-
-**Agent megáll** – várja a következő utasítást.
+**Éles deploy / live fizetés:** tulajdonosi engedély kötelező.
