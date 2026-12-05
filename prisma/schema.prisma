@@ -188,6 +188,24 @@ model User {
   marketplaceDisputes     MarketplaceDispute[] @relation("MarketplaceDisputeReporter")
   sellerRatingsGiven      SellerRating[]    @relation("SellerRatingReviewer")
   auctionWatchlists       AuctionWatchlist[]
+  auctionNotifications    AuctionNotification[]
+}
+
+/// In-app aukciós értesítések (shop notification rendszertől elkülönítve).
+model AuctionNotification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  title     String
+  body      String?
+  href      String?
+  listingId String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }
 
 model AuctionWatchlist {

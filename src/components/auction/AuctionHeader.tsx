@@ -1,24 +1,27 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState, useRef, useEffect } from 'react'
 import { Search, Bell, User, Menu, X } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { GulumenChannelSwitcher } from '@/components/channel/GulumenChannelSwitcher'
+import { GulumenLogo } from '@/components/GulumenLogo'
 import { LOCALES, type Locale } from '@/i18n/locales'
 import { useTheme } from '@/context/ThemeContext'
+import { useSyncSiteHeaderHeight } from '@/hooks/useSyncSiteHeaderHeight'
 
 export function AuctionHeader() {
   const pathname = usePathname()
   const router = useRouter()
-  const { t, locale, setLocale } = useLocale()
+  const { locale, setLocale } = useLocale()
   const { dark, toggleLightDark } = useTheme()
   const [query, setQuery] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const [langOpen, setLangOpen] = useState(false)
   const langRef = useRef<HTMLDivElement>(null)
+  const headerRef = useRef<HTMLElement>(null)
+  useSyncSiteHeaderHeight(headerRef)
 
   useEffect(() => setMenuOpen(false), [pathname])
 
@@ -44,36 +47,39 @@ export function AuctionHeader() {
   ]
 
   return (
-    <header className="fixed top-0 inset-x-0 z-[300] bg-gradient-to-b from-[#0f0a1a] to-[var(--background)] border-b border-violet-500/20 shadow-lg">
+    <header
+      ref={headerRef}
+      className="fixed top-0 inset-x-0 z-[300] border-b border-violet-500/20 shadow-lg bg-[var(--background)]/95 backdrop-blur-md dark:bg-gradient-to-b dark:from-[#0f0a1a] dark:to-[var(--background)]"
+    >
       <div className="max-w-7xl mx-auto px-3 sm:px-6">
-        <div className="flex items-center gap-2 h-14 sm:h-16">
-          <Link href="/auction" className="flex items-center gap-2 shrink-0 min-w-0">
-            <span className="flex w-9 h-9 items-center justify-center rounded-full bg-violet-600/20 border border-violet-400/40">
-              <Image src="/img/logo.png" alt="" width={36} height={36} className="rounded-full" unoptimized />
+        <div className="flex items-center gap-2 h-14 sm:h-16 min-w-0">
+          <Link href="/auction" className="flex items-center gap-2 shrink-0 min-w-0 max-w-[40%] sm:max-w-none">
+            <span className="flex w-9 h-9 items-center justify-center rounded-full bg-violet-600/15 border border-violet-400/30 shrink-0">
+              <GulumenLogo size={36} priority />
             </span>
-            <span className="font-heading font-bold text-sm sm:text-base text-violet-100 hidden xs:inline truncate">
-              GULUMEN <span className="text-violet-400">AUCTION</span>
+            <span className="font-heading font-bold text-sm sm:text-base text-foreground hidden sm:inline truncate">
+              GULUMEN <span className="text-violet-500 dark:text-violet-400">AUCTION</span>
             </span>
           </Link>
 
-          <form onSubmit={onSearch} className="hidden md:flex flex-1 max-w-xl mx-3">
+          <form onSubmit={onSearch} className="hidden md:flex flex-1 max-w-md lg:max-w-lg mx-2 min-w-0">
             <AuctionSearchField query={query} setQuery={setQuery} />
           </form>
 
-          <div className="hidden xl:flex">
-            <GulumenChannelSwitcher active="auction" className="max-w-xs" />
+          <div className="hidden lg:flex flex-1 justify-center max-w-sm min-w-0 px-1">
+            <GulumenChannelSwitcher active="auction" className="max-w-sm" />
           </div>
 
           <AuctionNavLinks nav={nav} pathname={pathname} />
 
           <Link
             href="/auction/create"
-            className="hidden sm:inline-flex ml-auto sm:ml-0 shrink-0 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold px-4 py-2 transition-colors"
+            className="hidden lg:inline-flex shrink-0 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold px-4 py-2 transition-colors"
           >
-            Termék eladása
+            Eladok valamit
           </Link>
 
-          <div className="flex items-center gap-1 shrink-0 ml-auto sm:ml-0">
+          <div className="flex items-center gap-0.5 shrink-0 ml-auto lg:ml-0">
             <div ref={langRef} className="relative">
               <button
                 type="button"
@@ -101,7 +107,7 @@ export function AuctionHeader() {
                 </ul>
               )}
             </div>
-            <Link href="/profil/aukcio" className="p-2 rounded-lg text-muted hover:text-violet-300" aria-label="Értesítések">
+            <Link href="/profil/aukcio/ertesitesek" className="p-2 rounded-lg text-muted hover:text-violet-500" aria-label="Értesítések">
               <Bell className="w-5 h-5" />
             </Link>
             <Link href="/profil/aukcio" className="p-2 rounded-lg text-muted hover:text-violet-300" aria-label="Profil">
@@ -117,7 +123,7 @@ export function AuctionHeader() {
             </button>
             <button
               type="button"
-              className="hidden md:flex p-2 rounded-lg text-muted"
+              className="p-2 rounded-lg text-muted hover:text-foreground"
               onClick={toggleLightDark}
               aria-label={dark ? 'Világos' : 'Sötét'}
             >
@@ -132,7 +138,7 @@ export function AuctionHeader() {
           </form>
         </div>
 
-        <div className="xl:hidden border-t border-violet-500/10 py-2">
+        <div className="lg:hidden border-t border-violet-500/10 py-2">
           <GulumenChannelSwitcher active="auction" />
         </div>
       </div>
@@ -161,15 +167,15 @@ function AuctionSearchField({
   setQuery: (v: string) => void
 }) {
   return (
-    <div className="flex w-full items-center rounded-2xl border border-violet-500/30 bg-black/30 focus-within:border-violet-400">
-      <Search className="w-5 h-5 text-violet-400 ml-3 shrink-0" />
+    <div className="flex w-full items-center rounded-2xl border border-violet-500/25 bg-[var(--card-bg)] focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/20">
+      <Search className="w-5 h-5 text-violet-500 ml-3 shrink-0" aria-hidden />
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Keress az aukciós piactéren…"
-        className="flex-1 bg-transparent px-3 py-2.5 text-sm outline-none"
+        className="flex-1 bg-transparent px-3 py-2.5 text-sm text-foreground placeholder:text-muted outline-none"
       />
-      <button type="submit" className="px-4 py-2 text-sm font-semibold text-violet-300">
+      <button type="submit" className="px-4 py-2 text-sm font-semibold text-violet-600 dark:text-violet-300">
         Keresés
       </button>
     </div>
@@ -184,7 +190,7 @@ function AuctionNavLinks({
   pathname: string
 }) {
   return (
-    <nav className="hidden lg:flex items-center gap-1 text-sm">
+    <nav className="hidden xl:flex items-center gap-1 text-sm shrink-0">
       {nav.map((item) => (
         <Link
           key={item.href}

@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { setAuctionAutoBid } from '@/lib/auction-service'
+import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 
 type Params = { params: { id: string } }
 
 export async function PUT(request: Request, { params }: Params) {
+  const closed = blockAuctionWritesWhenClosed()
+  if (closed) return closed
   const session = await getSession(request)
   if (!session) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const userId = await resolveSessionUserId(session)

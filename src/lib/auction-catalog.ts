@@ -17,6 +17,7 @@ export type AuctionListingCardData = {
   listingKind: string
   sellerName: string
   sellerRatingAvg: number | null
+  category: string | null
 }
 
 type ListingRow = {
@@ -34,6 +35,7 @@ type ListingRow = {
   buyNowPriceHuf: number | null
   endsAt: Date
   listingKind: string
+  category: string | null
   seller: { displayName: string }
   _count: { bids: number }
 }
@@ -63,6 +65,7 @@ async function mapRow(row: ListingRow): Promise<AuctionListingCardData> {
     endsAt: row.endsAt.toISOString(),
     bidCount: row._count.bids,
     listingKind: row.listingKind,
+    category: row.category,
     sellerName: row.seller.displayName,
     sellerRatingAvg: avg,
   }

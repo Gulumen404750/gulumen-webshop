@@ -183,6 +183,8 @@ export async function placeAuctionBid(input: {
     })
     if (!listing) return { ok: false as const, code: 'not_found' }
 
+    const previousHighBidderId = listing.bids[0]?.bidderUserId ?? null
+
     const engine: AuctionEngineListing = {
       id: listing.id,
       sellerUserId: listing.seller.userId,
@@ -193,7 +195,7 @@ export async function placeAuctionBid(input: {
       status: listing.status,
       endsAt: listing.endsAt,
       bidCount: listing._count.bids,
-      highBidderUserId: listing.bids[0]?.bidderUserId ?? null,
+      highBidderUserId: previousHighBidderId,
     }
 
     const result = placeBidOnListing({
@@ -232,6 +234,41 @@ export async function placeAuctionBid(input: {
       where: { listingId: listing.id },
       orderBy: { createdAt: 'desc' },
     })
+
+    const newHighUserId = result.listing.highBidderUserId
+    const listingHref = `/auction/${listing.id}`
+
+    if (
+      previousHighBidderId &&
+      newHighUserId &&
+      previousHighBidderId !== newHighUserId &&
+      previousHighBidderId !== input.bidderUserId
+    ) {
+      await tx.auctionNotification.create({
+        data: {
+          userId: previousHighBidderId,
+          kind: 'outbid',
+          title: 'Túllicitáltak',
+          body: `„${listing.title}” – új leading licit: ${result.listing.currentPriceHuf.toLocaleString('hu-HU')} Ft`,
+          href: listingHref,
+          listingId: listing.id,
+        },
+      })
+    }
+
+    if (listing.seller.userId !== input.bidderUserId) {
+      await tx.auctionNotification.create({
+        data: {
+          userId: listing.seller.userId,
+          kind: 'seller_new_bid',
+          title: 'Új licit a termékedre',
+          body: `„${listing.title}” – ${result.listing.currentPriceHuf.toLocaleString('hu-HU')} Ft`,
+          href: listingHref,
+          listingId: listing.id,
+        },
+      })
+    }
+
     return { ok: true as const, bidId: lastBid?.id ?? '', duplicate: false }
   })
 }

@@ -1,5 +1,8 @@
+import { Suspense } from 'react'
 import { searchAuctionListingCards, fetchAuctionListingCards } from '@/lib/auction-catalog'
 import { AuctionListingCard } from '@/components/auction/AuctionListingCard'
+import { AuctionSearchToolbar } from '@/components/auction/AuctionSearchToolbar'
+import { AuctionCategoryStrip } from '@/components/auction/AuctionCategoryStrip'
 
 type Props = { searchParams: { q?: string; sort?: string; category?: string } }
 
@@ -21,18 +24,28 @@ export default async function AuctionSearchPage({ searchParams }: Props) {
   if (searchParams.category) {
     const cat = searchParams.category.toLowerCase()
     listings = listings.filter(
-      (l) => l.title.toLowerCase().includes(cat) || (l.brand?.toLowerCase().includes(cat) ?? false)
+      (l) =>
+        l.title.toLowerCase().includes(cat) ||
+        (l.brand?.toLowerCase().includes(cat) ?? false) ||
+        (l.category?.toLowerCase().includes(cat) ?? false)
     )
   }
 
   return (
     <div>
-      <h1 className="font-heading text-2xl font-bold mb-2">Aukciós keresés</h1>
-      {q && <p className="text-muted text-sm mb-6">Találatok: „{q}”</p>}
+      <h1 className="font-heading text-2xl font-bold mb-4">Aukciók</h1>
+      <Suspense fallback={null}>
+        <AuctionCategoryStrip />
+      </Suspense>
+      <Suspense fallback={null}>
+        <AuctionSearchToolbar />
+      </Suspense>
       {listings.length === 0 ? (
-        <p className="text-muted py-12 text-center">Nincs találat. Próbálj más kulcsszót, vagy adj fel aukciót.</p>
+        <p className="text-muted py-12 text-center rounded-2xl border border-dashed border-violet-500/25">
+          Nincs találat ezekkel a szűrőkkel. Próbálj más kategóriát, vagy add fel a saját tárgyadat.
+        </p>
       ) : (
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <ul className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
           {listings.map((l) => (
             <li key={l.id}>
               <AuctionListingCard listing={l} />

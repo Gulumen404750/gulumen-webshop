@@ -15,6 +15,8 @@ import { CartDrawer } from '@/components/CartDrawer'
 import { CallUsModal } from '@/components/CallUsModal'
 import { PointsDisplay } from '@/components/PointsDisplay'
 import { GulumenChannelSwitcher } from '@/components/channel/GulumenChannelSwitcher'
+import { GulumenLogo } from '@/components/GulumenLogo'
+import { useSyncSiteHeaderHeight } from '@/hooks/useSyncSiteHeaderHeight'
 
 const helpDropdownItems: { href: string; labelKey: string }[] = [
   { href: '/szallitas', labelKey: 'nav.shipping' },
@@ -41,6 +43,8 @@ export function Header() {
   const langRef = useRef<HTMLDivElement>(null)
   const productsRef = useRef<HTMLDivElement>(null)
   const helpRef = useRef<HTMLDivElement>(null)
+  const headerRef = useRef<HTMLElement>(null)
+  useSyncSiteHeaderHeight(headerRef)
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -90,7 +94,7 @@ export function Header() {
 
   return (
     <>
-      <header className="fixed top-0 inset-x-0 z-[300] isolate pointer-events-auto bg-background border-b border-[var(--border)] overflow-visible">
+      <header ref={headerRef} className="fixed top-0 inset-x-0 z-[300] isolate pointer-events-auto bg-background/95 backdrop-blur-md border-b border-[var(--border)] overflow-visible">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 overflow-visible">
           <div className="flex items-center gap-1.5 sm:gap-3 h-14 sm:h-16 min-w-0 overflow-visible">
             <Link
@@ -102,7 +106,7 @@ export function Header() {
               }}
             >
               <span className="flex w-9 h-9 sm:w-10 sm:h-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--card-bg)] border border-[var(--border)]">
-                <Image src="/img/logo.png" alt="Gulumen" width={40} height={40} className="object-cover w-full h-full" unoptimized />
+                <GulumenLogo size={40} priority className="w-full h-full" />
               </span>
               <span className="font-heading font-bold text-lg sm:text-xl text-foreground truncate hidden sm:inline">
                 Gulumen Shop

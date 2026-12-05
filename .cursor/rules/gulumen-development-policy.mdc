@@ -17,7 +17,7 @@ A végcél a meglévő shop továbbfejlesztése és az aukció modul **új, izol
 ## Vizuális felületváltó (kötelező)
 
 - `GulumenChannelSwitcher` mindkét fejlécben; aktív csatorna **csak URL** alapján.
-- Részletek: `docs/CHANNEL_SWITCHER_REQUIREMENTS.md`, `docs/VISUAL_CHANNEL_SEPARATION.md`
+- Részletek: `docs/CHANNEL_SWITCHER_REQUIREMENTS.md`, `docs/PREMIUM_UI_UX_REQUIREMENTS.md`, `docs/VISUAL_CHANNEL_SEPARATION.md`
 
 ## Kötelező elkülönítés (SHOP vs AUCTION)
 
@@ -83,8 +83,12 @@ Részletes sorrend és függőségek: `docs/DEVELOPMENT_ROADMAP.md`.
 
 ## Éles telepítés
 
-- **Tilos** automatikus éles deploy / merge production ágra **tulajdonosi jóváhagyás nélkül**.
-- Railway/éles env: `docs/ENV.md`, `docs/PRODUCTION-CHECKLIST.md`.
+- **2026-12-05-től:** tulajdonosi engedély **fokozatos éles telepítésre** (shop + biztonságos UI; auction feature flaggel).
+- Minden deploy előtt: CI Unit/Lint/Typecheck + E2E zöld, `npm run build`, `npm run typecheck`, Postgres **backup**, `prisma migrate deploy` csak additive migráció.
+- **Auction nyilvános aktiválás:** csak `AUCTION_PUBLIC_ENABLED=true` Railway változóval, Stripe Connect éles **külön OK**.
+- **Tilos:** `migrate reset`, seed élesen, hamis demo adat éles DB-n, adatvesztés nélküli rollback nélküli kockázatos migráció.
+- Railway éles service: **gulumen-webshop** → `main` → `www.gulumen.com` (`docs/RAILWAY_DEPLOY.md`).
+- Checklist: `docs/MASTER_COMPLETION_CHECKLIST.md`.
 
 ## Szakasz végi jelentés (magyar)
 

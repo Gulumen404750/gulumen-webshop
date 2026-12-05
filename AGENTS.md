@@ -31,6 +31,7 @@ Ez a repo a **GULUMEN SHOP** + **GULUMEN AUCTION** (Next.js 14, Prisma, PostgreS
 | `docs/MASTER_REQUIREMENTS.md` | Üzleti és technikai követelmények |
 | `docs/CHANNEL_SWITCHER_REQUIREMENTS.md` | WEBSHOP / AUKCIÓ állandó váltó (kötelező UX) |
 | `docs/VISUAL_CHANNEL_SEPARATION.md` | Shop vs auction chrome, fejléc/lábléc |
+| `docs/PREMIUM_UI_UX_REQUIREMENTS.md` | Prémium UI/UX finomítás, képfeltöltés, értesítések |
 | `docs/FEATURE_STATUS.md` | Funkciók állapota |
 | `docs/DEVELOPMENT_ROADMAP.md` | Fejlesztési sorrend |
 | `docs/PROJECT_PROGRESS.md` | Aktuális szakasz, Git, CI |

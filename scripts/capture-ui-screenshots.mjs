@@ -33,6 +33,19 @@ for (const channel of ['shop', 'auction']) {
     })
     const page = await ctx.newPage()
     await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await page.evaluate(() =>
+      Promise.all(
+        Array.from(document.images)
+          .filter((img) => !img.complete)
+          .map(
+            (img) =>
+              new Promise((resolve) => {
+                img.onload = img.onerror = resolve
+              })
+          )
+      )
+    )
+    await page.waitForTimeout(400)
     await page.screenshot({ path: `${outDir}/${channel}-channel-${w}px-light.png` })
     await page.close()
     await ctx.close()

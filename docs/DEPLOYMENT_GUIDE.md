@@ -1,6 +1,6 @@
 # Telepítési útmutató – Gulumen (shop + tervezett auction)
 
-**Éles marketplace indítás:** csak tulajdonosi jóváhagyás után.
+**Éles fokozatos telepítés (2026-12-05):** tulajdonosi engedélyezve. Auction **kód** deployolható, nyilvános aktiválás: `AUCTION_PUBLIC_ENABLED=true` (alapból **false** élesben).
 
 ## Jelenlegi stack
 

@@ -1,15 +1,22 @@
 import { NextResponse } from 'next/server'
 import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { createAuctionListing, getAuctionListingsPublic } from '@/lib/auction-service'
+import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
+import { isAuctionPublicEnabled } from '@/lib/feature-flags'
 
 export async function GET(request: Request) {
   const url = new URL(request.url)
   const status = url.searchParams.get('status') ?? 'active'
+  if (!isAuctionPublicEnabled()) {
+    return NextResponse.json({ listings: [] })
+  }
   const listings = await getAuctionListingsPublic({ status })
   return NextResponse.json({ listings })
 }
 
 export async function POST(request: Request) {
+  const closed = blockAuctionWritesWhenClosed()
+  if (closed) return closed
   const session = await getSession(request)
   if (!session) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const userId = await resolveSessionUserId(session)

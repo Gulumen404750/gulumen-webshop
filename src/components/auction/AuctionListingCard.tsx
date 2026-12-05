@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { Heart } from 'lucide-react'
 import { minimumNextBidHuf } from '@/lib/auction-increment'
 import type { AuctionListingCardData } from '@/lib/auction-catalog'
+import { normalizeImageUrl, isValidImageUrl } from '@/lib/product-images'
 
 function formatCountdown(endsAt: string): string {
   const end = new Date(endsAt).getTime()
@@ -39,9 +40,12 @@ export function AuctionListingCard({ listing }: Props) {
     return () => clearInterval(id)
   }, [listing.endsAt])
 
-  const img = listing.coverImage || listing.images[0] || '/icon.png'
+  const rawImg = listing.coverImage || listing.images[0] || ''
+  const img = isValidImageUrl(rawImg) ? normalizeImageUrl(rawImg) : '/icon.png'
   const official = listing.listingKind === 'official'
   const [watched, setWatched] = useState(false)
+  const [imgLoaded, setImgLoaded] = useState(false)
+  const [imgSrc, setImgSrc] = useState(img)
 
   async function toggleWatch() {
     const res = await fetch(
@@ -62,10 +66,23 @@ export function AuctionListingCard({ listing }: Props) {
   }
 
   return (
-    <article className="group rounded-2xl border border-violet-500/15 bg-[var(--card-bg)] overflow-hidden hover:border-violet-400/40 transition-shadow hover:shadow-lg hover:shadow-violet-500/10">
-      <div className="relative aspect-[4/3] bg-black/20">
+    <article className="group rounded-xl sm:rounded-2xl border border-violet-500/15 bg-[var(--card-bg)] overflow-hidden hover:border-violet-400/40 transition-shadow hover:shadow-lg hover:shadow-violet-500/10 h-full flex flex-col">
+      <div className="relative aspect-[4/3] bg-violet-950/20 dark:bg-black/25">
+        {!imgLoaded && <div className="absolute inset-0 animate-pulse bg-[var(--border)]/60" aria-hidden />}
         <Link href={`/auction/${listing.id}`}>
-          <Image src={img} alt="" fill className="object-cover" sizes="(max-width:768px) 100vw, 33vw" unoptimized />
+          <Image
+            src={imgSrc}
+            alt=""
+            fill
+            className={`object-cover transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
+            sizes="(max-width:768px) 50vw, 25vw"
+            unoptimized
+            onLoad={() => setImgLoaded(true)}
+            onError={() => {
+              if (imgSrc !== '/icon.png') setImgSrc('/icon.png')
+              setImgLoaded(true)
+            }}
+          />
         </Link>
         {official && (
           <span className="absolute top-2 left-2 rounded-md bg-violet-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
@@ -84,8 +101,8 @@ export function AuctionListingCard({ listing }: Props) {
           {countdown}
         </span>
       </div>
-      <div className="p-4 space-y-2">
-        <Link href={`/auction/${listing.id}`} className="font-semibold text-foreground line-clamp-2 group-hover:text-violet-300">
+      <div className="p-2.5 sm:p-4 space-y-1.5 sm:space-y-2 flex-1 flex flex-col">
+        <Link href={`/auction/${listing.id}`} className="font-semibold text-sm sm:text-base text-foreground line-clamp-2 group-hover:text-violet-500 dark:group-hover:text-violet-300">
           {listing.title}
         </Link>
         {(listing.brand || listing.size) && (

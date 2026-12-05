@@ -6,7 +6,11 @@ import { prisma, isDbConfigured } from '@/lib/prisma'
  * Aukciós megnyert tétel fizetése – külön a shop POST /api/checkout-tól.
  * Éles Stripe/Connect integráció csak tulajdonosi jóváhagyással.
  */
+import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
+
 export async function POST(request: Request) {
+  const closed = blockAuctionWritesWhenClosed()
+  if (closed) return closed
   const session = await getSession(request)
   if (!session) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const userId = await resolveSessionUserId(session)
