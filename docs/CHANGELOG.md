@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (AI-tanítási hozzájárulás)
+
+- Egységes modal shop/outlet/auction, profil menü, admin statisztika, audit napló; `GULUMEN_AI_TRAINING_COLLECTION_LIVE` kapcsoló.
+
 ## 2026-12-05 (AI tárhely figyelés + mentés)
 
 - Admin AI tárhely: valós DB méret, növekedés, quota riasztások, verziózott backup cron.

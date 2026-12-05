@@ -77,6 +77,11 @@ export async function captureAuctionListingAiCorrections(input: {
   const diffs = diffAiSuggestionVsFinal(input.aiSuggestion, input.finalFields)
   if (diffs.length === 0) return null
 
+  const { userMayContributeToAiTraining, AI_TRAINING_POLICY_VERSION } = await import(
+    '@/lib/gulumen-ai/training-consent'
+  )
+  if (!(await userMayContributeToAiTraining(input.userId))) return null
+
   const bodyLines = diffs.map((d) => `- ${d.field}: AI="${d.aiValue}" → helyes="${d.finalValue}"`)
   const title =
     input.finalFields.brand?.trim() ||
@@ -106,6 +111,8 @@ export async function captureAuctionListingAiCorrections(input: {
       diffs,
       aiSuggestion: input.aiSuggestion,
       finalFields: input.finalFields,
+      aiTrainingConsentVersion: AI_TRAINING_POLICY_VERSION,
+      consentBasis: 'ai_training_consent',
     },
   })
 }

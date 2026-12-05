@@ -24,6 +24,7 @@ import { Footer } from '@/components/Footer'
 import { BrowseHeartbeatTracker } from '@/components/BrowseHeartbeatTracker'
 import { HreflangLinks } from '@/components/HreflangLinks'
 import { NewUserConsentGate } from '@/components/NewUserConsentGate'
+import { AiTrainingConsentGate } from '@/components/AiTrainingConsentGate'
 import { DealPopup } from '@/components/DealPopup'
 import { ThemeChooser } from '@/components/ThemeChooser'
 import { AmbientAtmosphere } from '@/components/AmbientAtmosphere'
@@ -106,6 +107,7 @@ export default async function RootLayout({
                   <WishlistProvider>
                   <ToastProvider>
                     <NewUserConsentGate />
+                    <AiTrainingConsentGate />
                     <ThemeChooser />
                     <AmbientAtmosphere />
                     <Suspense fallback={<div className="h-16 border-b border-[var(--border)] bg-[var(--card-bg)]" aria-hidden />}>

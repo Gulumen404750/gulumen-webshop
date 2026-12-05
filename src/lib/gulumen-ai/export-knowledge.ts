@@ -4,10 +4,25 @@ export async function exportKnowledgeBackup() {
   return exportRetainableKnowledge()
 }
 
+async function filterEntriesWithKnownTrainingConsent<T extends { createdByUserId: string | null }>(
+  entries: T[]
+): Promise<T[]> {
+  const { userMayContributeToAiTraining } = await import('@/lib/gulumen-ai/training-consent')
+  const out: T[] = []
+  for (const e of entries) {
+    if (!e.createdByUserId) {
+      out.push(e)
+      continue
+    }
+    if (await userMayContributeToAiTraining(e.createdByUserId)) out.push(e)
+  }
+  return out
+}
+
 /** Jóváhagyott + moderálásra váró tanulási anyag – képek csak URL meta, bináris nélkül. */
 export async function exportRetainableKnowledge() {
   if (!isDbConfigured()) return null
-  const [entries, chunks, documents, logs, backups] = await Promise.all([
+  const [rawEntries, chunks, documents, logs, backups] = await Promise.all([
     prisma.gulumenAiKnowledgeEntry.findMany({
       where: { status: { in: ['approved', 'pending_review'] } },
       orderBy: { createdAt: 'asc' },
@@ -20,13 +35,16 @@ export async function exportRetainableKnowledge() {
     prisma.gulumenAiLearningLog.findMany({ orderBy: { createdAt: 'asc' }, take: 10_000 }),
     prisma.gulumenAiKnowledgeBackup.findMany({ orderBy: { version: 'desc' }, take: 50 }),
   ])
+  const entries = await filterEntriesWithKnownTrainingConsent(rawEntries)
+  const entryIds = new Set(entries.map((e) => e.id))
+  const filteredChunks = chunks.filter((c) => entryIds.has(c.entryId))
   return {
     exportedAt: new Date().toISOString(),
     format: 'gulumen-ai-retainable-export-v2',
     policy:
       'Termékfotók nem bináris másolatként – csak imageUrls / fingerprint a metadata-ban. Eredeti képek: CDN / aukció feltöltés.',
     entries,
-    chunks,
+    chunks: filteredChunks,
     documents,
     logs,
     backupManifest: backups.map((b) => ({

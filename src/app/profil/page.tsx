@@ -18,6 +18,7 @@ import { applyStashedPointsRedeemOnce } from '@/lib/point-wallet-client'
 import { RecaptchaNotice } from '@/components/RecaptchaNotice'
 import { GiftPointClaimForm } from '@/components/GiftPointClaimForm'
 import { ProfileAvatarPicker } from '@/components/ProfileAvatarPicker'
+import { ProfileAiTrainingPrivacy } from '@/components/ProfileAiTrainingPrivacy'
 import { localeNoticeText, type LocaleNotice } from '@/lib/locale-notice'
 
 function NameProfileSection() {
@@ -322,6 +323,7 @@ export default function ProfilePage() {
         <NameProfileSection />
         <ProfileAvatarPicker />
         <BirthDateProfileSection />
+        <ProfileAiTrainingPrivacy />
         <div className="mb-6 flex flex-wrap gap-3">
           <Link
             href="/profil/rendelesek"
