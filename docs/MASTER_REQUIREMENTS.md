@@ -27,13 +27,22 @@ Forrás: tulajdonosi specifikáció + meglévő `gulumen-webshop` kódbázis.
 | Izoláció | **Külön** rendelési és fizetési rendszer; **nem** keveredhet a shop kosárral. |
 | Útvonalak (cél) | `/auction`, `/auction/categories`, `/auction/create`, `/auction/my-bids`, `/auction/my-listings`. |
 
-**Jelenlegi megvalósítás:** **MISSING** – nincs `Auction`, `Bid` modell, nincs licit API.
+**Jelenlegi megvalósítás:** **PARTIAL (MVP)** – `AuctionListing`, licit motor, API-k, auction UI és checkout előkészítés (lásd `docs/FEATURE_STATUS.md`). Stripe Connect élesítés és teljes feltöltés-pipeline még hiányos.
+
+## Állandó SHOP / AUKCIÓ felületváltó (kötelező)
+
+Részletes spec: `docs/CHANNEL_SWITCHER_REQUIREMENTS.md`.
+
+- Minden oldalon elérhető **WEBSHOP** / **AUKCIÓ** kétállású kapcsoló (táska + kalapács ikon).
+- Navigáció: `/shop` ↔ `/auction`; aktív állapot **csak az URL-ből** (`src/lib/sales-channel.ts`).
+- Mobil: külön fejlécsor, teljes szélesség, hamburger zárva is látható.
+- Shop kosár csak shop csatornán; auth, nyelv és theme váltáskor megmarad.
 
 ## Közös elemek (szándékosan megosztott)
 
 - Felhasználói fiók: `User` (`prisma/schema.prisma`), `POST /api/auth/*`, `/profil` → cél `/account`.
 - i18n: `src/i18n/translations/*.json`, `LocaleContext`.
-- Design: közös layout, `Header`, `Footer`, brand assetek (`public/icon.png`).
+- Design: közös root layout, **csatorna-függő** fejléc/lábléc (`ChannelHeader`, `ChannelFooter`), brand assetek (`public/img/logo.png`).
 - Admin: `/admin` (+ rejtett slug), RBAC operátorok (`AdminOperator`).
 
 ## Kötelező üzleti szabályok

@@ -4,6 +4,8 @@ Utolsó frissítés: 2026-12-05
 
 ## Kötelező felületváltó
 
+Teljes követelmény (desktop, mobil, URL, kosár, teszt szélességek): **`docs/CHANNEL_SWITCHER_REQUIREMENTS.md`**.
+
 - Komponens: `src/components/channel/GulumenChannelSwitcher.tsx`
 - **Shop fejléc:** `src/components/Header.tsx` (Gulumen Shop branding)
 - **Auction fejléc:** `src/components/auction/AuctionHeader.tsx` (GULUMEN AUCTION, lila accent)

@@ -10,14 +10,14 @@ alwaysApply: true
 Egy **weboldalon belül két elkülönített értékesítési rendszer**:
 
 1. **GULUMEN SHOP** – saját készlet, fix ár, méret/szín, saját kosár és fizetés (jelenlegi `gulumen-webshop`).
-2. **GULUMEN AUCTION** – saját és harmadik fél aukciói, automatikus licitálás, eladói profilok, **külön** aukciós rendelés és fizetés (jelenleg **nincs** megvalósítva).
+2. **GULUMEN AUCTION** – saját és harmadik fél aukciói, automatikus licitálás, eladói profilok, **külön** aukciós rendelés és fizetés (**MVP részben kész**, lásd `docs/FEATURE_STATUS.md`).
 
 A végcél a meglévő shop továbbfejlesztése és az aukció modul **új, izolált** rétegként való építése – **nem** új projekt indítása és **nem** a működő shop felülírása.
 
 ## Vizuális felületváltó (kötelező)
 
 - `GulumenChannelSwitcher` mindkét fejlécben; aktív csatorna **csak URL** alapján.
-- Részletek: `docs/VISUAL_CHANNEL_SEPARATION.md`
+- Részletek: `docs/CHANNEL_SWITCHER_REQUIREMENTS.md`, `docs/VISUAL_CHANNEL_SEPARATION.md`
 
 ## Kötelező elkülönítés (SHOP vs AUCTION)
 

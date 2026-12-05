@@ -1,6 +1,6 @@
 # Gulumen – útmutató AI/fejlesztő ügynököknek
 
-Ez a repo a **GULUMEN SHOP** (Next.js 14, Prisma, PostgreSQL). A **GULUMEN AUCTION** még nincs implementálva.
+Ez a repo a **GULUMEN SHOP** + **GULUMEN AUCTION** (Next.js 14, Prisma, PostgreSQL) egy weboldalon, **két elkülönített értékesítési csatornával**. Kötelező felületváltó: `docs/CHANNEL_SWITCHER_REQUIREMENTS.md`.
 
 ## Első lépések minden munkamenetben
 
@@ -29,6 +29,8 @@ Ez a repo a **GULUMEN SHOP** (Next.js 14, Prisma, PostgreSQL). A **GULUMEN AUCTI
 | Fájl | Tartalom |
 |------|----------|
 | `docs/MASTER_REQUIREMENTS.md` | Üzleti és technikai követelmények |
+| `docs/CHANNEL_SWITCHER_REQUIREMENTS.md` | WEBSHOP / AUKCIÓ állandó váltó (kötelező UX) |
+| `docs/VISUAL_CHANNEL_SEPARATION.md` | Shop vs auction chrome, fejléc/lábléc |
 | `docs/FEATURE_STATUS.md` | Funkciók állapota |
 | `docs/DEVELOPMENT_ROADMAP.md` | Fejlesztési sorrend |
 | `docs/PROJECT_PROGRESS.md` | Aktuális szakasz, Git, CI |
