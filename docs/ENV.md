@@ -142,7 +142,9 @@ DATABASE_URL="postgresql://user:password@host:5432/dbname?sslmode=require"
 | `STAGING_AUCTION_SEED` | egyedi shell / one-off | `npm run seed:auction-staging` |
 | `DEEPL_API_KEY` vagy `OPENAI_API_KEY` | staging / éles | Hirdetés automatikus fordítás (cache DB-ben). |
 | `OPENAI_TRANSLATION_MODEL` | opcionális | Fordítás modell (pl. `gpt-4o-mini`). |
-| `AUCTION_VISION_API_URL` + `AUCTION_VISION_API_KEY` | staging | AI termékfelismerés (nélkülük UI manuális). |
+| `OPENAI_API_KEY` | éles | **Központi GULUMEN AI** – webshop chat, fordítás, aukció képfelismerés (`gpt-4o-mini` vision). |
+| `GULUMEN_AI_VISION_MODEL` | opcionális | Aukció vision modell (alap: `gpt-4o-mini`). |
+| `AUCTION_VISION_API_URL` + `AUCTION_VISION_API_KEY` | opcionális | Saját/Gulumen vision fallback OpenAI nélkül – **nem** külön előfizetés szükséges, ha van `OPENAI_API_KEY`. |
 | `STRIPE_SECRET_KEY` (`sk_test_…`) | staging | Connect teszt checkout – éles `sk_live_` külön OK. |
 | `STRIPE_CONNECT_ACCOUNT_ID` | staging | Opcionális connected account destination. |
 | `CRON_SECRET` | staging + éles | `GET /api/cron/close-auctions`, `auction-notifications`. |
