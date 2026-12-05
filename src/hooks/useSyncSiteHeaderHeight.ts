@@ -16,7 +16,7 @@ export function useSyncSiteHeaderHeight(
 
     const apply = () => {
       const h = Math.ceil(el.getBoundingClientRect().height)
-      document.documentElement.style.setProperty(cssVar, `${h}px`)
+      if (h > 0) document.documentElement.style.setProperty(cssVar, `${h}px`)
     }
 
     apply()

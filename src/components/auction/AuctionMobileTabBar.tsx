@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useRef } from 'react'
 import { Home, Search, PlusCircle, Gavel, User } from 'lucide-react'
+import { useSyncSiteHeaderHeight } from '@/hooks/useSyncSiteHeaderHeight'
 
 const tabs = [
   { href: '/auction', icon: Home, label: 'Főoldal' },
@@ -14,9 +16,12 @@ const tabs = [
 
 export function AuctionMobileTabBar() {
   const pathname = usePathname()
+  const navRef = useRef<HTMLElement>(null)
+  useSyncSiteHeaderHeight(navRef, '--auction-tab-bar-height')
 
   return (
     <nav
+      ref={navRef}
       className="md:hidden fixed bottom-0 inset-x-0 z-[290] border-t border-[var(--border)] bg-[var(--card-bg)] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] dark:bg-[#0c1222] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.55)] pb-[env(safe-area-inset-bottom)]"
       aria-label="Aukció alsó menü"
     >

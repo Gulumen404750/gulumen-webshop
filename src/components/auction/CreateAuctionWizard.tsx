@@ -220,7 +220,7 @@ export function CreateAuctionWizard() {
   }
 
   return (
-    <div className="max-w-2xl pb-28 sm:pb-8">
+    <div className="max-w-2xl">
       <AuctionBetaActionNotice />
       <ol className="flex flex-wrap gap-2 mb-8 text-xs font-medium">
         {STEPS.map((label, i) => (

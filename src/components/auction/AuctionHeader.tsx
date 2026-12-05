@@ -23,7 +23,11 @@ export function AuctionHeader() {
   const langRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLElement>(null)
   const [betaActive, setBetaActive] = useState(false)
+  const [compact, setCompact] = useState(false)
+  const lastScrollY = useRef(0)
   useSyncSiteHeaderHeight(headerRef)
+
+  const showChromeRows = !compact || menuOpen
 
   useEffect(() => {
     let cancelled = false
@@ -38,7 +42,36 @@ export function AuctionHeader() {
     }
   }, [])
 
-  useEffect(() => setMenuOpen(false), [pathname])
+  useEffect(() => {
+    setMenuOpen(false)
+    setCompact(false)
+    lastScrollY.current = 0
+  }, [pathname])
+
+  useEffect(() => {
+    function onScroll() {
+      if (menuOpen) return
+      const y = window.scrollY
+      if (y < 24) {
+        setCompact(false)
+        lastScrollY.current = y
+        return
+      }
+      const delta = y - lastScrollY.current
+      if (delta > 6) setCompact(true)
+      else if (delta < -6) setCompact(false)
+      lastScrollY.current = y
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [menuOpen])
+
+  useEffect(() => {
+    const el = headerRef.current
+    if (!el) return
+    const h = Math.ceil(el.getBoundingClientRect().height)
+    if (h > 0) document.documentElement.style.setProperty('--site-header-height', `${h}px`)
+  }, [compact, menuOpen, betaActive])
 
   useEffect(() => {
     function onDoc(e: MouseEvent) {
@@ -64,9 +97,18 @@ export function AuctionHeader() {
   return (
     <header
       ref={headerRef}
-      className="fixed top-0 inset-x-0 z-[300] border-b border-violet-500/20 shadow-lg bg-[var(--background)]/95 backdrop-blur-md dark:bg-gradient-to-b dark:from-[#0f0a1a] dark:to-[var(--background)]"
+      className="fixed top-0 inset-x-0 z-[300] border-b border-violet-500/20 shadow-lg bg-[var(--background)] dark:bg-[#0c1222] transition-[box-shadow] duration-200"
     >
-      {betaActive && <AuctionBetaBanner />}
+      {betaActive && (
+        <div
+          className={`overflow-hidden transition-[max-height,opacity] duration-200 ease-out ${
+            showChromeRows ? 'max-h-32 opacity-100' : 'max-h-0 opacity-0 pointer-events-none'
+          }`}
+          aria-hidden={!showChromeRows}
+        >
+          <AuctionBetaBanner />
+        </div>
+      )}
       <div className="max-w-7xl mx-auto px-3 sm:px-6">
         {/* Sor 1: brand + keresés (lg+) / ikonok */}
         <div className="flex items-center gap-2 h-14 min-w-0">
@@ -144,8 +186,13 @@ export function AuctionHeader() {
           <GulumenChannelSwitcher active="auction" />
         </div>
 
-        {/* Sor 3: mobil keresés */}
-        <div className="lg:hidden pb-2">
+        {/* Sor 3: mobil keresés (görgetéskor összecsuk) */}
+        <div
+          className={`lg:hidden overflow-hidden transition-[max-height,opacity] duration-200 ease-out ${
+            showChromeRows ? 'max-h-24 opacity-100 pb-2' : 'max-h-0 opacity-0 pointer-events-none'
+          }`}
+          aria-hidden={!showChromeRows}
+        >
           <form onSubmit={onSearch}>
             <AuctionSearchField query={query} setQuery={setQuery} placeholder={t('auction.searchPlaceholder')} submitLabel={t('auction.searchSubmit')} />
           </form>
@@ -153,7 +200,7 @@ export function AuctionHeader() {
       </div>
 
       {menuOpen && (
-        <nav className="lg:hidden border-t border-violet-500/20 px-4 py-3 space-y-1 bg-[var(--background)] max-h-[70vh] overflow-y-auto">
+        <nav className="lg:hidden border-t border-violet-500/20 px-4 py-3 space-y-1 bg-[var(--background)] dark:bg-[#0c1222] max-h-[70vh] overflow-y-auto">
           {nav.map((item) => (
             <Link key={item.href} href={item.href} className="block py-2 text-sm font-medium">
               {t(item.labelKey)}

@@ -120,6 +120,13 @@ Kötelező sorrend minden feladatnál:
 - Szerencsekerék: csak aktív, vásárolható termékek (`wishlist-catalog` + `lucky-spin`).
 - **Webshop** kedvencek (`/kedvencek`) és **aukció** megfigyelőlista külön fül/API (`/api/me/auction/watchlist`).
 
+## Aukció mobil fejléc és tartalom igazítás
+
+- **Közös shell:** `AuctionMainShell` + `AuctionChannelChrome` minden `/auction/*` és `/profil/aukcio/*` útvonalon – `pt-[var(--site-header-height)]`, alsó `pb` a mobiltabhoz (`--auction-tab-bar-height`).
+- **Dinamikus magasság:** `AuctionHeader` + `AuctionMobileTabBar` ResizeObserver → CSS változók; ne fix `rem` offset az egész piactéren.
+- **Fejléc:** átlátszatlan háttér; görgetéskor BÉTA sáv + mobil kereső összecsuk, felfelé görgetésre vissza; navigáció (logo, csatornaváltó, ikonok) marad.
+- **Navigáció:** route váltáskor scroll a tetejére (`AuctionMainShell`); egyetlen cím/mező ne kerüljön a fixed fejléc vagy alsó tab mögé.
+
 ## Témaváltás (Webshop + Auction közös)
 
 - Egy `ThemeProvider` + `localStorage` (`gulumen-theme`): **világos / sötét / automatikus** (rendszer).

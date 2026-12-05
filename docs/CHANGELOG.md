@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (aukció mobil fejléc + tartalom offset)
+
+- Közös `AuctionMainShell` / `AuctionChannelChrome` – `/auction` és `/profil/aukcio` ugyanazt a fejléc/altáb távolságot kapja.
+- Dinamikus `--site-header-height` és `--auction-tab-bar-height`; BÉTA + mobil kereső görgetéskor összecsuk; átlátszatlan fejléc.
+
 ## 2026-12-05 (aukció AI termékfelismerés + Vinted mezők)
 
 - Multimodális képelemzés (`/api/me/auction/vision/analyze`): kitölti a cím/leírást és attribútumokat; piszkozat cache + `touched` mezők.
