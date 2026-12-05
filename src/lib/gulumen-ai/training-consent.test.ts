@@ -3,10 +3,16 @@ import {
   AI_TRAINING_POLICY_VERSION,
   buildConsentSnapshot,
   isAiTrainingCollectionLive,
+  userNeedsAiTrainingConsentPrompt,
 } from '@/lib/gulumen-ai/training-consent'
 
 vi.mock('@/lib/bootstrap-auth-env', () => ({
   readEnv: (key: string) => (key === 'GULUMEN_AI_TRAINING_COLLECTION_LIVE' ? 'false' : undefined),
+}))
+
+vi.mock('@/lib/prisma', () => ({
+  isDbConfigured: vi.fn(),
+  prisma: {},
 }))
 
 describe('training-consent', () => {
@@ -23,5 +29,11 @@ describe('training-consent', () => {
     expect(s.policyVersion).toBe(AI_TRAINING_POLICY_VERSION)
     expect(s.legalNotice).toBe('draft_pending_lawyer_review')
     expect(Array.isArray(s.purposes)).toBe(true)
+  })
+
+  it('does not prompt for consent when database is not configured (e.g. Playwright)', async () => {
+    const { isDbConfigured } = await import('@/lib/prisma')
+    vi.mocked(isDbConfigured).mockReturnValue(false)
+    await expect(userNeedsAiTrainingConsentPrompt('user-1')).resolves.toBe(false)
   })
 })

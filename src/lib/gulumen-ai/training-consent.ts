@@ -50,6 +50,7 @@ export async function getAiTrainingConsent(userId: string) {
 
 /** Felugró ablak: még nem nyilatkozott, vagy elavult szabályzat (csak korábbi elfogadóknál). */
 export async function userNeedsAiTrainingConsentPrompt(userId: string): Promise<boolean> {
+  if (!isDbConfigured()) return false
   const row = await getAiTrainingConsent(userId)
   if (!row) return true
   if (row.status === AI_TRAINING_CONSENT_STATUS.declined) return false

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSession, resolveSessionUserId } from '@/lib/auth'
+import { isDbConfigured } from '@/lib/prisma'
 import {
   AI_TRAINING_POLICY_VERSION,
   AI_TRAINING_PERMITTED_PURPOSES,
@@ -52,6 +53,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'validation' }, { status: 400 })
   }
 
-  const result = await recordAiTrainingConsent({ userId, decision })
-  return NextResponse.json({ ok: true, ...result })
+  if (!isDbConfigured()) {
+    return NextResponse.json({ error: 'db_unavailable' }, { status: 503 })
+  }
+  try {
+    const result = await recordAiTrainingConsent({ userId, decision })
+    return NextResponse.json({ ok: true, ...result })
+  } catch {
+    return NextResponse.json({ error: 'consent_save_failed' }, { status: 503 })
+  }
 }
