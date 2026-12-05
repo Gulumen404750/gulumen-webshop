@@ -3,7 +3,7 @@
 Utolsó frissítés: **2026-12-05**  
 Státuszok: **COMPLETE** | **PARTIAL** | **MISSING** | **BROKEN** | **UNVERIFIED** | **BLOCKED**
 
-**Éles állapot (www.gulumen.com):** deploy **SUCCESS** `main` @ **`d8093ed`** (2026-12-05 14:13 UTC).  
+**Éles állapot (www.gulumen.com):** `main` @ **`3fb7a55`** push (2026-12-05) – Railway auto-deploy várható.  
 - https://www.gulumen.com/shop – shop + váltó (**200**)  
 - https://www.gulumen.com/auction – **„Hamarosan indul”** (`AUCTION_PUBLIC_ENABLED=false`)  
 - Képernyők: `/opt/cursor/artifacts/prod-shop-1440.png`, `prod-auction-390.png`, stb.
