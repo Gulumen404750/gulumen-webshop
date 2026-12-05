@@ -2,6 +2,12 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (kedvencek szinkron + nyilvános aukció béta, `48eabb2`)
+
+- Kedvencek: `ProductLike` CASCADE, wishlist API szűrés, elérhető számláló, webshop/aukció fül, szerencsekerék szűrés.
+- Aukció: `AUCTION_PUBLIC_BETA` – nyilvános piactér, béta UX, szimulált fizetés, admin BÉTA kezelés.
+- Railway éles: `AUCTION_PUBLIC_BETA=true`.
+
 ## 2026-12-05 (CoinGate kripto integráció)
 
 - PR #160/#161 merge: CoinGate backend, admin `/admin/dashboard/kripto`, shop checkout **crypto** ág (`paymentMethod: crypto`).
