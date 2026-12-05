@@ -2,6 +2,12 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (GULUMEN AI – tulajdonosi tanulás + végleges ellenőrzés)
+
+- `GULUMEN_AI_OWNED_LEARNING_LIVE` – katalógus → tudásbázis és cron `/api/cron/gulumen-ai-learning`, felhasználói adatoktól elkülönítve.
+- Admin consent oldal bővítve (tudásnövekedés, mentés, azonnali user-gyűjtés pause); `POST /api/admin/maintenance/cleanup-test-users`.
+- Javítások: Frankfurter `api.frankfurter.app`, heartbeat dupla tick, HeroCat GIF 404, Prisma raw táblaméret.
+
 ## 2026-12-05 (AI-tanítási hozzájárulás)
 
 - Egységes modal shop/outlet/auction, profil menü, admin statisztika, audit napló; `GULUMEN_AI_TRAINING_COLLECTION_LIVE` kapcsoló.
