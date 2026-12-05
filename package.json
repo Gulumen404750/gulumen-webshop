@@ -17,6 +17,7 @@
     "convert-3d:batch": "node scripts/convert-3d.mjs --batch",
     "convert-3d:webshop": "node scripts/convert-3d.mjs --webshop",
     "seed:products": "ALLOW_PRODUCT_SEED=1 npx tsx scripts/seed-products.ts",
+    "seed:auction-staging": "STAGING_AUCTION_SEED=1 npx tsx scripts/seed-auction-staging.ts",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:unarchive-products": "ALLOW_UNARCHIVE_PRODUCTS=1 npx tsx scripts/unarchive-products.ts",
     "test": "vitest",
@@ -47,7 +48,7 @@
     "stripe": "^20.3.1",
     "swr": "^2.4.2",
     "tsx": "^4.19.0",
-    "zod": "^4.3.6"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.3.0",

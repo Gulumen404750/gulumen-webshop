@@ -24,7 +24,7 @@ export class InventoryChannelConflictError extends Error {
 
 export type InventoryLockStore = Map<string, ChannelLockRecord>
 
-function lockKey(sku: string | null | undefined, productId: string | null | undefined): string | null {
+export function lockKey(sku: string | null | undefined, productId: string | null | undefined): string | null {
   const s = sku?.trim()
   if (s) return `sku:${s}`
   const p = productId?.trim()

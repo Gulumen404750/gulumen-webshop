@@ -4,6 +4,35 @@
     "webshop": "Webshop",
     "auction": "Aukció"
   },
+  "auction": {
+    "searchPlaceholder": "Keress az aukciós piactéren…",
+    "searchSubmit": "Keresés",
+    "cta": {
+      "sell": "Eladok valamit",
+      "browse": "Aukciók böngészése"
+    },
+    "nav": {
+      "categories": "Kategóriák",
+      "endingSoon": "Hamarosan lejár",
+      "myBids": "Licitjeim",
+      "won": "Megnyert",
+      "notifications": "Értesítések",
+      "profile": "Aukciós profil"
+    },
+    "comingSoon": {
+      "title": "Gulumen Auction – hamarosan indul",
+      "body": "Hamarosan elindul a biztonságos licitálási és eladói piactérünk. Addig is vásárolhatsz a Gulumen Webshopban.",
+      "backToShop": "Vissza a webshophoz"
+    },
+    "hero": {
+      "title": "A következő nagy fogás rád vár!",
+      "subtitle": "Fedezd fel a különleges ajánlatokat, licitálj kedvező áron, vagy értékesítsd saját termékeidet egyszerűen."
+    }
+  },
+  "theme": {
+    "light": "Világos mód",
+    "dark": "Sötét mód"
+  },
   "channelNav": {
     "shopLabel": "Gulumen Shop",
     "auctionLabel": "Gulumen Aukció",

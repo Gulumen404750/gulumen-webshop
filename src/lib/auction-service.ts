@@ -2,6 +2,11 @@ import { prisma, isDbConfigured } from '@/lib/prisma'
 import { placeBidOnListing, closeListing, type AuctionEngineListing } from '@/lib/auction-bidding-engine'
 import { computeMarketplaceFees, getMarketplaceFeeConfig } from '@/lib/marketplace-fees'
 import { registerInventoryChannelLock, type InventoryLockStore } from '@/lib/inventory-channel-lock'
+import {
+  assertDbInventoryChannelAvailable,
+  registerDbInventoryChannelLock,
+} from '@/lib/inventory-channel-lock-db'
+import { notifyAuctionWonAndPayment } from '@/lib/auction-notification-jobs'
 
 export type PublicAuctionListing = {
   id: string
@@ -119,42 +124,64 @@ export async function createAuctionListing(input: {
   const days = Math.min(30, Math.max(1, input.durationDays))
   const endsAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000)
 
-  if (input.shopSku || input.shopProductId) {
-    registerInventoryChannelLock(memoryLocks, {
-      sku: input.shopSku,
-      productId: input.shopProductId,
-      channel: 'auction',
-      referenceId: `new:${seller.id}`,
-    })
+  const listingData = {
+    sellerProfileId: seller.id,
+    title: input.title,
+    description: input.description,
+    startPriceHuf: input.startPriceHuf,
+    currentPriceHuf: 0,
+    bidIncrementHuf: input.bidIncrementHuf ?? null,
+    reservePriceHuf: input.reservePriceHuf ?? null,
+    buyNowPriceHuf: input.buyNowPriceHuf ?? null,
+    status: 'active' as const,
+    endsAt,
+    shopProductId: input.shopProductId ?? null,
+    shopSku: input.shopSku ?? null,
+    brand: input.brand ?? null,
+    size: input.size ?? null,
+    color: input.color ?? null,
+    material: input.material ?? null,
+    conditionLabel: input.conditionLabel ?? null,
+    category: input.category ?? null,
+    subcategory: input.subcategory ?? null,
+    defects: input.defects ?? null,
+    coverImage: input.coverImage ?? null,
+    images: input.images ?? [],
+    shippingOptions: input.shippingOptions ?? undefined,
+    listingKind: input.listingKind ?? 'user',
   }
 
-  return prisma.auctionListing.create({
-    data: {
-      sellerProfileId: seller.id,
-      title: input.title,
-      description: input.description,
-      startPriceHuf: input.startPriceHuf,
-      currentPriceHuf: 0,
-      bidIncrementHuf: input.bidIncrementHuf ?? null,
-      reservePriceHuf: input.reservePriceHuf ?? null,
-      buyNowPriceHuf: input.buyNowPriceHuf ?? null,
-      status: 'active',
-      endsAt,
-      shopProductId: input.shopProductId ?? null,
-      shopSku: input.shopSku ?? null,
-      brand: input.brand ?? null,
-      size: input.size ?? null,
-      color: input.color ?? null,
-      material: input.material ?? null,
-      conditionLabel: input.conditionLabel ?? null,
-      category: input.category ?? null,
-      subcategory: input.subcategory ?? null,
-      defects: input.defects ?? null,
-      coverImage: input.coverImage ?? null,
-      images: input.images ?? [],
-      shippingOptions: input.shippingOptions ?? undefined,
-      listingKind: input.listingKind ?? 'user',
-    },
+  if (!isDbConfigured()) {
+    if (input.shopSku || input.shopProductId) {
+      registerInventoryChannelLock(memoryLocks, {
+        sku: input.shopSku,
+        productId: input.shopProductId,
+        channel: 'auction',
+        referenceId: `new:${seller.id}`,
+      })
+    }
+    return prisma.auctionListing.create({ data: listingData })
+  }
+
+  return prisma.$transaction(async (tx) => {
+    if (input.shopSku || input.shopProductId) {
+      await assertDbInventoryChannelAvailable(tx, {
+        sku: input.shopSku,
+        productId: input.shopProductId,
+        channel: 'auction',
+        referenceId: 'pending',
+      })
+    }
+    const listing = await tx.auctionListing.create({ data: listingData })
+    if (input.shopSku || input.shopProductId) {
+      await registerDbInventoryChannelLock(tx, {
+        sku: input.shopSku,
+        productId: input.shopProductId,
+        channel: 'auction',
+        referenceId: listing.id,
+      })
+    }
+    return listing
   })
 }
 
@@ -351,7 +378,10 @@ export async function closeExpiredAuctions(now = new Date()) {
   if (!isDbConfigured()) return { closed: 0 }
   const expired = await prisma.auctionListing.findMany({
     where: { status: 'active', endsAt: { lte: now } },
-    include: { bids: { orderBy: { amountHuf: 'desc' }, take: 1 } },
+    include: {
+      bids: { orderBy: { amountHuf: 'desc' }, take: 1 },
+      seller: { select: { userId: true } },
+    },
   })
   const feeConfig = await getMarketplaceFeeConfig()
   let closed = 0
@@ -387,6 +417,13 @@ export async function closeExpiredAuctions(now = new Date()) {
           },
         }),
       ])
+      await notifyAuctionWonAndPayment({
+        listingId: row.id,
+        listingTitle: row.title,
+        winnerUserId: outcome.winnerUserId,
+        sellerUserId: row.seller.userId,
+        finalPriceHuf: outcome.finalPriceHuf,
+      })
     } else {
       await prisma.auctionListing.update({
         where: { id: row.id },

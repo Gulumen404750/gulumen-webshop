@@ -4,6 +4,29 @@
     "webshop": "Webshop",
     "auction": "Auktion"
   },
+  "auction": {
+    "searchPlaceholder": "Auktionsmarkt durchsuchen…",
+    "searchSubmit": "Suchen",
+    "cta": { "sell": "Etwas verkaufen", "browse": "Auktionen entdecken" },
+    "nav": {
+      "categories": "Kategorien",
+      "endingSoon": "Bald endend",
+      "myBids": "Meine Gebote",
+      "won": "Gewonnen",
+      "notifications": "Benachrichtigungen",
+      "profile": "Auktionsprofil"
+    },
+    "comingSoon": {
+      "title": "Gulumen Auktion — demnächst",
+      "body": "Wir bereiten einen sicheren Auktionsmarkt vor. Bis dahin können Sie im Gulumen Webshop einkaufen.",
+      "backToShop": "Zurück zum Webshop"
+    },
+    "hero": {
+      "title": "Dein nächster großer Fund wartet!",
+      "subtitle": "Entdecke besondere Angebote, biete fair mit oder verkaufe einfach deine Artikel."
+    }
+  },
+  "theme": { "light": "Hellmodus", "dark": "Dunkelmodus" },
   "channelNav": {
     "shopLabel": "Gulumen Shop",
     "auctionLabel": "Gulumen Auktion",

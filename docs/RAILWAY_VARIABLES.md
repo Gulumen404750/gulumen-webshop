@@ -70,6 +70,8 @@ A `vercel.json` cron Railway-en nem fut. Állíts be külső cron-t (vagy Railwa
 | `GET /api/cron/process-outbox` | minden 5 perc |
 | `GET /api/cron/cleanup-stuck-payments` | minden 10 perc |
 | `GET /api/cron/data-retention` | naponta 03:00 |
+| `GET /api/cron/close-auctions` | minden 1–2 perc (aukció lezárás) |
+| `GET /api/cron/auction-notifications` | 15 percenként (`ending_soon`) |
 
 ---
 

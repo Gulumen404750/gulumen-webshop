@@ -4,6 +4,29 @@
     "webshop": "Webshop",
     "auction": "Auction"
   },
+  "auction": {
+    "searchPlaceholder": "Search the auction marketplace…",
+    "searchSubmit": "Search",
+    "cta": { "sell": "Sell an item", "browse": "Browse auctions" },
+    "nav": {
+      "categories": "Categories",
+      "endingSoon": "Ending soon",
+      "myBids": "My bids",
+      "won": "Won items",
+      "notifications": "Notifications",
+      "profile": "Auction profile"
+    },
+    "comingSoon": {
+      "title": "Gulumen Auction — coming soon",
+      "body": "We are preparing a secure bidding marketplace. Until then, you can shop in Gulumen Webshop.",
+      "backToShop": "Back to webshop"
+    },
+    "hero": {
+      "title": "Your next great find is waiting!",
+      "subtitle": "Discover special deals, bid at fair prices, or sell your items with ease."
+    }
+  },
+  "theme": { "light": "Light mode", "dark": "Dark mode" },
   "channelNav": {
     "shopLabel": "Gulumen Shop",
     "auctionLabel": "Gulumen Auction",

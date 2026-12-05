@@ -4,6 +4,29 @@
     "webshop": "Webshop",
     "auction": "Licitație"
   },
+  "auction": {
+    "searchPlaceholder": "Caută pe piața de licitații…",
+    "searchSubmit": "Căutare",
+    "cta": { "sell": "Vând ceva", "browse": "Licitații" },
+    "nav": {
+      "categories": "Categorii",
+      "endingSoon": "Expiră curând",
+      "myBids": "Ofertele mele",
+      "won": "Câștigate",
+      "notifications": "Notificări",
+      "profile": "Profil licitații"
+    },
+    "comingSoon": {
+      "title": "Gulumen Auction — în curând",
+      "body": "Pregătim o piață de licitații sigură. Până atunci poți cumpăra din Gulumen Webshop.",
+      "backToShop": "Înapoi la webshop"
+    },
+    "hero": {
+      "title": "Următoarea ta captură te așteaptă!",
+      "subtitle": "Descoperă oferte speciale, licitează la prețuri corecte sau vinde ușor propriile produse."
+    }
+  },
+  "theme": { "light": "Mod luminos", "dark": "Mod întunecat" },
   "channelNav": {
     "shopLabel": "Gulumen Shop",
     "auctionLabel": "Gulumen Licitație",

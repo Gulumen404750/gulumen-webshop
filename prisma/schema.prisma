@@ -218,6 +218,19 @@ model AuctionWatchlist {
   @@id([userId, listingId])
 }
 
+/// Shop vs auction készlet-ütközés (perzisztens, tranzakcióval).
+model InventoryChannelLock {
+  lockKey     String   @id
+  sku         String?
+  productId   String?
+  channel     String
+  referenceId String
+  createdAt   DateTime @default(now())
+
+  @@index([sku])
+  @@index([productId])
+}
+
 /// Marketplace eladói profil (magán / vállalkozás / Gulumen official).
 model SellerProfile {
   id              String   @id @default(cuid())

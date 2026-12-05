@@ -29,7 +29,8 @@ jobs:
         run: |
           set +e
           semgrep scan \
-            --config auto \
+            --config p/typescript \
+            --config p/nodejs \
             --severity ERROR \
             --error \
             --metrics=off \
@@ -54,7 +55,8 @@ jobs:
         run: |
           set +e
           semgrep scan \
-            --config auto \
+            --config p/typescript \
+            --config p/nodejs \
             --severity WARNING \
             --severity INFO \
             --error \

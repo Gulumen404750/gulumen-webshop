@@ -31,8 +31,8 @@ Státuszok: **COMPLETE** | **PARTIAL** | **MISSING** | **BROKEN** | **UNVERIFIED
 | **Fájlok** | `src/lib/sales-channel.ts`, `ChannelHeader.tsx`, `Header.tsx`, `AuctionHeader.tsx`, `ShopOnlyCartBanner.tsx`, `inventory-channel-lock.ts` |
 | **API** | Shop: meglévő; auction külön `api/auction/*`, `api/me/auction/*` |
 | **Tesztek** | `inventory-channel-lock.test.ts`, `e2e/auction-shop-channels.spec.ts` |
-| **DB** | Készlet lock **memória Map** élesben – **PARTIAL** (nem perzisztens DB) |
-| **Hátralék** | DB-szintű channel lock; `/account` alias; teljes ShopFooter elkülönítés |
+| **DB** | `InventoryChannelLock` + tranzakció (`inventory-channel-lock-db.ts`, migráció `20261205190000`) |
+| **Hátralék** | Shop oldali lock regisztráció checkoutnál; `/account` alias; teljes ShopFooter elkülönítés |
 
 ### 3. Aukció adatmodell és migráció
 
@@ -53,7 +53,7 @@ Státuszok: **COMPLETE** | **PARTIAL** | **MISSING** | **BROKEN** | **UNVERIFIED
 | **Fájlok** | `auction-service.ts`, `auction-bidding-engine.ts`, `api/auction/listings`, `bids`, `proxy`, `cron/close-auctions` |
 | **Tesztek** | `auction-bidding-engine*.test.ts`, `auction-bidding-concurrency.test.ts` |
 | **DB** | Igen – `AuctionListing`, `AuctionBid`, tranzakciók |
-| **Hátralék** | Outbox/webhook mint shop; rate limit licit; inventory lock DB |
+| **Hátralék** | Outbox/webhook mint shop; rate limit licit; shop channel lock checkout |
 
 ### 5. Aukció MVP UI
 
@@ -101,9 +101,9 @@ Státuszok: **COMPLETE** | **PARTIAL** | **MISSING** | **BROKEN** | **UNVERIFIED
 | Mező | Érték |
 |------|--------|
 | **Státusz** | **PARTIAL** |
-| **CI** | PR #175: **Unit/Lint/Typecheck + E2E PASS**; **npm audit + Semgrep FAIL** (dependency/SAST, nem funkcionális regresszió) |
-| **Tesztek** | `npm run test:ci` ~913+ |
-| **Hátralék** | Audit finding triage; 100k load **BLOCKED** staging |
+| **CI** | Unit/Lint/Typecheck + E2E **PASS**; Semgrep workflow **p/typescript+nodejs**; npm audit triage (zod bump) |
+| **Tesztek** | `npm run test:ci` 900+ |
+| **Hátralék** | Sentry/Otel transitive highs; load **BLOCKED** staging környezet |
 
 ### 10. Élesítés előkészítés
 
@@ -118,7 +118,7 @@ Státuszok: **COMPLETE** | **PARTIAL** | **MISSING** | **BROKEN** | **UNVERIFIED
 | Mező | Érték |
 |------|--------|
 | **Státusz** | **PARTIAL** (folyamatban) |
-| **Hátralék** | Checklist frissítés minden körben; hiányzó auction notification típusok cronból |
+| **Hátralék** | AI termékfelismerés; tömeges feltöltés; összevont szállítás — lásd végső jelentés |
 
 ---
 
@@ -139,8 +139,9 @@ Státuszok: **COMPLETE** | **PARTIAL** | **MISSING** | **BROKEN** | **UNVERIFIED
 | Logó fallback | **COMPLETE** – `GulumenLogo.tsx` |
 | Aukció hero szövegek | **COMPLETE** |
 | Képfeltöltés wizard | **PARTIAL** – `api/me/auction/upload`, `AuctionImageUploader` |
-| Értesítési központ | **PARTIAL** – DB + UI + outbid/seller bid; ending_soon/won cron **MISSING** |
-| Demo seed 20 aukció | **COMPLETE** script – **BLOCKED** éles DB-n |
+| Értesítési központ | **PARTIAL** – DB + UI + outbid/seller bid; **ending_soon cron** + **won/payment** lezáráskor |
+| Demo seed | `seed-auction-demo.ts` (20); **staging** `seed-auction-staging.ts` (32) – **BLOCKED** éles DB-n |
+| Aukció fejléc / i18n | **COMPLETE** (de/hu/en/ro, egy váltó sor) |
 
 ### C. Feature flag / Coming Soon
 
@@ -174,8 +175,10 @@ Státuszok: **COMPLETE** | **PARTIAL** | **MISSING** | **BROKEN** | **UNVERIFIED
 
 ## Következő fejlesztési kör (agent)
 
-1. `main` merge PR #175 + deploy Railway  
-2. Backup Postgres + `AUCTION_PUBLIC_ENABLED=false` éles env  
-3. Éles smoke: `/shop`, `/auction` (coming soon), váltó  
-4. Notification cron (ending_soon, won)  
-5. DB inventory channel lock  
+1. Staging: `AUCTION_PUBLIC_ENABLED=true`, migráció, `npm run seed:auction-staging`  
+2. Railway cron: `close-auctions`, `auction-notifications`  
+3. Teljes manuális QA → `docs/STAGING_TEST_REPORT.md`  
+4. Tulajdonosi OK: publikus aukció + Stripe Connect éles  
+5. **BLOCKED:** AI vision API, élő eladói kifizetés kulcsok nélkül  
+
+Lásd: `docs/ALLAPOTJELENTES_VEGLEGES_2026_12.md`
