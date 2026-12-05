@@ -2,6 +2,12 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (felületváltó)
+
+- **Kötelező WEBSHOP/AUKCIÓ váltó:** `GulumenChannelSwitcher`, dokumentáció `docs/CHANNEL_SWITCHER_REQUIREMENTS.md`, policy + `MASTER_REQUIREMENTS.md` frissítve.
+- **E2E:** `e2e/auction-shop-channels.spec.ts` (4 teszt: váltó, `/shop`↔`/auction` navigáció).
+- **Képernyők:** `scripts/capture-ui-screenshots.mjs` – 320–1920 px, világos/sötét minták.
+
 ## 2026-12-05 (folytatás)
 
 - **CI:** checkout wiring teszt szinkron (`checkoutErrorI18nKey`, `hasBlockingCouponExtra`).

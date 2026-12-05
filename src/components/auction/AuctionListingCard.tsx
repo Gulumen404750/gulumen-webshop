@@ -44,11 +44,16 @@ export function AuctionListingCard({ listing }: Props) {
   const [watched, setWatched] = useState(false)
 
   async function toggleWatch() {
-    const res = await fetch('/api/me/auction/watchlist', {
-      method: watched ? 'DELETE' : 'POST',
-      headers: watched ? undefined : { 'Content-Type': 'application/json' },
-      body: watched ? undefined : JSON.stringify({ listingId: listing.id }),
-    })
+    const res = await fetch(
+      watched
+        ? `/api/me/auction/watchlist?listingId=${encodeURIComponent(listing.id)}`
+        : '/api/me/auction/watchlist',
+      {
+        method: watched ? 'DELETE' : 'POST',
+        headers: watched ? undefined : { 'Content-Type': 'application/json' },
+        body: watched ? undefined : JSON.stringify({ listingId: listing.id }),
+      }
+    )
     if (res.status === 401) {
       window.location.href = '/profil?login=1'
       return
