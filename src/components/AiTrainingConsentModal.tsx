@@ -47,12 +47,12 @@ export function AiTrainingConsentModal({ open, busy, onGrant, onDecline }: Props
 
   return (
     <div
-      className="fixed inset-0 z-[350] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[350] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/90 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ai-training-consent-title"
     >
-      <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-2xl">
+      <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-2xl opacity-100">
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card-bg)] px-5 py-3">
           <GulumenHomeLogoLink className="shrink-0 flex items-center gap-2 opacity-95">
             <Image src={GULUMEN_CHAT_LOGO_FALLBACK_SRC} alt="" width={36} height={36} className="rounded-lg" />
@@ -108,7 +108,7 @@ export function AiTrainingConsentModal({ open, busy, onGrant, onDecline }: Props
               type="button"
               disabled={busy}
               onClick={onGrant}
-              className="w-full py-3 px-4 rounded-xl font-heading font-semibold text-sm bg-violet-600 text-white hover:bg-violet-700 disabled:opacity-50 transition-colors"
+              className="w-full min-h-[48px] py-3 px-4 rounded-xl font-heading font-semibold text-sm border-2 border-violet-600 bg-violet-600 text-white hover:bg-violet-700 hover:border-violet-700 disabled:opacity-50 transition-colors"
             >
               {t('aiTrainingConsent.acceptBtn')}
             </button>
@@ -116,7 +116,7 @@ export function AiTrainingConsentModal({ open, busy, onGrant, onDecline }: Props
               type="button"
               disabled={busy}
               onClick={onDecline}
-              className="w-full py-3 px-4 rounded-xl font-heading font-semibold text-sm border-2 border-[var(--border)] bg-[var(--card-bg)] text-foreground hover:bg-[var(--border)]/30 disabled:opacity-50 transition-colors"
+              className="w-full min-h-[48px] py-3 px-4 rounded-xl font-heading font-semibold text-sm border-2 border-violet-600/70 bg-[var(--card-bg)] text-foreground hover:bg-violet-500/10 disabled:opacity-50 transition-colors"
             >
               {t('aiTrainingConsent.declineBtn')}
             </button>

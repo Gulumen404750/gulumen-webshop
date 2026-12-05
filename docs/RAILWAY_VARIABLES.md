@@ -72,6 +72,10 @@ A `vercel.json` cron Railway-en nem fut. Állíts be külső cron-t (vagy Railwa
 | `GET /api/cron/data-retention` | naponta 03:00 |
 | `GET /api/cron/close-auctions` | minden 1–2 perc (aukció lezárás) |
 | `GET /api/cron/auction-notifications` | 15 percenként (`ending_soon`) |
+| `GET /api/cron/gulumen-ai-learning` | naponta 03:00 UTC (tulajdonosi tanulás) |
+| `GET /api/cron/gulumen-ai-backup` | naponta 04:00 UTC (AI mentés) |
+
+**GitHub Actions:** `.github/workflows/gulumen-ai-cron.yml` – a repo `CRON_SECRET` secretje **ugyanaz**, mint a Railway `CRON_SECRET`.
 
 ---
 

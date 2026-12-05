@@ -1,0 +1,31 @@
+# Napi GULUMEN AI tanulás + biztonsági mentés (éles, UTC).
+# GitHub repo secret: CRON_SECRET (= Railway production CRON_SECRET).
+name: Gulumen AI production cron
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: gulumen-ai-cron
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Owned learning (03:00 UTC)
+        if: github.event.schedule == '0 3 * * *' || github.event_name == 'workflow_dispatch'
+        run: |
+          curl -fsS --retry 3 --retry-delay 10 \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "https://www.gulumen.com/api/cron/gulumen-ai-learning"
+
+      - name: AI backup (04:00 UTC)
+        if: github.event.schedule == '0 4 * * *' || github.event_name == 'workflow_dispatch'
+        run: |
+          curl -fsS --retry 3 --retry-delay 10 \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "https://www.gulumen.com/api/cron/gulumen-ai-backup"
