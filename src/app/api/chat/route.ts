@@ -127,6 +127,7 @@ export async function POST(request: Request) {
         locale,
         settings,
         userId: chatUserId,
+        ragQuery: message,
         extraSystemBlocks: [
           languageLock,
           nowContext,

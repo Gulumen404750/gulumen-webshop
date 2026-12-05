@@ -383,12 +383,71 @@ model GulumenAiKnowledgeEntry {
   createdByUserId  String?
   approvedByUserId String?
   approvedAt       DateTime?
+  contentHash      String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
+  chunks           GulumenAiKnowledgeChunk[]
 
   @@index([status, kind])
   @@index([createdAt])
   @@index([parentId])
+  @@index([contentHash])
+}
+
+/// RAG szemantikai / kereshető darabok (csak jóváhagyott bejegyzésekből).
+model GulumenAiKnowledgeChunk {
+  id          String   @id @default(cuid())
+  entryId     String
+  entry       GulumenAiKnowledgeEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  chunkIndex  Int
+  content     String   @db.Text
+  embedding   Json?
+  contentHash String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([entryId, chunkIndex])
+  @@index([entryId])
+}
+
+model GulumenAiKnowledgeDocument {
+  id              String   @id @default(cuid())
+  filename        String
+  mimeType        String
+  byteSize        Int
+  sha256          String   @unique
+  status          String
+  entryId         String?
+  createdByUserId String?
+  createdAt       DateTime @default(now())
+}
+
+model GulumenAiCatalogSyncState {
+  id                 String    @id @default("default")
+  catalogFingerprint String?
+  lastSyncedAt       DateTime?
+  productCount       Int       @default(0)
+}
+
+model GulumenAiBenchmarkCase {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  kind      String
+  payload   Json
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model GulumenAiBenchmarkResult {
+  id      String   @id @default(cuid())
+  caseId  String
+  passed  Boolean
+  details Json
+  ranAt   DateTime @default(now())
+
+  @@index([ranAt])
+  @@index([caseId])
 }
 
 /// Verziózott tanulási / moderációs napló.

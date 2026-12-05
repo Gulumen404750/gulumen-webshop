@@ -70,14 +70,23 @@ export async function POST(request: Request) {
   const aiLearning = data.aiLearning as Record<string, unknown> | undefined
   if (aiLearning?.suggestion && aiLearning?.final) {
     try {
+      const suggestion = aiLearning.suggestion as import('@/lib/auction-listing-vision').ListingVisionSuggestion
+      const finalFields = aiLearning.final as import('@/lib/gulumen-ai/learning-capture').FinalListingAiFields
+      const fp = typeof aiLearning.imageFingerprint === 'string' ? aiLearning.imageFingerprint : undefined
       const { captureAuctionListingAiCorrections } = await import('@/lib/gulumen-ai/learning-capture')
+      const { recordListingPublishExperience } = await import('@/lib/gulumen-ai/experience')
       await captureAuctionListingAiCorrections({
         userId,
-        imageFingerprint:
-          typeof aiLearning.imageFingerprint === 'string' ? aiLearning.imageFingerprint : undefined,
-        aiSuggestion: aiLearning.suggestion as import('@/lib/auction-listing-vision').ListingVisionSuggestion,
-        finalFields: aiLearning.final as import('@/lib/gulumen-ai/learning-capture').FinalListingAiFields,
+        imageFingerprint: fp,
+        aiSuggestion: suggestion,
+        finalFields,
         imageUrls: Array.isArray(aiLearning.imageUrls) ? (aiLearning.imageUrls as string[]) : undefined,
+      })
+      await recordListingPublishExperience({
+        userId,
+        aiSuggestion: suggestion,
+        finalFields,
+        imageFingerprint: fp,
       })
     } catch {
       // tanulási napló hiba ne akadályozza a közzétételt

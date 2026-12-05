@@ -142,7 +142,10 @@ Kötelező sorrend minden feladatnál:
 - **Listing DB:** `categoryNodeId`, `colors[]`, `materials[]`, szűrés a katalógus/keresőben (márka, méret, szín, kategória).
 - **Központi GULUMEN AI-asszisztens:** `src/lib/gulumen-ai/assistant.ts` – **egy** asszisztens identitás (`gulumen-cx-handbook` + `chat.systemPrompt` változatlanul); vásárlói `/api/chat` → `runGulumenAssistantChat`; aukció vision → `buildGulumenVisionPromptAppendix` + ugyanaz a motor. Ne külön „mini-asszisztenseket” építeni.
 - **Tartós tudásbázis:** `GulumenAiKnowledgeEntry` (jóváhagyott / `pending_review`); eladói javítás közzétételkor `captureAuctionListingAiCorrections` – **nem** kerül automatikusan jóváhagyott státuszba. Napló: `GulumenAiLearningLog`.
-- **AI tanítása (admin):** `/admin/dashboard/gulumen-ai/training` – tudás hozzáadás, moderálás, vision teszt, napló.
+- **AI tanítása (admin):** `/admin/dashboard/gulumen-ai/training` – dokumentum feltöltés (PDF/TXT/DOCX/CSV/XLSX/JSON/kép), moderálás, tömeges jóváhagyás; `/owner-chat` tulajdonosi oktatás; `/metrics` teljesítmény + export.
+- **RAG:** `GulumenAiKnowledgeChunk` + relevancia keresés (+ opcionális OpenAI embedding ugyanazon kulccsal); teljes tudásbázis **nem** megy minden promptba.
+- **Katalógus tanulás:** `syncCatalogToKnowledge` – fingerprint alapú, archivált termékek kivezetése.
+- **Automatikus példagyűjtés:** vision siker/hiba és közzététel → `pending_review` (nem auto-approved).
 - **Infra:** `OPENAI_API_KEY`; cache `AuctionListingVisionCache`; költség `GulumenAiRequestLog`; napi limit `gulumenAi.auctionVisionDailyLimitPerUser`. Új fizetős fine-tuning / külső szolgáltatás **tilos** jóváhagyás nélkül.
 - **Admin:** `GET /api/admin/auction-ai-vision` – legacy összesítő; részletes stat: `GET /api/admin/gulumen-ai`.
 - **i18n:** HU / EN / DE / RO; mobil választó panelek **átlátszatlan** háttérrel (`AuctionPickerSheet`).

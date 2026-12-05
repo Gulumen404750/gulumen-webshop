@@ -5,6 +5,8 @@ export const KNOWLEDGE_KIND = {
   fact: 'fact',
   visionExample: 'vision_example',
   qaFix: 'qa_fix',
+  catalogProduct: 'catalog_product',
+  document: 'document',
 } as const
 
 export const KNOWLEDGE_STATUS = {
@@ -18,10 +20,16 @@ export const KNOWLEDGE_SOURCE = {
   adminManual: 'admin_manual',
   sellerCorrection: 'seller_correction',
   adminTest: 'admin_test',
+  catalogSync: 'catalog_sync',
+  documentUpload: 'document_upload',
+  visionAutoSuccess: 'vision_auto_success',
+  visionAutoFailed: 'vision_auto_failed',
+  visionConfirmed: 'vision_confirmed',
+  ownerTraining: 'owner_training',
 } as const
 
-const MAX_CHAT_KNOWLEDGE_CHARS = 6000
-const MAX_VISION_KNOWLEDGE_CHARS = 4000
+const MAX_CHAT_KNOWLEDGE_CHARS = 4500
+const MAX_VISION_KNOWLEDGE_CHARS = 3500
 
 async function appendLearningLog(input: {
   action: string
@@ -45,34 +53,29 @@ async function appendLearningLog(input: {
 export async function getApprovedKnowledgeForAssistant(params: {
   locale?: string
   scopes?: string[]
+  query?: string
 }): Promise<string> {
-  if (!isDbConfigured()) return ''
-  const scopes = params.scopes ?? ['global', 'chat']
-  const rows = await prisma.gulumenAiKnowledgeEntry.findMany({
-    where: {
-      status: KNOWLEDGE_STATUS.approved,
-      kind: { in: [KNOWLEDGE_KIND.instruction, KNOWLEDGE_KIND.fact, KNOWLEDGE_KIND.qaFix] },
-    },
-    orderBy: { updatedAt: 'desc' },
-    take: 80,
+  const { searchApprovedKnowledgeRag, formatRagHitsForPrompt } = await import('@/lib/gulumen-ai/rag')
+  const { embedTextOpenAi } = await import('@/lib/gulumen-ai/embeddings')
+  const q =
+    params.query?.trim() ||
+    `gulumen webshop outlet aukció ${params.locale ?? 'hu'} segítség szállítás`
+  const embedding = await embedTextOpenAi(q)
+  const hits = await searchApprovedKnowledgeRag({
+    query: q,
+    queryEmbedding: embedding,
+    kinds: [
+      KNOWLEDGE_KIND.instruction,
+      KNOWLEDGE_KIND.fact,
+      KNOWLEDGE_KIND.qaFix,
+      KNOWLEDGE_KIND.catalogProduct,
+    ],
+    maxChars: MAX_CHAT_KNOWLEDGE_CHARS,
   })
-
-  const filtered = rows.filter((r) => {
-    const meta = (r.metadata ?? {}) as { scopes?: string[] }
-    const entryScopes = meta.scopes ?? ['global']
-    if (!entryScopes.some((s) => scopes.includes(s))) return false
-    if (r.locale && params.locale && r.locale !== params.locale) return false
-    return true
-  })
-
-  let block = ''
-  for (const row of filtered) {
-    const piece = row.title ? `### ${row.title}\n${row.body}` : row.body
-    if (block.length + piece.length + 2 > MAX_CHAT_KNOWLEDGE_CHARS) break
-    block += `${piece.trim()}\n\n`
-  }
-  if (!block.trim()) return ''
-  return `JÓVÁHAGYOTT GULUMEN TUDÁSBÁZIS (kötelező betartani, ne ellentmondj neki):\n${block.trim()}`
+  return formatRagHitsForPrompt(
+    hits,
+    'JÓVÁHAGYOTT GULUMEN TUDÁSBÁZIS (RAG – csak releváns részletek; ne ellentmondj, ne találj ki):'
+  )
 }
 
 export async function getApprovedVisionKnowledgeBlock(hints: {
@@ -80,44 +83,22 @@ export async function getApprovedVisionKnowledgeBlock(hints: {
   brand?: string
   title?: string
 }): Promise<string> {
-  if (!isDbConfigured()) return ''
-  const needles = [hints.brand, hints.title, hints.sellerHint]
-    .map((s) => s?.toLowerCase().trim())
-    .filter(Boolean) as string[]
-
-  const rows = await prisma.gulumenAiKnowledgeEntry.findMany({
-    where: {
-      status: KNOWLEDGE_STATUS.approved,
-      kind: KNOWLEDGE_KIND.visionExample,
-    },
-    orderBy: { updatedAt: 'desc' },
-    take: 40,
+  const { searchApprovedKnowledgeRag, formatRagHitsForPrompt } = await import('@/lib/gulumen-ai/rag')
+  const { embedTextOpenAi } = await import('@/lib/gulumen-ai/embeddings')
+  const q = [hints.brand, hints.title, hints.sellerHint, 'termék felismerés márka méret szín anyag']
+    .filter(Boolean)
+    .join(' ')
+  const embedding = await embedTextOpenAi(q)
+  const hits = await searchApprovedKnowledgeRag({
+    query: q,
+    queryEmbedding: embedding,
+    kinds: [KNOWLEDGE_KIND.visionExample],
+    maxChars: MAX_VISION_KNOWLEDGE_CHARS,
   })
-
-  const matched =
-    needles.length === 0
-      ? rows.slice(0, 8)
-      : rows.filter((r) => {
-          const meta = (r.metadata ?? {}) as { brand?: string; keywords?: string[] }
-          const hay = [
-            r.title ?? '',
-            r.body,
-            meta.brand ?? '',
-            ...(meta.keywords ?? []),
-          ]
-            .join(' ')
-            .toLowerCase()
-          return needles.some((n) => hay.includes(n))
-        })
-
-  let block = ''
-  for (const row of matched.slice(0, 12)) {
-    const piece = row.title ? `[${row.title}]\n${row.body}` : row.body
-    if (block.length + piece.length + 2 > MAX_VISION_KNOWLEDGE_CHARS) break
-    block += `${piece.trim()}\n\n`
-  }
-  if (!block.trim()) return ''
-  return `JÓVÁHAGYOTT KORÁBBI FELISMERÉSI PÉLDÁK (elsőbbség, ha releváns – ne találj ki ellentmondó adatot):\n${block.trim()}`
+  return formatRagHitsForPrompt(
+    hits,
+    'JÓVÁHAGYOTT FELISMERÉSI PÉLDÁK (RAG – ne találj ki ellentmondó adatot):'
+  )
 }
 
 export async function createKnowledgeEntry(input: {
@@ -153,6 +134,10 @@ export async function createKnowledgeEntry(input: {
     actorUserId: input.createdByUserId,
     snapshot: { kind: entry.kind, status: entry.status, title: entry.title },
   })
+  if (input.status === KNOWLEDGE_STATUS.approved) {
+    const { reindexKnowledgeEntry } = await import('@/lib/gulumen-ai/chunk-index')
+    await reindexKnowledgeEntry(entry.id)
+  }
   return entry
 }
 
@@ -183,6 +168,12 @@ export async function setKnowledgeEntryStatus(input: {
     note: input.note,
     snapshot: { from: prev.status, to: input.status },
   })
+  const { reindexKnowledgeEntry } = await import('@/lib/gulumen-ai/chunk-index')
+  if (input.status === KNOWLEDGE_STATUS.approved) {
+    await reindexKnowledgeEntry(entry.id)
+  } else if (input.status === KNOWLEDGE_STATUS.archived || input.status === KNOWLEDGE_STATUS.rejected) {
+    await prisma.gulumenAiKnowledgeChunk.deleteMany({ where: { entryId: entry.id } })
+  }
   return entry
 }
 

@@ -28,6 +28,8 @@ const nav = [
   { href: '/admin/dashboard/chat', label: 'Chat / AI' },
   { href: '/admin/dashboard/gulumen-ai', label: 'Gulumen AI' },
   { href: '/admin/dashboard/gulumen-ai/training', label: 'AI tanítása' },
+  { href: '/admin/dashboard/gulumen-ai/owner-chat', label: 'AI oktatás (chat)' },
+  { href: '/admin/dashboard/gulumen-ai/metrics', label: 'AI teljesítmény' },
   { href: '/admin/dashboard/calls', label: 'Hívások' },
   { href: '/admin/dashboard/deal-popup', label: 'Akciós popup' },
   { href: '/admin/dashboard/settings', label: 'Beállítások' },

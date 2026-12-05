@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (AI tanítási központ + RAG)
+
+- Dokumentum feltöltés, RAG chunk index, katalógus szinkron, benchmark, metrics, owner-chat, export.
+
 ## 2026-12-05 (egységes tanuló asszisztens)
 
 - Központi asszisztens: chat + aukció vision ugyanazon `assistant.ts` rétegen; DB tudásbázis + moderált tanulás.

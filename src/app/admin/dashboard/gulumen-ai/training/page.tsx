@@ -31,6 +31,8 @@ export default function GulumenAiTrainingPage() {
   const [testHint, setTestHint] = useState('')
   const [testResult, setTestResult] = useState('')
   const [msg, setMsg] = useState('')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [uploadBusy, setUploadBusy] = useState(false)
 
   const load = useCallback(async () => {
     const [p, a, l] = await Promise.all([
@@ -103,7 +105,57 @@ export default function GulumenAiTrainingPage() {
           Jóváhagyott tudás kerül a vásárlói asszisztensbe és az aukciós képfelismerésbe. Eladói javítások előbb
           moderálásra várnak.
         </p>
+        <div className="flex flex-wrap gap-2 w-full">
+          <Link
+            href="/admin/dashboard/gulumen-ai/owner-chat"
+            className="rounded-lg border px-3 py-1.5 text-sm font-medium"
+          >
+            Tulajdonosi beszélgetés
+          </Link>
+          <Link
+            href="/admin/dashboard/gulumen-ai/metrics"
+            className="rounded-lg border px-3 py-1.5 text-sm font-medium"
+          >
+            Teljesítmény
+          </Link>
+        </div>
       </div>
+
+      <section className="rounded-xl border border-[var(--border)] p-4 space-y-3">
+        <h2 className="font-semibold">Tömeges dokumentum feltöltés</h2>
+        <p className="text-sm text-muted">
+          PDF, TXT, DOCX, CSV, XLSX, JSON – a kinyert szöveg moderálásra kerül, nem közös tudás automatikusan.
+        </p>
+        <input
+          type="file"
+          accept=".pdf,.txt,.docx,.csv,.xlsx,.xls,.json,image/*"
+          disabled={uploadBusy}
+          onChange={async (e) => {
+            const file = e.target.files?.[0]
+            if (!file) return
+            setUploadBusy(true)
+            setMsg('')
+            try {
+              const fd = new FormData()
+              fd.set('file', file)
+              if (file.type.startsWith('image/')) {
+                const url = window.prompt('Kép CDN URL a vision elemzéshez (opcionális):')
+                if (url) {
+                  fd.set('analyzeImage', '1')
+                  fd.set('imageUrl', url)
+                }
+              }
+              const res = await fetch('/api/admin/gulumen-ai/documents', { method: 'POST', body: fd })
+              const data = await res.json()
+              setMsg(res.ok ? `Feltöltve – moderálás: ${data.entry?.id ?? 'ok'}` : data.error ?? 'upload_failed')
+              void load()
+            } finally {
+              setUploadBusy(false)
+              e.target.value = ''
+            }
+          }}
+        />
+      </section>
 
       <section className="rounded-xl border border-[var(--border)] p-4 space-y-3">
         <h2 className="font-semibold">Új tudás / utasítás</h2>
@@ -161,9 +213,45 @@ export default function GulumenAiTrainingPage() {
 
       <section className="rounded-xl border border-amber-500/40 p-4">
         <h2 className="font-semibold mb-3">Jóváhagyásra vár ({pending.length})</h2>
+        {selected.size > 0 && (
+          <div className="flex gap-2 mb-3">
+            <button
+              type="button"
+              className="text-sm font-semibold text-green-700"
+              onClick={async () => {
+                await fetch('/api/admin/gulumen-ai/knowledge/bulk', {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ ids: [...selected], action: 'approve' }),
+                })
+                setSelected(new Set())
+                void load()
+              }}
+            >
+              Tömeges jóváhagyás ({selected.size})
+            </button>
+            <button type="button" className="text-sm text-muted" onClick={() => setSelected(new Set())}>
+              Kijelölés törlése
+            </button>
+          </div>
+        )}
         <ul className="space-y-4 text-sm">
           {pending.map((e) => (
             <li key={e.id} className="border-b border-[var(--border)] pb-3">
+              <label className="flex gap-2 items-start">
+                <input
+                  type="checkbox"
+                  checked={selected.has(e.id)}
+                  onChange={(ev) => {
+                    setSelected((prev) => {
+                      const next = new Set(prev)
+                      if (ev.target.checked) next.add(e.id)
+                      else next.delete(e.id)
+                      return next
+                    })
+                  }}
+                />
+                <span className="flex-1">
               <p className="font-medium">{e.title ?? e.kind}</p>
               <pre className="text-xs whitespace-pre-wrap mt-1 text-muted max-h-40 overflow-y-auto">{e.body}</pre>
               <div className="flex gap-2 mt-2">
@@ -177,6 +265,8 @@ export default function GulumenAiTrainingPage() {
                   Archivál
                 </button>
               </div>
+                </span>
+              </label>
             </li>
           ))}
           {pending.length === 0 && <li className="text-muted">Nincs függőben.</li>}
