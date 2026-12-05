@@ -192,6 +192,36 @@ model User {
   sellerRatingsGiven      SellerRating[]    @relation("SellerRatingReviewer")
   auctionWatchlists       AuctionWatchlist[]
   auctionNotifications    AuctionNotification[]
+  aiTrainingConsent       GulumenAiTrainingConsent?
+}
+
+/// Aktuális AI-tanítási hozzájárulás (shop + auction közös).
+model GulumenAiTrainingConsent {
+  userId             String    @id
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status             String
+  policyVersion      String
+  permittedPurposes  Json
+  grantedAt          DateTime?
+  declinedAt         DateTime?
+  revokedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+/// AI-tanítási hozzájárulás audit napló (elfogadás / elutasítás / visszavonás).
+model GulumenAiTrainingConsentLog {
+  id                String   @id @default(cuid())
+  userId            String
+  action            String
+  policyVersion     String
+  statusAfter       String
+  permittedPurposes Json?
+  snapshot          Json
+  createdAt         DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([policyVersion])
 }
 
 /// In-app aukciós értesítések (shop notification rendszertől elkülönítve).

@@ -89,6 +89,19 @@ export async function POST(request: Request) {
   )
 
   await setCachedListingVision(fingerprint, suggestion, suggestion.provider)
+  void import('@/lib/gulumen-ai/training-consent').then(async ({ userMayContributeToAiTraining }) => {
+    if (!(await userMayContributeToAiTraining(userId))) return
+    try {
+      const mod = '@' + '/lib/gulumen-ai/learning-image-store'
+      const { archiveLearningImagesFromUrls } = await import(/* @vite-ignore */ mod)
+      await archiveLearningImagesFromUrls(imageUrls, {
+        uploaderUserId: userId,
+        consentBasis: 'ai_training_consent',
+      })
+    } catch {
+      /* központi képtár nem minden deployban */
+    }
+  })
   await logAuctionVisionUsage({
     userId,
     imageCount: imageUrls.length,
