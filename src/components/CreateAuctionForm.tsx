@@ -10,6 +10,23 @@ export function CreateAuctionForm() {
   const [startPriceHuf, setStartPriceHuf] = useState(1000)
   const [durationDays, setDurationDays] = useState(7)
   const [error, setError] = useState('')
+  const [aiLoading, setAiLoading] = useState(false)
+
+  async function suggestFromAi() {
+    setAiLoading(true)
+    try {
+      const res = await fetch('/api/auction/ai-suggest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keywords: title || 'Használt tárgy', condition: 'jó' }),
+      })
+      const data = await res.json()
+      if (data.title) setTitle(data.title)
+      if (data.description) setDescription(data.description)
+    } finally {
+      setAiLoading(false)
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -29,9 +46,18 @@ export function CreateAuctionForm() {
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      <button
+        type="button"
+        onClick={suggestFromAi}
+        disabled={aiLoading}
+        className="text-sm text-accent underline disabled:opacity-50"
+      >
+        {aiLoading ? 'AI…' : 'AI szöveg javaslat (kulcsszó alapján)'}
+      </button>
       <Field label="Cím">
         <input
           required
+          aria-label="Cím"
           className="w-full rounded-lg border border-[var(--border)] px-3 py-2 bg-background"
           value={title}
           onChange={(e) => setTitle(e.target.value)}

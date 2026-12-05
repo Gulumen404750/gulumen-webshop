@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation'
 import { getAuctionListingPublic } from '@/lib/auction-service'
 import { AuctionBidPanel } from '@/components/AuctionBidPanel'
+import { SellerRatingForm } from '@/components/SellerRatingForm'
+import { MarketplaceDisputeForm } from '@/components/MarketplaceDisputeForm'
 
 type Props = { params: { id: string } }
 
@@ -19,6 +21,8 @@ export default async function AuctionDetailPage({ params }: Props) {
         <ButtonStat label="Licitok" value={String(listing.bidCount)} />
       </dl>
       <AuctionBidPanel listingId={listing.id} currentPriceHuf={listing.currentPriceHuf} />
+      <MarketplaceDisputeForm listingId={listing.id} />
+      <SellerRatingForm listingId={listing.id} />
       {listing.bids.length > 0 && (
         <section className="mt-10">
           <h2 className="font-semibold mb-3">Licit előzmények</h2>

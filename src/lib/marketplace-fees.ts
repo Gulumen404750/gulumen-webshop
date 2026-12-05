@@ -23,6 +23,15 @@ export async function getMarketplaceFeeConfig(): Promise<MarketplaceFeeConfig> {
   }
 }
 
+export async function setMarketplaceFeeConfig(config: MarketplaceFeeConfig): Promise<void> {
+  if (!isDbConfigured()) return
+  await prisma.setting.upsert({
+    where: { key: SETTING_KEY },
+    create: { key: SETTING_KEY, value: JSON.stringify(config) },
+    update: { value: JSON.stringify(config) },
+  })
+}
+
 export function computeMarketplaceFees(
   finalPriceHuf: number,
   config: MarketplaceFeeConfig = DEFAULT_FEES

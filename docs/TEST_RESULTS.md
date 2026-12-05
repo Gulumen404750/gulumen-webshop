@@ -24,13 +24,12 @@ Tests       2 failed | 892 passed (894)
 
 ## Playwright E2E
 
-| Spec | Futtatva ebben az auditban? |
-|------|----------------------------|
-| `e2e/auth.spec.ts` | **Nem** (idő/dev szerver függő) |
-| `e2e/cart.spec.ts` | **Nem** |
-| `e2e/checkout.spec.ts` | **Nem** |
-| `e2e/favorites.spec.ts` | **Nem** |
-| `e2e/mobile-products.spec.ts` | **Nem** |
+| Spec | Eredmény (2026-12-05) |
+|------|------------------------|
+| `e2e/auction-shop-channels.spec.ts` | **3/3 PASS** (shop, auction, create) |
+| `e2e/auth.spec.ts` | Nem futott ebben a körben |
+| `e2e/cart.spec.ts` | Nem futott ebben a körben |
+| `e2e/checkout.spec.ts` | Nem futott ebben a körben |
 
 **Ajánlás:** staging-en `npm run test:e2e:ci` teljes futtatás deploy előtt.
 

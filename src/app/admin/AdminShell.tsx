@@ -17,6 +17,7 @@ import { navPermissionForHref, roleHasPermission, type AdminRole } from '@/lib/a
 const nav = [
   { href: '/admin/dashboard', label: 'Áttekintés' },
   { href: '/admin/dashboard/products', label: 'Termékek' },
+  { href: '/admin/dashboard/marketplace', label: 'Marketplace' },
   { href: '/admin/dashboard/orders', label: 'Rendelések' },
   { href: '/admin/dashboard/coupons', label: 'Kuponok' },
   { href: '/admin/dashboard/abandoned-carts', label: 'Elhagyott kosarak' },

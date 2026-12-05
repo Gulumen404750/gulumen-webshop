@@ -231,6 +231,59 @@ export async function setAuctionAutoBid(input: {
   })
 }
 
+export async function getMyAuctionBids(userId: string) {
+  if (!isDbConfigured()) return []
+  return prisma.auctionBid.findMany({
+    where: { bidderUserId: userId },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+    include: {
+      listing: { select: { id: true, title: true, status: true, currentPriceHuf: true, endsAt: true } },
+    },
+  })
+}
+
+export async function getMyAuctionListings(userId: string) {
+  if (!isDbConfigured()) return []
+  const profile = await prisma.sellerProfile.findUnique({ where: { userId } })
+  if (!profile) return []
+  return prisma.auctionListing.findMany({
+    where: { sellerProfileId: profile.id },
+    orderBy: { createdAt: 'desc' },
+    include: { _count: { select: { bids: true } } },
+  })
+}
+
+export async function getMyAuctionOrders(userId: string) {
+  if (!isDbConfigured()) return []
+  return prisma.auctionOrder.findMany({
+    where: { buyerUserId: userId },
+    orderBy: { createdAt: 'desc' },
+    include: { listing: { select: { title: true } } },
+  })
+}
+
+export async function createMarketplaceDispute(input: {
+  reporterUserId: string
+  subject: string
+  body: string
+  listingId?: string
+  auctionOrderId?: string
+}) {
+  return prisma.marketplaceDispute.create({ data: input })
+}
+
+export async function createSellerRating(input: {
+  reviewerUserId: string
+  sellerProfileId: string
+  listingId: string
+  stars: number
+  comment?: string
+}) {
+  if (input.stars < 1 || input.stars > 5) throw new Error('invalid_stars')
+  return prisma.sellerRating.create({ data: input })
+}
+
 export async function closeExpiredAuctions(now = new Date()) {
   if (!isDbConfigured()) return { closed: 0 }
   const expired = await prisma.auctionListing.findMany({

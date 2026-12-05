@@ -17,6 +17,7 @@ import { buildProductGallery, normalizeImageUrls, normalizeImageUrl } from '@/li
 import { cleanCdnUrl, cleanCdnUrls } from '@/lib/cdn'
 import { UNLIMITED_STOCK_VALUE } from '@/lib/data'
 import { slugifyProduct } from '@/lib/slug'
+import { AdminShopVariantsEditor } from '@/components/admin/AdminShopVariantsEditor'
 
 type Product = {
   id: string
@@ -839,6 +840,7 @@ export default function AdminProductEditPage() {
           )}
         </div>
       </form>
+      <AdminShopVariantsEditor productId={id} />
     </div>
   )
 }

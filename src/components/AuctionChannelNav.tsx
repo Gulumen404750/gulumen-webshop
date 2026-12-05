@@ -9,8 +9,8 @@ const links: { href: string; labelKey: string; exact?: boolean }[] = [
   { href: AUCTION_BASE_PATH, labelKey: 'channelNav.auctionBrowse', exact: true },
   { href: `${AUCTION_BASE_PATH}/categories`, labelKey: 'channelNav.auctionCategories' },
   { href: `${AUCTION_BASE_PATH}/create`, labelKey: 'channelNav.auctionCreate' },
-  { href: `${AUCTION_BASE_PATH}/my-bids`, labelKey: 'channelNav.auctionMyBids' },
-  { href: `${AUCTION_BASE_PATH}/my-listings`, labelKey: 'channelNav.auctionMyListings' },
+  { href: '/profil/aukcio/licitjeim', labelKey: 'channelNav.auctionMyBids' },
+  { href: '/profil/aukcio/hirdeteseim', labelKey: 'channelNav.auctionMyListings' },
 ]
 
 export function AuctionChannelNav() {

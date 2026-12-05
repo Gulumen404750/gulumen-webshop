@@ -16,17 +16,20 @@ Utolsó frissítés: 2026-12-05
 | Rendelés e-mail | COMPLETE | `order-email.ts` |
 | Sourcing deal | COMPLETE | `Product.type=sourcing_deal` |
 | Admin termék/rendelés | COMPLETE | `admin/dashboard/*` |
-| Méret-SKU készlet változatonként | MISSING | `variants` Json nem elég |
-| Beszerzési ár / profit admin | MISSING | — |
-| CSV import/export | MISSING | — |
+| Méret-SKU készlet változatonként | PARTIAL | `ShopProductVariant` + admin editor |
+| Beszerzési ár / profit admin | PARTIAL | margin a variant adminban |
+| CSV import/export | COMPLETE | `/api/admin/products/variants/*` |
 | `/shop` útvonalak | MISSING | legacy `/termekek` |
 | Shop e-mail logo | UNVERIFIED merge | PR #156 |
 
 ## AUCTION
 
-| Funkció | Státusz |
-|---------|---------|
-| Összes aukciós funkció | **MISSING** |
+| Funkció | Státusz | Hivatkozás |
+|---------|---------|------------|
+| Piactér / licit | PARTIAL | `/auction`, bidding engine |
+| Vevői/eladói dashboard | PARTIAL | `/profil/aukcio/*` |
+| Panasz / értékelés | PARTIAL | `MarketplaceDispute`, `SellerRating` |
+| Stripe Connect éles | MISSING | teszt Checkout előkészítve |
 
 ## KÖZÖS
 

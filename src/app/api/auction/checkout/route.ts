@@ -19,16 +19,45 @@ export async function POST(request: Request) {
 
   const order = await prisma.auctionOrder.findFirst({
     where: { id: orderId, buyerUserId: userId, status: 'pending_payment' },
+    include: { listing: { select: { title: true } } },
   })
   if (!order) return NextResponse.json({ error: 'not_found' }, { status: 404 })
 
+  const totalHuf = order.finalPriceHuf + order.buyerFeeHuf
+  const { createAuctionCheckoutSession } = await import('@/lib/stripe-connect-auction')
+  const checkout = await createAuctionCheckoutSession({
+    orderId: order.id,
+    amountHuf: totalHuf,
+    applicationFeeHuf: order.sellerFeeHuf + order.buyerFeeHuf,
+    listingTitle: order.listing.title,
+    buyerEmail: session.email,
+  })
+
+  if ('error' in checkout) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: checkout.error,
+        orderId: order.id,
+        finalPriceHuf: order.finalPriceHuf,
+        sellerFeeHuf: order.sellerFeeHuf,
+        buyerFeeHuf: order.buyerFeeHuf,
+        note:
+          checkout.error === 'stripe_not_configured'
+            ? 'STRIPE_SECRET_KEY hiányzik – tesztkörnyezetben állítsd be sk_test kulccsal.'
+            : undefined,
+      },
+      { status: checkout.error === 'stripe_not_configured' ? 503 : 502 }
+    )
+  }
+
   return NextResponse.json({
     ok: true,
-    message: 'auction_checkout_stub',
     orderId: order.id,
+    checkoutUrl: checkout.url,
     finalPriceHuf: order.finalPriceHuf,
     sellerFeeHuf: order.sellerFeeHuf,
     buyerFeeHuf: order.buyerFeeHuf,
-    paymentProvider: 'stripe_connect_pending',
+    paymentProvider: 'stripe',
   })
 }
