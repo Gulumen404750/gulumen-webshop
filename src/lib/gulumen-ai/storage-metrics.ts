@@ -26,6 +26,7 @@ function formatBytes(n: number): string {
 }
 
 async function tableSizeBytes(table: string): Promise<number> {
+  if (!(AI_TABLES as readonly string[]).includes(table)) return 0
   const rows = await prisma.$queryRawUnsafe<{ bytes: bigint }[]>(
     `SELECT pg_total_relation_size('"${table}"'::regclass)::bigint AS bytes`
   )
