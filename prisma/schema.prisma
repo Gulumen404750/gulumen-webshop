@@ -566,6 +566,7 @@ model Order {
   shippingEditToken          String?  @unique
   items             OrderItem[]
   paymentTransactions PaymentTransaction[]
+  cryptoPayments    CryptoPayment[]
 
   @@index([status, createdAt])
   @@index([orderGroupId])
@@ -1026,4 +1027,60 @@ model LuckySpin {
   createdAt   DateTime @default(now())
   @@unique([userId, weekId])
   @@index([userId, expiresAt])
+}
+
+/// CoinGate (vagy más provider) kriptó fizetés állapota – rendelésenként több kísérlet is lehet.
+model CryptoPayment {
+  id                 String   @id @default(cuid())
+  orderId            String
+  order              Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider           String   @default("coingate")
+  providerOrderId    String   @unique
+  status             String
+  priceAmountHuf     Int
+  priceCurrency      String   @default("HUF")
+  payCurrency        String
+  payAmount          Decimal? @db.Decimal(38, 18)
+  receiveCurrency    String   @default("DO_NOT_CONVERT")
+  paymentUrl         String?
+  callbackTokenHash  String
+  txHash             String?
+  rawPayload         Json?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([status, createdAt])
+}
+
+/// Bevételi főkönyv – append-only; soha ne törölj vagy írj felül sort.
+model CryptoLedgerEntry {
+  id             Int      @id @default(autoincrement())
+  orderId        String
+  salePriceHuf   Int
+  asset          String
+  cryptoAmount   Decimal  @db.Decimal(38, 18)
+  rateHufPerUnit Decimal  @db.Decimal(38, 8)
+  rateSource     String
+  txHash         String?  @unique
+  forwardStatus  String   @default("nincs_tovabbitva")
+  forwardTxHash  String?
+  ts             DateTime
+  note           String?
+
+  @@index([orderId])
+}
+
+/// Árfolyam pillanatkép (pl. fizetéskor rögzített HUF/kriptó arány).
+model CryptoRateLog {
+  id           String   @id @default(cuid())
+  asset        String
+  fiatCurrency String   @default("HUF")
+  rate         Decimal  @db.Decimal(38, 8)
+  source       String
+  orderId      String?
+  capturedAt   DateTime @default(now())
+
+  @@index([asset, capturedAt])
+  @@index([orderId])
 }
