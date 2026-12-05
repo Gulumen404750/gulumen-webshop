@@ -83,7 +83,7 @@ export async function captureAuctionListingAiCorrections(input: {
     input.aiSuggestion.brand?.trim() ||
     input.finalFields.title.slice(0, 80)
 
-  return createKnowledgeEntry({
+  const entry = await createKnowledgeEntry({
     kind: KNOWLEDGE_KIND.visionExample,
     status: KNOWLEDGE_STATUS.pendingReview,
     title: `Javítás: ${title}`,
@@ -106,6 +106,15 @@ export async function captureAuctionListingAiCorrections(input: {
       diffs,
       aiSuggestion: input.aiSuggestion,
       finalFields: input.finalFields,
+      consentBasis: 'auction_listing_upload',
     },
   })
+  if (entry && input.imageUrls?.length) {
+    const { ensureLearningImagesArchivedForEntry } = await import('@/lib/gulumen-ai/learning-image-store')
+    void ensureLearningImagesArchivedForEntry(entry.id, {
+      uploaderUserId: input.userId,
+      consentBasis: 'auction_listing_upload',
+    })
+  }
+  return entry
 }

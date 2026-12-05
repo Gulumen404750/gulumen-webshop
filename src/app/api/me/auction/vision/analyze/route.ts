@@ -89,6 +89,12 @@ export async function POST(request: Request) {
   )
 
   await setCachedListingVision(fingerprint, suggestion, suggestion.provider)
+  void import('@/lib/gulumen-ai/learning-image-store').then(({ archiveLearningImagesFromUrls }) =>
+    archiveLearningImagesFromUrls(imageUrls, {
+      uploaderUserId: userId,
+      consentBasis: 'auction_listing_vision',
+    })
+  )
   await logAuctionVisionUsage({
     userId,
     imageCount: imageUrls.length,

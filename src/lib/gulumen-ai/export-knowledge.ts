@@ -24,7 +24,7 @@ export async function exportRetainableKnowledge() {
     exportedAt: new Date().toISOString(),
     format: 'gulumen-ai-retainable-export-v2',
     policy:
-      'Termékfotók nem bináris másolatként – csak imageUrls / fingerprint a metadata-ban. Eredeti képek: CDN / aukció feltöltés.',
+      'Gyors export: szöveg + imageUrls/fingerprint/learningImageIds. Teljes offline export: GulumenAiLearningImage binárisok külön job részekben (dedupe).',
     entries,
     chunks,
     documents,

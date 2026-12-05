@@ -471,11 +471,60 @@ model GulumenAiStorageSnapshot {
 model GulumenAiKnowledgeBackup {
   id          String   @id @default(cuid())
   version     Int      @unique
+  backupKind  String   @default("weekly_full")
   sha256      String
   byteSize    BigInt
   storageKind String
   storagePath String
   createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Központi tanulási képtár (fingerprint dedupe, hirdetés törlése után is megmarad).
+model GulumenAiLearningImage {
+  id             String    @id @default(cuid())
+  fingerprint    String    @unique
+  contentSha256  String    @unique
+  byteSize       BigInt
+  mimeType       String
+  storageKind    String
+  storagePath    String
+  sourceUrl      String?
+  consentBasis   String
+  uploaderUserId String?
+  referenceCount Int       @default(1)
+  gdprErasedAt   DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([uploaderUserId])
+}
+
+model GulumenAiExportJob {
+  id             String   @id @default(cuid())
+  kind           String
+  status         String
+  totalParts     Int
+  completedParts Int      @default(0)
+  manifest       Json?
+  storageDir     String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model GulumenAiBackupRun {
+  id            String   @id @default(cuid())
+  kind          String
+  status        String
+  sha256        String?
+  byteSize      BigInt?
+  storageKind   String?
+  storagePath   String?
+  verifiedOk    Boolean?
+  restoreTestOk Boolean?
+  errorMessage  String?
+  createdAt     DateTime @default(now())
 
   @@index([createdAt])
 }
