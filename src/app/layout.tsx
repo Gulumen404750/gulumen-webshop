@@ -14,6 +14,7 @@ import { CatCouponProvider } from '@/context/CatCouponContext'
 import { ProductsProvider } from '@/context/ProductsContext'
 import { CartProvider } from '@/context/CartContext'
 import { WishlistProvider } from '@/context/WishlistContext'
+import { ProductLikesBatchProvider } from '@/context/ProductLikesBatchContext'
 import { ToastProvider } from '@/context/ToastContext'
 import { EuroRateProvider } from '@/context/EuroRateContext'
 import { OrganizationJsonLd } from '@/components/OrganizationJsonLd'
@@ -104,6 +105,7 @@ export default async function RootLayout({
                 <ProductsProvider>
                 <CartProvider>
                   <WishlistProvider>
+                  <ProductLikesBatchProvider>
                   <ToastProvider>
                     <NewUserConsentGate />
                     <ThemeChooser />
@@ -119,6 +121,7 @@ export default async function RootLayout({
                     {/* Admin: /admin/dashboard/deal-popup – csak ha enabled + van termék */}
                     <DealPopup />
                   </ToastProvider>
+                  </ProductLikesBatchProvider>
                   </WishlistProvider>
                 </CartProvider>
                 </ProductsProvider>

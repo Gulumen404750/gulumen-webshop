@@ -12,7 +12,8 @@ import { SaleCountdown } from '@/components/SaleCountdown'
 import { SoldImpactOverlay } from '@/components/SoldImpactOverlay'
 import { getSaleDiscountPercent } from '@/lib/storefront-config'
 import { useSaleActive } from '@/hooks/useSaleActive'
-import { useProductLikeToggle, likeFetchOpts } from '@/hooks/useProductLikeToggle'
+import { useProductLikeToggle } from '@/hooks/useProductLikeToggle'
+import { useProductLikesBatch } from '@/context/ProductLikesBatchContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useAuth } from '@/context/AuthContext'
 import { StorefrontPrice } from '@/components/StorefrontPrice'
@@ -93,6 +94,7 @@ export function ProductCard({
   const { userId } = useAuth()
   const { toast } = useToast()
   const { isInWishlist, applyOptimisticToggle } = useWishlist()
+  const likesBatch = useProductLikesBatch()
 
   /** Szív állapot: globális wishlist – nem helyi useState (Vissza gomb / remount után is helyes). */
   const isFavorite = isInWishlist(product.id)
@@ -122,31 +124,34 @@ export function ProductCard({
     onPointLimit: setPointLimitReached,
   })
 
-  // Publikus likesCount + pontlimit API-ból; liked státusz a globális store-ból jön
+  const ensureLikes = likesBatch?.ensure
+  const serverCount = likesBatch?.counts[product.id]
+  const serverLiked = likesBatch?.liked[product.id]
+  const serverPointLimit = likesBatch?.pointLimitReached
+
+  // A lista egy közös batch kérést indít; a kártya nem hív /api/products/[id]/like-ot.
   useEffect(() => {
-    if (!showLikes) return
-    let cancelled = false
-    fetch(`/api/products/${product.id}/like`, likeFetchOpts)
-      .then((r) => r.ok && r.json())
-      .then((data) => {
-        if (cancelled || !data) return
-        // Ne írjuk felül a számlálót, ha épp toggle POST fut (mobil race).
-        if (!shouldIgnoreExternalCount() && typeof data.likesCount === 'number' && Number.isFinite(data.likesCount)) {
-          setLikesCount(Math.max(0, Math.floor(data.likesCount)))
-        }
-        // Ha a szerver liked=true, de a store még nem tudja (hideg betöltés), szinkronizálunk
-        if (canAcceptExternalLike(data?.liked === true)) {
-          applyOptimisticToggle(product, true)
-        }
-        if (typeof data?.pointLimitReached === 'boolean') setPointLimitReached(data.pointLimitReached)
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
+    if (!showLikes || !ensureLikes) return
+    ensureLikes(product.id)
+  }, [ensureLikes, product.id, showLikes])
+
+  useEffect(() => {
+    if (!showLikes || serverCount == null) return
+    if (!shouldIgnoreExternalCount()) setLikesCount(serverCount)
+    if (serverLiked === true && canAcceptExternalLike(true)) {
+      applyOptimisticToggle(product, true)
     }
-    // favoriteIds változásakor ne spammeljük az API-t – csak termékváltáskor
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product.id, showLikes])
+    if (typeof serverPointLimit === 'boolean') setPointLimitReached(serverPointLimit)
+  }, [
+    applyOptimisticToggle,
+    canAcceptExternalLike,
+    product,
+    serverCount,
+    serverLiked,
+    serverPointLimit,
+    shouldIgnoreExternalCount,
+    showLikes,
+  ])
 
   const onWishlistLikeClick = useCallback(
     (e: React.MouseEvent | React.PointerEvent) => {
@@ -207,8 +212,8 @@ export function ProductCard({
               title={
                 pointLimitReached && userId && !isFavorite
                   ? t('gamification.likeLimitReached')
-                  : showLikes
-                    ? (t('product.likesCount', { count: likesCount }))
+                  : showLikes && likesCount > 0
+                    ? t('product.likesCount', { count: likesCount })
                     : undefined
               }
             >
@@ -216,7 +221,7 @@ export function ProductCard({
               {pointLimitReached && userId && !isFavorite && (
                 <Lock className="w-3 h-3 absolute -top-0.5 -right-0.5 text-muted bg-white dark:bg-gray-800 rounded-full p-0.5" aria-hidden />
               )}
-              {showLikes && (
+              {showLikes && likesCount > 0 && (
                 <span className="text-sm font-semibold tabular-nums text-foreground min-w-[1.25rem] text-center">{likesCount}</span>
               )}
             </button>
