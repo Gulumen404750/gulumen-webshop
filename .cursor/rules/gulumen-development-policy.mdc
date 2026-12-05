@@ -14,6 +14,12 @@ Egy **weboldalon belül két elkülönített értékesítési rendszer**:
 
 A végcél a meglévő shop továbbfejlesztése és az aukció modul **új, izolált** rétegként való építése – **nem** új projekt indítása és **nem** a működő shop felülírása.
 
+## Logó és kezdőlap (kötelező)
+
+- A bal felső **Gulumen logó** minden nyilvános fejlécben (`Header`, `AuctionHeader`) **kattintható**, és a **fő kezdőlapra** irányít: `/` (hero: „A te otthonod, a mi szívügyünk”), **nem** `/shop`.
+- Komponens: `GulumenHomeLogoLink` + `GULUMEN_HOME_PATH`. Ugyanazon oldalon kattintva görgessen a tetejére; kosár, session, locale, téma változatlan marad.
+- A **WEBSHOP / AUKCIÓ** váltó továbbra is a csatorna saját kezdő URL-jére mutat (`/shop`, `/auction`).
+
 ## Vizuális felületváltó (kötelező)
 
 - `GulumenChannelSwitcher` mindkét fejlécben; aktív csatorna **csak URL** alapján.

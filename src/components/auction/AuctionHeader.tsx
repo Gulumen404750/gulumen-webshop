@@ -7,6 +7,7 @@ import { Search, Bell, User, Menu, X } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { GulumenChannelSwitcher } from '@/components/channel/GulumenChannelSwitcher'
 import { GulumenLogo } from '@/components/GulumenLogo'
+import { GulumenHomeLogoLink } from '@/components/GulumenHomeLogoLink'
 import { LOCALES, type Locale } from '@/i18n/locales'
 import { useTheme } from '@/context/ThemeContext'
 import { useSyncSiteHeaderHeight } from '@/hooks/useSyncSiteHeaderHeight'
@@ -54,14 +55,17 @@ export function AuctionHeader() {
       <div className="max-w-7xl mx-auto px-3 sm:px-6">
         {/* Sor 1: brand + keresés (lg+) / ikonok */}
         <div className="flex items-center gap-2 h-14 min-w-0">
-          <Link href="/auction" className="flex items-center gap-2 shrink-0 min-w-0">
+          <GulumenHomeLogoLink
+            className="flex items-center gap-2 shrink-0 min-w-0"
+            onNavigate={() => setMenuOpen(false)}
+          >
             <span className="flex w-9 h-9 items-center justify-center rounded-full bg-violet-600/15 border border-violet-400/30 shrink-0">
               <GulumenLogo size={36} priority />
             </span>
             <span className="font-heading font-bold text-sm text-foreground hidden sm:inline truncate max-w-[9rem] md:max-w-none">
               GULUMEN <span className="text-violet-500 dark:text-violet-400">AUCTION</span>
             </span>
-          </Link>
+          </GulumenHomeLogoLink>
 
           <form onSubmit={onSearch} className="hidden lg:flex flex-1 min-w-0 max-w-2xl mx-auto">
             <AuctionSearchField query={query} setQuery={setQuery} placeholder={t('auction.searchPlaceholder')} submitLabel={t('auction.searchSubmit')} />

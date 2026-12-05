@@ -16,6 +16,7 @@ import { CallUsModal } from '@/components/CallUsModal'
 import { PointsDisplay } from '@/components/PointsDisplay'
 import { GulumenChannelSwitcher } from '@/components/channel/GulumenChannelSwitcher'
 import { GulumenLogo } from '@/components/GulumenLogo'
+import { GulumenHomeLogoLink } from '@/components/GulumenHomeLogoLink'
 import { useSyncSiteHeaderHeight } from '@/hooks/useSyncSiteHeaderHeight'
 
 const helpDropdownItems: { href: string; labelKey: string }[] = [
@@ -97,10 +98,9 @@ export function Header() {
       <header ref={headerRef} className="fixed top-0 inset-x-0 z-[300] isolate pointer-events-auto bg-background/95 backdrop-blur-md border-b border-[var(--border)] overflow-visible">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 overflow-visible">
           <div className="flex items-center gap-1.5 sm:gap-3 h-14 sm:h-16 min-w-0 overflow-visible">
-            <Link
-              href="/shop"
+            <GulumenHomeLogoLink
               className="flex items-center gap-2 min-w-0 shrink-0"
-              onClick={() => {
+              onNavigate={() => {
                 closeMobileNav()
                 closeCartDrawer()
               }}
@@ -111,7 +111,7 @@ export function Header() {
               <span className="font-heading font-bold text-lg sm:text-xl text-foreground truncate hidden sm:inline">
                 Gulumen Shop
               </span>
-            </Link>
+            </GulumenHomeLogoLink>
 
             <div className="hidden lg:flex flex-1 justify-center px-2 min-w-0">
               <GulumenChannelSwitcher active="shop" className="max-w-sm" />
