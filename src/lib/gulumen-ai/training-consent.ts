@@ -21,9 +21,42 @@ export const AI_TRAINING_PERMITTED_PURPOSES = [
 export type AiTrainingConsentStatus =
   (typeof AI_TRAINING_CONSENT_STATUS)[keyof typeof AI_TRAINING_CONSENT_STATUS]
 
-/** Hosszú távú tanulási adatgyűjtés – csak jogi jóváhagyás után true. */
+/** Admin azonnali leállító – felülírja az env user-gyűjtés kapcsolót (Setting.value === 'true'). */
+export const AI_TRAINING_USER_COLLECTION_PAUSE_KEY = 'gulumen_ai_user_training_collection_paused'
+
+/**
+ * Tulajdonosi tanulás (katalógus, oktató dokumentumok, jóváhagyott platform anyag) – független a felhasználói hozzájárulástól.
+ * Railway: `GULUMEN_AI_OWNED_LEARNING_LIVE=true`
+ */
+export function isGulumenOwnedLearningLive(): boolean {
+  return readEnv('GULUMEN_AI_OWNED_LEARNING_LIVE') === 'true'
+}
+
+/** Felhasználói tanulási adatgyűjtés env kapcsoló – csak jogi jóváhagyás után true. */
 export function isAiTrainingCollectionLive(): boolean {
   return readEnv('GULUMEN_AI_TRAINING_COLLECTION_LIVE') === 'true'
+}
+
+export async function isAiUserTrainingCollectionPaused(): Promise<boolean> {
+  if (!isDbConfigured()) return false
+  const row = await prisma.setting.findUnique({ where: { key: AI_TRAINING_USER_COLLECTION_PAUSE_KEY } })
+  return row?.value === 'true'
+}
+
+/** Felhasználói tartalom gyűjtése: env true és admin nem állította le. */
+export async function isAiUserTrainingCollectionActive(): Promise<boolean> {
+  if (!isAiTrainingCollectionLive()) return false
+  if (await isAiUserTrainingCollectionPaused()) return false
+  return true
+}
+
+export async function setAiUserTrainingCollectionPaused(paused: boolean) {
+  if (!isDbConfigured()) throw new Error('no_db')
+  await prisma.setting.upsert({
+    where: { key: AI_TRAINING_USER_COLLECTION_PAUSE_KEY },
+    create: { key: AI_TRAINING_USER_COLLECTION_PAUSE_KEY, value: paused ? 'true' : 'false' },
+    update: { value: paused ? 'true' : 'false' },
+  })
 }
 
 export function buildConsentSnapshot(policyVersion: string) {
@@ -31,6 +64,7 @@ export function buildConsentSnapshot(policyVersion: string) {
     policyVersion,
     purposes: [...AI_TRAINING_PERMITTED_PURPOSES],
     collectionLiveRequiresEnv: 'GULUMEN_AI_TRAINING_COLLECTION_LIVE=true',
+    ownedLearningRequiresEnv: 'GULUMEN_AI_OWNED_LEARNING_LIVE=true',
     legalNotice: 'draft_pending_lawyer_review',
     dataCategories: [
       'product_photos',
@@ -66,7 +100,7 @@ export async function userNeedsAiTrainingConsentPrompt(userId: string): Promise<
 
 /** Tanulási adatállományba – csak explicit elfogadás + éles gyűjtés flag. */
 export async function userMayContributeToAiTraining(userId: string | null | undefined): Promise<boolean> {
-  if (!userId || !isAiTrainingCollectionLive()) return false
+  if (!userId || !(await isAiUserTrainingCollectionActive())) return false
   const row = await getAiTrainingConsent(userId)
   if (!row) return false
   return (
@@ -202,7 +236,22 @@ async function countLearningImagesWithGrantedUploaders(grantedSet: Set<string>):
 
 export async function getAdminAiTrainingConsentStats() {
   if (!isDbConfigured()) return null
-  const [granted, declined, revoked, totalUsers, logs, learningEntries, imageRefs] = await Promise.all([
+  const [
+    granted,
+    declined,
+    revoked,
+    totalUsers,
+    logs,
+    learningEntries,
+    imageRefs,
+    approvedKnowledge,
+    pendingKnowledge,
+    catalogProducts,
+    lastBackup,
+    userPaused,
+    snapshots7d,
+    snapshots30d,
+  ] = await Promise.all([
     prisma.gulumenAiTrainingConsent.count({ where: { status: AI_TRAINING_CONSENT_STATUS.granted } }),
     prisma.gulumenAiTrainingConsent.count({ where: { status: AI_TRAINING_CONSENT_STATUS.declined } }),
     prisma.gulumenAiTrainingConsent.count({ where: { status: AI_TRAINING_CONSENT_STATUS.revoked } }),
@@ -218,6 +267,22 @@ export async function getAdminAiTrainingConsentStats() {
       },
     }),
     countCentralLearningImages(),
+    prisma.gulumenAiKnowledgeEntry.count({ where: { status: KNOWLEDGE_STATUS.approved } }),
+    prisma.gulumenAiKnowledgeEntry.count({ where: { status: KNOWLEDGE_STATUS.pendingReview } }),
+    prisma.gulumenAiKnowledgeEntry.count({
+      where: { kind: KNOWLEDGE_KIND.catalogProduct, status: KNOWLEDGE_STATUS.approved },
+    }),
+    prisma.gulumenAiBackupRun.findFirst({
+      where: { status: 'success' },
+      orderBy: { createdAt: 'desc' },
+    }),
+    isAiUserTrainingCollectionPaused(),
+    prisma.gulumenAiKnowledgeEntry.count({
+      where: { createdAt: { gte: new Date(Date.now() - 7 * 86400_000) } },
+    }),
+    prisma.gulumenAiKnowledgeEntry.count({
+      where: { createdAt: { gte: new Date(Date.now() - 30 * 86400_000) } },
+    }),
   ])
 
   const responded = granted + declined + revoked
@@ -231,9 +296,17 @@ export async function getAdminAiTrainingConsentStats() {
 
   const learningImagesWithConsent = await countLearningImagesWithGrantedUploaders(grantedSet)
 
+  const userCollectionEnv = isAiTrainingCollectionLive()
+  const userCollectionEffective = userCollectionEnv && !userPaused
+
   return {
     policyVersion: AI_TRAINING_POLICY_VERSION,
-    collectionLive: isAiTrainingCollectionLive(),
+    legalNotice: buildConsentSnapshot(AI_TRAINING_POLICY_VERSION).legalNotice,
+    ownedLearningLive: isGulumenOwnedLearningLive(),
+    userCollectionEnvLive: userCollectionEnv,
+    userCollectionPaused: userPaused,
+    userCollectionEffective,
+    collectionLive: userCollectionEffective,
     granted,
     declined,
     revoked,
@@ -242,6 +315,13 @@ export async function getAdminAiTrainingConsentStats() {
     learningExampleEntries: learningEntries,
     centralLearningImagesTotal: imageRefs,
     centralLearningImagesConsentGranted: learningImagesWithConsent,
+    approvedKnowledgeEntries: approvedKnowledge,
+    pendingKnowledgeEntries: pendingKnowledge,
+    catalogKnowledgeProducts: catalogProducts,
+    knowledgeGrowth7d: snapshots7d,
+    knowledgeGrowth30d: snapshots30d,
+    lastSuccessfulBackupAt: lastBackup?.createdAt?.toISOString() ?? null,
+    lastSuccessfulBackupKind: lastBackup?.kind ?? null,
     recentLogs: logs.map((l) => ({
       ...l,
       createdAt: l.createdAt.toISOString(),

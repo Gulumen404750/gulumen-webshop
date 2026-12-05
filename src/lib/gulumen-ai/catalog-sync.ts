@@ -7,6 +7,7 @@ import {
   KNOWLEDGE_SOURCE,
 } from '@/lib/gulumen-ai/knowledge'
 import { reindexKnowledgeEntry, hashContent } from '@/lib/gulumen-ai/chunk-index'
+import { isGulumenOwnedLearningLive } from '@/lib/gulumen-ai/training-consent'
 
 function catalogFingerprint(rows: { id: string; updatedAt: Date; archived: boolean }[]): string {
   const payload = rows
@@ -24,6 +25,9 @@ export async function syncCatalogToKnowledge(): Promise<{
   productCount: number
 }> {
   if (!isDbConfigured()) return { skipped: true, created: 0, updated: 0, productCount: 0 }
+  if (!isGulumenOwnedLearningLive()) {
+    return { skipped: true, created: 0, updated: 0, productCount: 0 }
+  }
 
   const products = await prisma.product.findMany({
     where: { archived: false, active: true },

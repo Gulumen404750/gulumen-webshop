@@ -3,7 +3,7 @@
  * Frankfurter API (ECB alapú, ingyenes, API kulcs nélkül).
  */
 
-const FRANKFURTER_URL = 'https://api.frankfurter.dev/latest?from=EUR&to=HUF'
+const FRANKFURTER_URL = 'https://api.frankfurter.app/latest?from=EUR&to=HUF'
 
 /** Ha az API nem elérhető, ezt használjuk (HUF per 1 EUR). */
 export const FALLBACK_HUF_PER_EUR = 395

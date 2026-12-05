@@ -1,4 +1,5 @@
 import { execSync } from 'child_process'
+import { Prisma } from '@prisma/client'
 import { readEnv } from '@/lib/bootstrap-auth-env'
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import { KNOWLEDGE_KIND, KNOWLEDGE_STATUS } from '@/lib/gulumen-ai/knowledge'
@@ -30,9 +31,8 @@ function formatBytes(n: number): string {
 
 async function tableSizeBytes(table: string): Promise<number> {
   if (!(AI_TABLES as readonly string[]).includes(table)) return 0
-  const rows = await prisma.$queryRawUnsafe<{ bytes: bigint }[]>(
-    `SELECT pg_total_relation_size('"${table}"'::regclass)::bigint AS bytes`
-  )
+  const rows = await prisma.$queryRaw<{ bytes: bigint }[]>`
+    SELECT pg_total_relation_size(${Prisma.raw(`'"${table}"'::regclass`)})::bigint AS bytes`
   return Number(rows[0]?.bytes ?? 0)
 }
 

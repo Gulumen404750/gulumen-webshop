@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useAuth } from '@/context/AuthContext'
-import { HEARTBEAT_CLIENT_INTERVAL_MS } from '@/lib/gamification/constants'
+import { HEARTBEAT_CLIENT_INTERVAL_MS, HEARTBEAT_MIN_INTERVAL_MS } from '@/lib/gamification/constants'
 
 /**
  * Bejelentkezett user aktív böngészésének percenkénti tick-je.
@@ -11,6 +11,7 @@ import { HEARTBEAT_CLIENT_INTERVAL_MS } from '@/lib/gamification/constants'
 export function BrowseHeartbeatTracker() {
   const { isLoggedIn } = useAuth()
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const lastSentAtRef = useRef(0)
 
   useEffect(() => {
     if (!isLoggedIn || typeof document === 'undefined') return
@@ -19,6 +20,9 @@ export function BrowseHeartbeatTracker() {
       const isVisible = document.visibilityState === 'visible'
       const hasFocus = typeof document.hasFocus === 'function' ? document.hasFocus() : isVisible
       if (!isVisible || !hasFocus) return
+      const now = Date.now()
+      if (now - lastSentAtRef.current < HEARTBEAT_MIN_INTERVAL_MS) return
+      lastSentAtRef.current = now
 
       void fetch('/api/gamification/heartbeat', {
         method: 'POST',

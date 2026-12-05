@@ -19,8 +19,6 @@ export function HeroCat() {
   const { t } = useLocale()
   const { isLoggedIn } = useAuth()
   const { catStatus, activate } = useCatCoupon()
-  const [imageLoaded, setImageLoaded] = useState(false)
-  const [imageError, setImageError] = useState(false)
   const [triggered, setTriggered] = useState(false)
   const [zigzagStopped, setZigzagStopped] = useState(false)
   const [showModal, setShowModal] = useState(false)
@@ -61,7 +59,6 @@ export function HeroCat() {
     [triggered]
   )
 
-  const showImage = imageLoaded && !imageError
   const isHome = pathname === '/'
 
   useEffect(() => {
@@ -227,24 +224,11 @@ export function HeroCat() {
       >
         <div className="relative w-full h-full">
           <span
-            className={`text-5xl sm:text-7xl lg:text-8xl block w-full h-full flex items-center justify-center ${
-              showImage ? 'invisible' : ''
-            }`}
+            className="text-5xl sm:text-7xl lg:text-8xl block w-full h-full flex items-center justify-center drop-shadow-lg"
             aria-hidden
           >
             🐱
           </span>
-          <img
-            src="/img/nyam-cat.gif"
-            alt=""
-            className={`absolute inset-0 w-full h-full object-contain drop-shadow-lg pointer-events-none transition-opacity duration-300 ${
-              showImage ? 'opacity-100' : 'opacity-0'
-            }`}
-            onLoad={() => setImageLoaded(true)}
-            onError={() => setImageError(true)}
-            draggable={false}
-            loading="eager"
-          />
           {triggered && (
             <>
               <span className="absolute top-[18%] left-[28%] text-base sm:text-xl lg:text-2xl opacity-95 pointer-events-none" aria-hidden>❤️</span>

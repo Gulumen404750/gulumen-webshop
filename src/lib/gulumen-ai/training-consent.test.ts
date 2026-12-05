@@ -3,11 +3,16 @@ import {
   AI_TRAINING_POLICY_VERSION,
   buildConsentSnapshot,
   isAiTrainingCollectionLive,
+  isGulumenOwnedLearningLive,
   userNeedsAiTrainingConsentPrompt,
 } from '@/lib/gulumen-ai/training-consent'
 
 vi.mock('@/lib/bootstrap-auth-env', () => ({
-  readEnv: (key: string) => (key === 'GULUMEN_AI_TRAINING_COLLECTION_LIVE' ? 'false' : undefined),
+  readEnv: (key: string) => {
+    if (key === 'GULUMEN_AI_TRAINING_COLLECTION_LIVE') return 'false'
+    if (key === 'GULUMEN_AI_OWNED_LEARNING_LIVE') return 'true'
+    return undefined
+  },
 }))
 
 vi.mock('@/lib/prisma', () => ({
@@ -20,8 +25,12 @@ describe('training-consent', () => {
     vi.clearAllMocks()
   })
 
-  it('collection live is off by default', () => {
+  it('user collection env is off by default in mock', () => {
     expect(isAiTrainingCollectionLive()).toBe(false)
+  })
+
+  it('owned learning can be on independently', () => {
+    expect(isGulumenOwnedLearningLive()).toBe(true)
   })
 
   it('snapshot includes policy version and purposes', () => {

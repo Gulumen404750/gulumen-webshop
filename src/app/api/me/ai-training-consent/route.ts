@@ -7,6 +7,7 @@ import {
   AI_TRAINING_CONSENT_STATUS,
   getAiTrainingConsent,
   isAiTrainingCollectionLive,
+  isGulumenOwnedLearningLive,
   recordAiTrainingConsent,
   userNeedsAiTrainingConsentPrompt,
 } from '@/lib/gulumen-ai/training-consent'
@@ -26,6 +27,7 @@ export async function GET(request: Request) {
     needsPrompt,
     policyVersion: AI_TRAINING_POLICY_VERSION,
     collectionLive: isAiTrainingCollectionLive(),
+    ownedLearningLive: isGulumenOwnedLearningLive(),
     status: row?.status ?? null,
     grantedAt: row?.grantedAt?.toISOString() ?? null,
     declinedAt: row?.declinedAt?.toISOString() ?? null,
