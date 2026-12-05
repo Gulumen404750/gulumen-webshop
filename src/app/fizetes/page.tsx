@@ -1622,6 +1622,7 @@ export default function PaymentPage() {
               ? 'card'
               : paymentMethod) as Exclude<CheckoutPaymentMethod, 'crypto'>
           }
+          clearSelection={isCryptoCheckoutMethod(paymentMethod)}
           onChange={(method) => setPaymentMethod(method)}
           disabled={loading || !!checkoutResult}
           unavailableMethods={klarnaEligible ? [] : ['klarna']}

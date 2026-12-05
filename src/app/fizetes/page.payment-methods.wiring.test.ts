@@ -18,6 +18,7 @@ describe('checkout payment method picker', () => {
     expect(src).toMatch(/methodKlarnaNote/)
     expect(src).toMatch(/CryptoCheckoutSection/)
     expect(src).toMatch(/payWithCrypto/)
+    expect(src).toMatch(/clearSelection=\{isCryptoCheckoutMethod\(paymentMethod\)\}/)
   })
 
   it('blocks coupons and points together, and still blocks two percent coupons', () => {

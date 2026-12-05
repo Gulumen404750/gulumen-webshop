@@ -46,7 +46,8 @@ export function CryptoCheckoutSection({
       >
         <input
           type="radio"
-          name="checkout-payment-method"
+          name="checkout-payment-crypto"
+          value="crypto"
           checked={selected}
           onChange={() => onSelect(true)}
           className="mt-1 w-4 h-4 text-accent focus:ring-accent"

@@ -2,9 +2,9 @@
 
 import type { CheckoutPaymentMethod } from '@/lib/checkout-payment-methods'
 import { CHECKOUT_PAYMENT_METHODS } from '@/lib/checkout-payment-methods'
+import { PaymentMethodLogo } from '@/components/PaymentMethodLogo'
 
 type PickerPaymentMethod = Exclude<CheckoutPaymentMethod, 'crypto'>
-import { PaymentMethodLogo } from '@/components/PaymentMethodLogo'
 
 type MethodCopy = {
   label: string
@@ -19,9 +19,12 @@ export function PaymentMethodPicker({
   methods,
   title,
   expressBadge,
+  /** Kriptó választásakor egyik Stripe mód se legyen bejelölve (külön radio csoport). */
+  clearSelection,
 }: {
   value: PickerPaymentMethod
   onChange: (method: PickerPaymentMethod) => void
+  clearSelection?: boolean
   disabled?: boolean
   unavailableMethods?: readonly PickerPaymentMethod[]
   methods: Record<PickerPaymentMethod, MethodCopy>
@@ -33,7 +36,7 @@ export function PaymentMethodPicker({
       <legend className="text-sm font-semibold text-foreground mb-3">{title}</legend>
       <div className="grid gap-2" role="radiogroup" aria-label={title}>
         {CHECKOUT_PAYMENT_METHODS.filter((method) => method !== 'crypto').map((method) => {
-          const selected = value === method
+          const selected = !clearSelection && value === method
           const isExpress = method === 'apple_pay' || method === 'google_pay'
           const unavailable = unavailableMethods?.includes(method) ?? false
           const locked = Boolean(disabled || unavailable)
