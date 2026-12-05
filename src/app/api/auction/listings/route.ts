@@ -2,13 +2,13 @@ import { NextResponse } from 'next/server'
 import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { createAuctionListing, getAuctionListingsPublic } from '@/lib/auction-service'
 import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
-import { isAuctionPublicEnabled } from '@/lib/feature-flags'
+import { auctionExperienceOpenForRequest } from '@/lib/auction-access'
 import { ensureAuctionListingTranslations } from '@/lib/auction-listing-translate'
 
 export async function GET(request: Request) {
   const url = new URL(request.url)
   const status = url.searchParams.get('status') ?? 'active'
-  if (!isAuctionPublicEnabled()) {
+  if (!(await auctionExperienceOpenForRequest(request))) {
     return NextResponse.json({ listings: [] })
   }
   const listings = await getAuctionListingsPublic({ status })
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const closed = blockAuctionWritesWhenClosed()
+  const closed = await blockAuctionWritesWhenClosed(request)
   if (closed) return closed
   const session = await getSession(request)
   if (!session) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })

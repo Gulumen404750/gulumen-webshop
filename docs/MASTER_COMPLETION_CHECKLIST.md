@@ -173,6 +173,18 @@ Státuszok: **COMPLETE** | **PARTIAL** | **MISSING** | **BROKEN** | **UNVERIFIED
 
 ---
 
+## CoinGate kriptofizetés (shop)
+
+| Tétel | Állapot |
+|-------|---------|
+| Backend #160 (API, webhook, DB) | **PARTIAL** – merge ágon, sandbox E2E **UNVERIFIED** |
+| Admin #161 (`/admin/dashboard/kripto`) | **PARTIAL** |
+| Vásárlói UI + `/fizetes/kripto` | **PARTIAL** – demo mód kész |
+| `CRYPTO_PAYMENTS_LIVE` éles | **BLOCKED** – tulajdonosi OK |
+| USDT (`COINGATE_ENABLE_USDT`) | **PARTIAL** – kód + jogi **UNVERIFIED** |
+| Ledger cím (`CryptoPayoutDestination`) | **PARTIAL** – auto kiutalás **MISSING** |
+| Aukció / 3. fél crypto elszámolás | **MISSING** |
+
 ## Következő fejlesztési kör (agent)
 
 1. Staging: `AUCTION_PUBLIC_ENABLED=true`, migráció, `npm run seed:auction-staging`  

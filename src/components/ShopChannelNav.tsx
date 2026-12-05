@@ -5,10 +5,9 @@ import { usePathname } from 'next/navigation'
 import { shopListPath } from '@/lib/shop-routes'
 import { useLocale } from '@/context/LocaleContext'
 
-const links: { segment: 'all' | '3d-printing' | 'outlet'; labelKey: string }[] = [
+const links: { segment: 'all' | '3d-printing'; labelKey: string }[] = [
   { segment: 'all', labelKey: 'channelNav.shopAll' },
   { segment: '3d-printing', labelKey: 'channelNav.shop3d' },
-  { segment: 'outlet', labelKey: 'channelNav.shopOutlet' },
 ]
 
 export function ShopChannelNav() {

@@ -6,7 +6,7 @@ import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 type Params = { params: { id: string } }
 
 export async function POST(request: Request, { params }: Params) {
-  const closed = blockAuctionWritesWhenClosed()
+  const closed = await blockAuctionWritesWhenClosed(request)
   if (closed) return closed
   const session = await getSession(request)
   if (!session) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })

@@ -21,6 +21,7 @@
       "body": "Wir bereiten einen sicheren Auktionsmarkt vor. Bis dahin können Sie im Gulumen Webshop einkaufen.",
       "backToShop": "Zurück zum Webshop"
     },
+    "ownerPreviewBanner": "Inhaber-Testmodus – Besucher sehen noch „Demnächst“. Simulierter Auktions-Checkout möglich.",
     "hero": {
       "title": "Dein nächster großer Fund wartet!",
       "subtitle": "Entdecke besondere Angebote, biete fair mit oder verkaufe einfach deine Artikel."
@@ -248,6 +249,18 @@
     "payWithApplePay": "Mit Apple Pay zahlen",
     "payWithGooglePay": "Mit Google Pay zahlen",
     "payWithKlarna": "Mit Klarna zahlen",
+    "payWithCrypto": "Mit Kryptowährung zahlen",
+    "cryptoTitle": "Zahlung mit Kryptowährung",
+    "cryptoHint": "CoinGate-Checkout: QR oder eigene Wallet. Keine automatische Fiat-Umwandlung.",
+    "cryptoFiatDue": "Zahlbetrag: {amount}.",
+    "cryptoAsset": "Kryptowährung",
+    "cryptoNetwork": "Netzwerk",
+    "cryptoQuoteTtl": "Kurs auf CoinGate typischerweise ~{minutes} Min. gültig.",
+    "cryptoNoBrowserPaid": "Rückkehr im Browser bedeutet nicht automatisch „bezahlt“.",
+    "cryptoPreviewBadge": "Testmodus – Live-Zahlungen nur nach Freigabe.",
+    "cryptoContinue": "Weiter zur Krypto-Zahlung",
+    "errorCryptoDisabled": "Krypto-Checkout ist derzeit nicht verfügbar.",
+    "errorCryptoSplitCart": "Krypto-Checkout: bitte nur einen Bestelltyp im Warenkorb.",
     "secureNote": "Die Zahlung erfolgt auf einer sicheren Kassen-Seite. Gib Kartenzahlungsdaten niemals per E-Mail oder Chat an.",
     "securePayment": "Sichere Zahlung",
     "trustBadgesLabel": "Einkaufsgarantien",

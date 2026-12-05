@@ -7,9 +7,11 @@ import { prisma, isDbConfigured } from '@/lib/prisma'
  * Éles Stripe/Connect integráció csak tulajdonosi jóváhagyással.
  */
 import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
+import { canUseAuctionPreview } from '@/lib/auction-access'
+import { readEnv } from '@/lib/bootstrap-auth-env'
 
 export async function POST(request: Request) {
-  const closed = blockAuctionWritesWhenClosed()
+  const closed = await blockAuctionWritesWhenClosed(request)
   if (closed) return closed
   const session = await getSession(request)
   if (!session) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
@@ -36,6 +38,25 @@ export async function POST(request: Request) {
     listingTitle: order.listing.title,
     buyerEmail: session.email,
   })
+
+  const simulateAllowed =
+    readEnv('AUCTION_SIMULATED_PAYMENTS') !== 'false' && canUseAuctionPreview(session)
+  if ('error' in checkout && simulateAllowed) {
+    await prisma.auctionOrder.update({
+      where: { id: order.id },
+      data: { status: 'paid' },
+    })
+    return NextResponse.json({
+      ok: true,
+      orderId: order.id,
+      simulated: true,
+      finalPriceHuf: order.finalPriceHuf,
+      sellerFeeHuf: order.sellerFeeHuf,
+      buyerFeeHuf: order.buyerFeeHuf,
+      paymentProvider: 'simulated',
+      message: 'Tulajdonosi teszt: szimulált fizetés – nem valódi Stripe tranzakció.',
+    })
+  }
 
   if ('error' in checkout) {
     return NextResponse.json(

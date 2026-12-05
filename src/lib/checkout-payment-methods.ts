@@ -17,6 +17,7 @@ export const CHECKOUT_PAYMENT_METHODS = [
   'apple_pay',
   'google_pay',
   'klarna',
+  'crypto',
 ] as const
 
 export type CheckoutPaymentMethod = (typeof CHECKOUT_PAYMENT_METHODS)[number]
@@ -35,8 +36,13 @@ export function resolveChargeCurrency(
   paymentMethod: CheckoutPaymentMethod,
   locale: Locale
 ): ChargeCurrency {
+  if (paymentMethod === 'crypto') return locale === 'hu' ? 'huf' : 'eur'
   if (paymentMethod === 'klarna' || paymentMethod === 'paypal') return 'eur'
   return locale === 'hu' ? 'huf' : 'eur'
+}
+
+export function isCryptoCheckoutMethod(paymentMethod: CheckoutPaymentMethod): boolean {
+  return paymentMethod === 'crypto'
 }
 
 export function isStripeCurrencyUnsupportedMessage(message: string): boolean {
@@ -72,6 +78,7 @@ export function stripeCheckoutAmountMatches(params: {
 export function stripePaymentMethodTypes(
   paymentMethod: CheckoutPaymentMethod
 ): StripeCheckoutPaymentMethodType[] {
+  if (paymentMethod === 'crypto') return ['card']
   if (paymentMethod === 'paypal') return ['paypal']
   if (paymentMethod === 'klarna') return ['klarna']
   return ['card']
@@ -90,6 +97,7 @@ export type StripeCheckoutMethodFields = {
 export function stripeCheckoutMethodFields(
   paymentMethod: CheckoutPaymentMethod
 ): StripeCheckoutMethodFields {
+  if (paymentMethod === 'crypto') return { excluded_payment_method_types: ['paypal', 'klarna'] }
   if (paymentMethod === 'paypal') return { payment_method_types: ['paypal'] }
   if (paymentMethod === 'klarna') return { payment_method_types: ['klarna'] }
   return { excluded_payment_method_types: ['paypal', 'klarna'] }

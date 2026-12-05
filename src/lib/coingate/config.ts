@@ -31,6 +31,11 @@ export function isCoingateBtcEnabled(): boolean {
   return readEnv('COINGATE_ENABLE_BTC') === 'true'
 }
 
+/** USDT: opcionális – jogi / merchant beállítások után. */
+export function isCoingateUsdtEnabled(): boolean {
+  return readEnv('COINGATE_ENABLE_USDT') === 'true'
+}
+
 export function isCoingateConfigured(): boolean {
   return Boolean(getCoingateApiToken())
 }

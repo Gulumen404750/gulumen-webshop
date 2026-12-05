@@ -83,6 +83,15 @@ async function getGoogleSession(request: Request): Promise<SessionUser | null> {
   }
 }
 
+/** App Router szerverkomponensekhez (nincs Request). */
+export async function getServerSession(): Promise<SessionUser | null> {
+  const { headers } = await import('next/headers')
+  const h = await headers()
+  const cookie = h.get('cookie') ?? ''
+  const request = new Request('http://gulumen.local', { headers: { cookie } })
+  return getSession(request)
+}
+
 export async function getSession(request: Request): Promise<SessionUser | null> {
   const credentials = await getCredentialsSession(request)
   if (credentials) return credentials

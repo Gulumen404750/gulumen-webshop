@@ -1,6 +1,10 @@
 # Projekt előrehaladás
 
-**Aktuális szakasz:** Éles fokozatos deploy (2026-12-05) – `main` d8093ed Railway `gulumen-webshop`
+**Aktuális szakasz:** CoinGate kriptofizetés integráció (2026-12-05) – ág `cursor/coingate-crypto-complete-956c`
+
+**Kripto éles:** alapból UI rejtett + live off; tulajdonosi előnézet env: `CRYPTO_CHECKOUT_PREVIEW=true`.
+
+**Előző éles:** fokozatos deploy – `main` Railway `gulumen-webshop`
 
 **Éles feature flag:** `AUCTION_PUBLIC_ENABLED=false` (auction „Hamarosan”), shop + váltó él.
 

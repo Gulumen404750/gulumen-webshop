@@ -1,23 +1,25 @@
 # Gulumen – kriptovalutás fizetési rendszer állapotjelentés
 
-**Dátum:** 2026-12-05  
-**Éles (www.gulumen.com / `main`):** nincs kriptofizetés a kódban  
-**Megkezdett fejlesztés:** külön git ágakon, nyitott PR-ek (#160, #161) — **nincs merge `main`-re**
+**Dátum:** 2026-12-05 (frissítve: integráció + UI)  
+**Ág:** `cursor/coingate-crypto-complete-956c` (PR folyamatban → `main`)  
+**Éles viselkedés (alapértelmezett):** checkout UI **rejtett** (`CRYPTO_CHECKOUT_PREVIEW=false`); **live** kikapcsolva (`CRYPTO_PAYMENTS_LIVE=false`).
 
-> Ez a dokumentum **csak állapotfelderítés**. Valódi kriptofizetés, éles tranzakció és eladói kifizetés **nincs aktiválva**.
+> Tulajdonosi **tesztüzem**: `CRYPTO_CHECKOUT_PREVIEW=true` + opcionális `CRYPTO_DEMO_MODE=true` (demo státusz, **nem** fizetett rendelés). Valódi láncon fizetés / kiutalás **külön OK** nélkül tilos.
 
 ---
 
 ## Executive összefoglaló
 
-| Terület | Éles `main` | Fejlesztési ágak (CoinGate) |
-|---------|-------------|-----------------------------|
-| Szolgáltató integráció | **MISSING** | **PARTIAL** – CoinGate v2 backend |
-| Vásárlói fizetési UI | **MISSING** | **MISSING** (nincs `/fizetes` kriptó választó) |
-| Admin treasury UI | **MISSING** | **PARTIAL** – `/admin/dashboard/kripto` |
-| Rendelés összekötés (shop) | Stripe/Klarna/PayPal | **PARTIAL** – webhook → `setOrderPaid` (ág-on, tesztelt unit/mock) |
-| Aukció / Outlet / 3. fél eladó | **MISSING** | **MISSING** |
-| Éles deploy | — | **BLOCKED** (PR + env + tulajdonosi OK) |
+| Terület | Állapot | Megjegyzés |
+|---------|---------|------------|
+| CoinGate backend | **PARTIAL** | Merge #160 – API, webhook, treasury |
+| Admin kripto | **PARTIAL** | Merge #161 – `/admin/dashboard/kripto` |
+| Vásárlói UI | **PARTIAL** | `CryptoCheckoutSection`, `/fizetes/kripto` |
+| Live fizetés | **BLOCKED** | `CRYPTO_PAYMENTS_LIVE` + `COINGATE_API_TOKEN` |
+| Demo / előnézet | **COMPLETE** (kód) | `CRYPTO_DEMO_MODE` – **UNVERIFIED** E2E sandbox |
+| Aukció saját fizetés | **MISSING** | Később shop modell újrahasznosítása |
+| 3. fél aukció crypto | **MISSING** | Stripe Connect irány; ne Gulumen tárca |
+| Ledger kiutalás | **PARTIAL** | `CryptoPayoutDestination` címek; nincs auto sweep |
 
 **Szolgáltató:** [CoinGate](https://coingate.com) Merchant API v2 (`api-sandbox.coingate.com` / `api.coingate.com`).
 

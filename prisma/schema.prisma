@@ -1084,3 +1084,21 @@ model CryptoRateLog {
   @@index([asset, capturedAt])
   @@index([orderId])
 }
+
+/// Saját Ledger / hidegtárca címek (csak cím – privát kulcs soha). Kiutalás külön engedély nélkül nem indul.
+model CryptoPayoutDestination {
+  id              String   @id @default(cuid())
+  asset           String
+  network         String
+  address         String
+  label           String?
+  minPayoutAmount Decimal? @db.Decimal(38, 18)
+  /// Ellenőrzött (pl. teszt micro-deposit) – manuális admin megjelölés.
+  verifiedAt      DateTime?
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([asset, network, address])
+  @@index([asset, active])
+}

@@ -164,7 +164,7 @@ function KlarnaMark() {
   )
 }
 
-const MARKS: Record<CheckoutPaymentMethod, () => ReactNode> = {
+const MARKS: Record<Exclude<CheckoutPaymentMethod, 'crypto'>, () => ReactNode> = {
   card: CardBrandMark,
   paypal: PayPalMark,
   apple_pay: ApplePayMark,
@@ -172,7 +172,11 @@ const MARKS: Record<CheckoutPaymentMethod, () => ReactNode> = {
   klarna: KlarnaMark,
 }
 
-export function PaymentMethodLogo({ method }: { method: CheckoutPaymentMethod }) {
+export function PaymentMethodLogo({
+  method,
+}: {
+  method: Exclude<CheckoutPaymentMethod, 'crypto'>
+}) {
   const Mark = MARKS[method]
   return <Mark />
 }

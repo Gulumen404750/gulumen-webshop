@@ -24,6 +24,7 @@ describe('checkout payment methods', () => {
     expect(isCheckoutPaymentMethod('apple_pay')).toBe(true)
     expect(isCheckoutPaymentMethod('google_pay')).toBe(true)
     expect(isCheckoutPaymentMethod('klarna')).toBe(true)
+    expect(isCheckoutPaymentMethod('crypto')).toBe(true)
     expect(isCheckoutPaymentMethod('bitcoin')).toBe(false)
     expect(DEFAULT_CHECKOUT_PAYMENT_METHOD).toBe('card')
   })

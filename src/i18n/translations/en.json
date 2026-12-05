@@ -21,6 +21,7 @@
       "body": "We are preparing a secure bidding marketplace. Until then, you can shop in Gulumen Webshop.",
       "backToShop": "Back to webshop"
     },
+    "ownerPreviewBanner": "Owner test mode – visitors still see Coming Soon. Simulated auction checkout is available; live payouts require separate approval.",
     "hero": {
       "title": "Your next great find is waiting!",
       "subtitle": "Discover special deals, bid at fair prices, or sell your items with ease."
@@ -248,6 +249,18 @@
     "payWithApplePay": "Pay with Apple Pay",
     "payWithGooglePay": "Pay with Google Pay",
     "payWithKlarna": "Pay with Klarna",
+    "payWithCrypto": "Pay with cryptocurrency",
+    "cryptoTitle": "Pay with cryptocurrency",
+    "cryptoHint": "CoinGate checkout: QR code or your own wallet. Funds stay in crypto (no automatic fiat conversion).",
+    "cryptoFiatDue": "Payable: {amount} (incl. shipping and discounts).",
+    "cryptoAsset": "Cryptocurrency",
+    "cryptoNetwork": "Network",
+    "cryptoQuoteTtl": "The rate on CoinGate is typically valid ~{minutes} minutes; exact crypto amount is shown there.",
+    "cryptoNoBrowserPaid": "Returning to this site does not mark the order paid — only an on-chain confirmation and our server webhook do.",
+    "cryptoPreviewBadge": "Owner test mode — live on-chain payments require separate approval.",
+    "cryptoContinue": "Continue to crypto payment",
+    "errorCryptoDisabled": "Cryptocurrency checkout is not available right now.",
+    "errorCryptoSplitCart": "Crypto checkout supports one order type at a time (do not mix in-stock and sourcing items).",
     "secureNote": "Payment is processed on a secure checkout page. Never share card details by email or chat.",
     "securePayment": "Secure payment",
     "trustBadgesLabel": "Purchase guarantees",

@@ -4,6 +4,7 @@ import { listAllowedPayCurrencies, normalizePayCurrency } from '@/lib/coingate/a
 describe('listAllowedPayCurrencies', () => {
   afterEach(() => {
     delete process.env.COINGATE_ENABLE_BTC
+    delete process.env.COINGATE_ENABLE_USDT
   })
 
   it('alapból SOL, ETH, USDC', () => {
@@ -21,5 +22,11 @@ describe('listAllowedPayCurrencies', () => {
     delete process.env.COINGATE_ENABLE_BTC
     expect(normalizePayCurrency('BTC')).toBeNull()
     expect(normalizePayCurrency('eth')).toBe('ETH')
+  })
+
+  it('USDT csak COINGATE_ENABLE_USDT=true esetén', () => {
+    process.env.COINGATE_ENABLE_USDT = 'true'
+    expect(listAllowedPayCurrencies()).toContain('USDT')
+    expect(normalizePayCurrency('usdt')).toBe('USDT')
   })
 })

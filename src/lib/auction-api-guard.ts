@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
-import { isAuctionPublicEnabled } from '@/lib/feature-flags'
+import { auctionExperienceOpenForRequest } from '@/lib/auction-access'
 
-/** Nyilvános írás / licit / feltöltés – élesben csak AUCTION_PUBLIC_ENABLED=true mellett. */
-export function blockAuctionWritesWhenClosed(): NextResponse | null {
-  if (isAuctionPublicEnabled()) return null
+/** Nyilvános írás / licit / feltöltés – nyilvános flag vagy tulajdonosi előnézet mellett engedett. */
+export async function blockAuctionWritesWhenClosed(
+  request?: Request
+): Promise<NextResponse | null> {
+  if (await auctionExperienceOpenForRequest(request)) return null
   return NextResponse.json(
     { error: 'auction_not_public', message: 'Az aukciós piactér hamarosan indul.' },
     { status: 503 }

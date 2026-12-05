@@ -2,6 +2,13 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (CoinGate kripto integráció)
+
+- PR #160/#161 merge: CoinGate backend, admin `/admin/dashboard/kripto`, shop checkout **crypto** ág (`paymentMethod: crypto`).
+- Vásárlói UI: `CryptoCheckoutSection`, `/fizetes/kripto`; feature flag: `CRYPTO_CHECKOUT_PREVIEW`, `CRYPTO_PAYMENTS_LIVE`, `CRYPTO_DEMO_MODE`.
+- USDT opcionális: `COINGATE_ENABLE_USDT`; Ledger prep: `CryptoPayoutDestination` + admin API (cím only).
+- Dokumentáció: `docs/CRYPTO_PAYMENT_STATUS.md`; policy: `.cursor/rules/gulumen-development-policy.mdc`.
+
 ## 2026-12-05 (éles fokozatos deploy)
 
 - **main @ d8093ed:** shop/auction channel, feature flags (`AUCTION_PUBLIC_ENABLED` prod default off), prémium UI, migrációk additive.

@@ -132,6 +132,12 @@ DATABASE_URL="postgresql://user:password@host:5432/dbname?sslmode=require"
 | Változó | Hol | Megjegyzés |
 |---------|-----|------------|
 | `AUCTION_PUBLIC_ENABLED` | éles / staging | Éles default `false`. Staging: `true` teszthez. |
+| `AUCTION_PREVIEW_EMAILS` | éles | Tulajdonosi/teszt aukció UI nyilvános zárva mellett (vesszővel). |
+| `AUCTION_STAFF_PREVIEW` | éles | Default `true` – staff előnézet engedélyezése. |
+| `AUCTION_SIMULATED_PAYMENTS` | éles | Default `true` – szimulált aukciós fizetés előnézetben (nem valódi Stripe). |
+| `CRYPTO_CHECKOUT_PREVIEW` | éles | `true` → kriptó UI; live külön: `CRYPTO_PAYMENTS_LIVE`. |
+| `CRYPTO_PAYMENTS_LIVE` | éles | **false** alapértelmezett – valódi CoinGate csak sandbox/OK után. |
+| `CRYPTO_DEMO_MODE` | éles | Demo CoinGate rekord token nélkül (nem fizetett rendelés). |
 | `STAGING_DATABASE_CONFIRM` | **csak** staging Postgres service | `1` seed futtatás előtt (nincs éles megkerülő flag). |
 | `STAGING_AUCTION_SEED` | egyedi shell / one-off | `npm run seed:auction-staging` |
 | `DEEPL_API_KEY` vagy `OPENAI_API_KEY` | staging / éles | Hirdetés automatikus fordítás (cache DB-ben). |

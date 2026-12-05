@@ -21,6 +21,7 @@
       "body": "Pregătim o piață de licitații sigură. Până atunci poți cumpăra din Gulumen Webshop.",
       "backToShop": "Înapoi la webshop"
     },
+    "ownerPreviewBanner": "Mod test proprietar – vizitatorii văd încă „În curând”. Plată simulată la licitație.",
     "hero": {
       "title": "Următoarea ta captură te așteaptă!",
       "subtitle": "Descoperă oferte speciale, licitează la prețuri corecte sau vinde ușor propriile produse."
@@ -233,6 +234,18 @@
     "payWithApplePay": "Plătesc cu Apple Pay",
     "payWithGooglePay": "Plătesc cu Google Pay",
     "payWithKlarna": "Plătesc cu Klarna",
+    "payWithCrypto": "Plătesc cu criptomonedă",
+    "cryptoTitle": "Plată cu criptomonedă",
+    "cryptoHint": "Checkout CoinGate: QR sau portofel propriu. Fără conversie automată în fiat.",
+    "cryptoFiatDue": "De plată: {amount}.",
+    "cryptoAsset": "Criptomonedă",
+    "cryptoNetwork": "Rețea",
+    "cryptoQuoteTtl": "Cursul pe CoinGate este de obicei valabil ~{minutes} minute.",
+    "cryptoNoBrowserPaid": "Revenirea în browser nu înseamnă automat „plătit”.",
+    "cryptoPreviewBadge": "Mod test – plăți live doar după aprobare.",
+    "cryptoContinue": "Continuă la plata crypto",
+    "errorCryptoDisabled": "Plata cu cripto nu este disponibilă acum.",
+    "errorCryptoSplitCart": "Plata crypto: un singur tip de comandă în coș.",
     "secureNote": "Plata se face pe o pagină securizată. Nu împărtăși niciodată datele cardului prin e-mail sau chat.",
     "securePayment": "Plată securizată",
     "trustBadgesLabel": "Garanții de cumpărare",

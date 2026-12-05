@@ -31,6 +31,10 @@ export function checkoutErrorI18nKey(code: string | undefined, status: number): 
       return 'payment.errorOutOfStock'
     case 'klarna_min_amount':
       return 'payment.errorKlarnaMinAmount'
+    case 'crypto_disabled':
+      return 'payment.errorCryptoDisabled'
+    case 'crypto_split_cart':
+      return 'payment.errorCryptoSplitCart'
     case 'stripe_not_configured':
       return 'payment.errorStripeNotConfigured'
     case 'stripe_session_failed':

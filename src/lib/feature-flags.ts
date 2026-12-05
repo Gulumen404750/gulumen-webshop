@@ -3,10 +3,17 @@
  * Production alapértelmezés: aukció nyilvánosan ZÁRVA, amíg AUCTION_PUBLIC_ENABLED=true.
  */
 
+import {
+  isCryptoCheckoutPreviewEnabled,
+  isCryptoPaymentsLiveEnabled,
+} from '@/lib/crypto-payments/feature'
+
 export type FeatureFlagSnapshot = {
   auctionPublic: boolean
   auctionStaffPreview: boolean
   shopChannelSwitcher: boolean
+  cryptoCheckoutPreview: boolean
+  cryptoPaymentsLive: boolean
 }
 
 function envBool(name: string, defaultValue: boolean): boolean {
@@ -44,5 +51,7 @@ export function getFeatureFlagSnapshot(): FeatureFlagSnapshot {
     auctionPublic: isAuctionPublicEnabled(),
     auctionStaffPreview: isAuctionStaffPreviewEnabled(),
     shopChannelSwitcher: isShopChannelSwitcherEnabled(),
+    cryptoCheckoutPreview: isCryptoCheckoutPreviewEnabled(),
+    cryptoPaymentsLive: isCryptoPaymentsLiveEnabled(),
   }
 }

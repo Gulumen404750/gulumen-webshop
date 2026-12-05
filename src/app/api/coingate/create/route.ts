@@ -9,20 +9,33 @@ import { resolvePublicAppUrl } from '@/lib/bootstrap-auth-env'
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { logger } from '@/lib/logger'
+import {
+  canCreateLiveCryptoPayment,
+  canShowCryptoCheckoutUi,
+  isCryptoDemoModeEnabled,
+} from '@/lib/crypto-payments/feature'
+import { estimateCryptoPayAmount } from '@/lib/crypto-payments/demo-quote'
+import type { CryptoNetworkId } from '@/lib/crypto-payments/networks'
 
 const PAYABLE_STATUSES = new Set(['payment_pending', 'pending', 'created'])
 
 type CreateBody = {
   orderId?: string
   payCurrency?: string
+  networkId?: CryptoNetworkId
 }
 
 export async function POST(request: Request) {
   if (!isDbConfigured()) {
     return NextResponse.json({ error: 'Adatbázis nincs konfigurálva.' }, { status: 503 })
   }
-  if (!isCoingateConfigured()) {
-    return NextResponse.json({ error: 'CoinGate nincs konfigurálva.' }, { status: 501 })
+  if (!canShowCryptoCheckoutUi()) {
+    return NextResponse.json({ error: 'Kriptofizetés letiltva.', code: 'crypto_disabled' }, { status: 403 })
+  }
+
+  const live = canCreateLiveCryptoPayment()
+  if (!live && !isCryptoDemoModeEnabled()) {
+    return NextResponse.json({ error: 'CoinGate nincs konfigurálva (demo kikapcsolva).' }, { status: 501 })
   }
 
   let body: CreateBody
@@ -42,7 +55,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: 'Érvénytelen vagy nem engedélyezett payCurrency.',
-        hint: 'Alap: SOL, ETH, USDC. BTC csak COINGATE_ENABLE_BTC=true mellett.',
+        hint: 'Alap: SOL, ETH, USDC. BTC: COINGATE_ENABLE_BTC. USDT: COINGATE_ENABLE_USDT.',
       },
       { status: 400 }
     )
@@ -59,10 +72,42 @@ export async function POST(request: Request) {
     )
   }
 
+  const networkId = typeof body.networkId === 'string' ? body.networkId.trim() : undefined
   const appUrl = resolvePublicAppUrl()
+
+  if (!live) {
+    const payAmount = estimateCryptoPayAmount({ totalHuf: order.totalHuf, currency: payCurrency })
+    const paymentUrl = `${appUrl}/fizetes/kripto?order=${encodeURIComponent(orderId)}&demo=1`
+    const record = await prisma.cryptoPayment.create({
+      data: {
+        orderId,
+        providerOrderId: `demo-${orderId}-${Date.now()}`,
+        status: 'demo',
+        priceAmountHuf: order.totalHuf,
+        payCurrency,
+        payAmount: new Prisma.Decimal(payAmount),
+        paymentUrl,
+        callbackTokenHash: 'demo',
+        rawPayload: { demo: true, networkId } as Prisma.InputJsonValue,
+      },
+    })
+    return NextResponse.json({
+      cryptoPaymentId: record.id,
+      providerOrderId: record.providerOrderId,
+      status: record.status,
+      paymentUrl: record.paymentUrl,
+      payCurrency: record.payCurrency,
+      payAmount: payAmount,
+      priceAmountHuf: record.priceAmountHuf,
+      receiveCurrency: record.receiveCurrency,
+      demo: true,
+      networkId,
+    })
+  }
+
   const { token, tokenHash } = generateCallbackToken()
   const callbackUrl = `${appUrl}/api/coingate/webhook`
-  const successUrl = `${appUrl}/fizetes/siker?order=${encodeURIComponent(orderId)}`
+  const successUrl = `${appUrl}/fizetes/kripto?order=${encodeURIComponent(orderId)}`
   const cancelUrl = `${appUrl}/fizetes?order=${encodeURIComponent(orderId)}`
 
   const coingateBody = buildCoingateCreateOrderPayload({
@@ -105,7 +150,7 @@ export async function POST(request: Request) {
       payAmount,
       paymentUrl: cgOrder.payment_url ?? null,
       callbackTokenHash: tokenHash,
-      rawPayload: cgOrder as Prisma.InputJsonValue,
+      rawPayload: { ...(cgOrder as object), networkId } as Prisma.InputJsonValue,
     },
   })
 
@@ -115,7 +160,10 @@ export async function POST(request: Request) {
     status: record.status,
     paymentUrl: record.paymentUrl,
     payCurrency: record.payCurrency,
+    payAmount: payAmount?.toString() ?? null,
     priceAmountHuf: record.priceAmountHuf,
     receiveCurrency: record.receiveCurrency,
+    demo: false,
+    networkId,
   })
 }

@@ -73,11 +73,13 @@ import {
   DEFAULT_CHECKOUT_PAYMENT_METHOD,
   KLARNA_MIN_AMOUNT_HUF,
   isKlarnaEligible,
+  isCryptoCheckoutMethod,
   isStripeCurrencyUnsupportedMessage,
   resolveChargeCurrency,
   resolvePaymentMode,
   toStripeUnitAmount,
 } from '@/lib/checkout-payment-methods'
+import { canShowCryptoCheckoutUi } from '@/lib/crypto-payments/feature'
 import { getConfiguredHufPerEur } from '@/lib/euro-rate'
 import { StripeCheckoutError } from '@/lib/stripe-provider'
 import {
@@ -568,6 +570,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'No valid items or invalid total' }, { status: 400 })
   }
 
+  if (isCryptoCheckoutMethod(paymentMethod) && !canShowCryptoCheckoutUi()) {
+    return NextResponse.json(
+      { error: 'A kriptovalutás fizetés jelenleg nem érhető el.', code: 'crypto_disabled' },
+      { status: 403 }
+    )
+  }
+
   if (paymentMethod === 'klarna' && !isKlarnaEligible(totals.finalTotalHuf)) {
     return NextResponse.json(
       {
@@ -695,13 +704,57 @@ export async function POST(request: Request) {
     orderType: 'in_stock' | 'sourcing'
     mode: 'capture' | 'authorize'
     transactionId?: string
-    type: 'redirect' | 'client_secret' | 'pending'
+    type: 'redirect' | 'client_secret' | 'pending' | 'crypto_pending'
     url?: string
     clientSecret?: string
     message?: string
   }> = []
 
-  for (const order of createdOrders) {
+  if (isCryptoCheckoutMethod(paymentMethod)) {
+    if (createdOrders.length > 1) {
+      await restoreCreatedCheckoutOrders(createdOrders)
+      return NextResponse.json(
+        {
+          error:
+            'Kriptovalutával egyelőre csak egyetlen rendelés fizethető (ne legyen készlet + beszerzés egy kosárban).',
+          code: 'crypto_split_cart',
+        },
+        { status: 400 }
+      )
+    }
+    for (const order of createdOrders) {
+      if (order.totalHuf === 0 && (order.pointsUsed ?? 0) > 0) {
+        await setOrderStatus(order.id, 'paid')
+        try {
+          await finalizeOrderRewards(order.id)
+        } catch (err) {
+          logger.error({ err, orderId: order.id }, 'checkout: finalizeOrderRewards failed (points-only)')
+        }
+        paymentResults.push({
+          orderId: order.id,
+          orderType: order.orderType!,
+          mode: 'capture',
+          type: 'pending',
+          message: 'Paid with points only',
+        })
+        continue
+      }
+      await createPaymentTransaction({
+        orderId: order.id,
+        provider: 'coingate',
+        mode: 'capture',
+        amount: order.totalHuf,
+        currency: 'huf',
+        status: 'pending',
+      })
+      paymentResults.push({
+        orderId: order.id,
+        orderType: order.orderType!,
+        mode: 'capture',
+        type: 'crypto_pending',
+      })
+    }
+  } else for (const order of createdOrders) {
     if (order.totalHuf === 0 && (order.pointsUsed ?? 0) > 0) {
       await setOrderStatus(order.id, 'paid')
       try {
@@ -832,7 +885,7 @@ export async function POST(request: Request) {
   )
 
   const needsExternalPayment = paymentResults.some(
-    (p) => p.type === 'redirect' || p.type === 'client_secret'
+    (p) => p.type === 'redirect' || p.type === 'client_secret' || p.type === 'crypto_pending'
   )
   // Dummy / pending provider: nincs Stripe redirect → azonnal paid + kupon/pont égetés
   if (!needsExternalPayment && createdOrders.length > 0) {

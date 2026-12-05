@@ -1,23 +1,6 @@
-import type { Metadata } from 'next'
-import { Suspense } from 'react'
-import { ShopContent } from '@/components/ShopContent'
-import { ProductListSkeleton } from '@/components/ProductListSkeleton'
-import { getAllProductsAsync } from '@/lib/data'
-import { pageMetadata } from '@/lib/page-metadata'
+import { redirect } from 'next/navigation'
 
-export const revalidate = 60
-
-export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata('/shop/outlet', 'channelNav.shopOutlet')
-}
-
-export default async function ShopOutletPage() {
-  const allProducts = await getAllProductsAsync()
-  const stockProducts = allProducts.filter((p) => p.type !== 'sourcing_deal')
-
-  return (
-    <Suspense fallback={<ProductListSkeleton />}>
-      <ShopContent initialProducts={stockProducts} shopSegment="outlet" listBasePath="/shop/outlet" />
-    </Suspense>
-  )
+/** Outlet az aukciós piactéren – régi shop URL kompatibilitás. */
+export default function ShopOutletRedirectPage() {
+  redirect('/auction/outlet')
 }

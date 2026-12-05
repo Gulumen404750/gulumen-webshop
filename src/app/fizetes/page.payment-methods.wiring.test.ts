@@ -16,6 +16,8 @@ describe('checkout payment method picker', () => {
     expect(src).toMatch(/payWithPaypal/)
     expect(src).toMatch(/payWithKlarna/)
     expect(src).toMatch(/methodKlarnaNote/)
+    expect(src).toMatch(/CryptoCheckoutSection/)
+    expect(src).toMatch(/payWithCrypto/)
   })
 
   it('blocks coupons and points together, and still blocks two percent coupons', () => {

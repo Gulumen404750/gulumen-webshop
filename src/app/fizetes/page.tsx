@@ -33,12 +33,18 @@ import { GIFT_POINTS_MAX_COVERAGE } from '@/lib/gamification/constants'
 import { getLuckySpinNextTierRemaining } from '@/lib/gamification/lucky-spin'
 import { PaymentTrustBadges } from '@/components/PaymentTrustBadges'
 import { PaymentMethodPicker } from '@/components/PaymentMethodPicker'
+import { CryptoCheckoutSection } from '@/components/CryptoCheckoutSection'
 import {
   DEFAULT_CHECKOUT_PAYMENT_METHOD,
   KLARNA_MIN_AMOUNT_HUF,
   isKlarnaEligible,
+  isCryptoCheckoutMethod,
   type CheckoutPaymentMethod,
 } from '@/lib/checkout-payment-methods'
+import type { CryptoPayCurrency } from '@/lib/coingate/assets'
+import type { CryptoNetworkId } from '@/lib/crypto-payments/networks'
+import { networkOptionsForCurrency } from '@/lib/crypto-payments/networks'
+import { CRYPTO_QUOTE_VALID_MINUTES } from '@/lib/crypto-payments/networks'
 import { WELCOME_CHECKOUT_COUPON_PERCENT, capCombinedCouponPercent } from '@/lib/coupon-config'
 import { isAbandonedCartSource } from '@/lib/abandoned-cart-offer'
 import { CouponSelector } from '@/components/CouponSelector'
@@ -110,6 +116,11 @@ export default function PaymentPage() {
   const [welcomeOfferBusy, setWelcomeOfferBusy] = useState(false)
   const [welcomeOfferError, setWelcomeOfferError] = useState<LocaleNotice | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<CheckoutPaymentMethod>(DEFAULT_CHECKOUT_PAYMENT_METHOD)
+  const [cryptoUiVisible, setCryptoUiVisible] = useState(false)
+  const [cryptoLive, setCryptoLive] = useState(false)
+  const [cryptoCurrencies, setCryptoCurrencies] = useState<CryptoPayCurrency[]>(['SOL', 'ETH', 'USDC'])
+  const [cryptoPayCurrency, setCryptoPayCurrency] = useState<CryptoPayCurrency>('SOL')
+  const [cryptoNetworkId, setCryptoNetworkId] = useState<CryptoNetworkId>('solana')
   const [checkoutResult, setCheckoutResult] = useState<{
     orderGroupId: string
     payments: Array<{ orderType: 'in_stock' | 'sourcing'; type: string; url?: string; clientSecret?: string; message?: string }>
@@ -687,8 +698,32 @@ export default function PaymentPage() {
     }
   }, [klarnaEligible, paymentMethod])
 
-  const payButtonLabel =
-    paymentMethod === 'paypal'
+  useEffect(() => {
+    fetch('/api/crypto/config', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data?.visible) {
+          setCryptoUiVisible(false)
+          return
+        }
+        setCryptoUiVisible(true)
+        setCryptoLive(Boolean(data.live))
+        const rawList = Array.isArray(data.currencies) ? data.currencies : ['SOL', 'ETH', 'USDC']
+        const list = rawList.filter((c: unknown): c is CryptoPayCurrency => typeof c === 'string')
+        setCryptoCurrencies(list.length ? list : ['SOL', 'ETH', 'USDC'])
+        const first = list[0] ?? 'SOL'
+        {
+          setCryptoPayCurrency(first)
+          const nets = networkOptionsForCurrency(first)
+          if (nets[0]) setCryptoNetworkId(nets[0].id)
+        }
+      })
+      .catch(() => setCryptoUiVisible(false))
+  }, [])
+
+  const payButtonLabel = isCryptoCheckoutMethod(paymentMethod)
+    ? t('payment.payWithCrypto')
+    : paymentMethod === 'paypal'
       ? t('payment.payWithPaypal')
       : paymentMethod === 'apple_pay'
         ? t('payment.payWithApplePay')
@@ -863,6 +898,40 @@ export default function PaymentPage() {
           balanceBefore,
         })
       }
+      const cryptoPayment = data.payments?.find((p: { type: string }) => p.type === 'crypto_pending') as
+        | { type: string; orderId?: string }
+        | undefined
+      if (cryptoPayment?.orderId) {
+        const cgRes = await fetch('/api/coingate/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            orderId: cryptoPayment.orderId,
+            payCurrency: cryptoPayCurrency,
+            networkId: cryptoNetworkId,
+          }),
+        })
+        const cgData = await cgRes.json().catch(() => ({} as { error?: string; paymentUrl?: string }))
+        if (!cgRes.ok) {
+          setError({
+            key: 'payment.errorCreateSession',
+            detail: typeof cgData.error === 'string' ? cgData.error : undefined,
+          })
+          idempotencyKeyRef.current = null
+          checkoutInFlightRef.current = false
+          setLoading(false)
+          return
+        }
+        const target =
+          typeof cgData.paymentUrl === 'string'
+            ? cgData.paymentUrl
+            : `/fizetes/kripto?order=${encodeURIComponent(cryptoPayment.orderId)}`
+        clearCart()
+        window.location.href = target
+        return
+      }
+
       const redirectPayment = data.payments?.find((p: { type: string }) => p.type === 'redirect')
       if (redirectPayment?.url) {
         // Stripe / külső redirect: kosár a siker oldalon ürül (megszakításkor megmarad)
@@ -926,6 +995,8 @@ export default function PaymentPage() {
     useGiftPoints,
     useActivityPoints,
     paymentMethod,
+    cryptoPayCurrency,
+    cryptoNetworkId,
     klarnaEligible,
     locale,
     wallet?.balance,
@@ -1546,8 +1617,12 @@ export default function PaymentPage() {
       <section className="mb-8 p-4 rounded-xl border-2 border-[var(--border)] bg-[var(--card-bg)]">
         <p className="text-sm text-muted mb-3">{t('payment.methodsIntro')}</p>
         <PaymentMethodPicker
-          value={paymentMethod}
-          onChange={setPaymentMethod}
+          value={
+            (isCryptoCheckoutMethod(paymentMethod)
+              ? 'card'
+              : paymentMethod) as Exclude<CheckoutPaymentMethod, 'crypto'>
+          }
+          onChange={(method) => setPaymentMethod(method)}
           disabled={loading || !!checkoutResult}
           unavailableMethods={klarnaEligible ? [] : ['klarna']}
           title={t('payment.methodsTitle')}
@@ -1580,6 +1655,31 @@ export default function PaymentPage() {
             },
           }}
         />
+        {cryptoUiVisible && (
+          <>
+            {!cryptoLive && (
+              <p className="text-xs text-amber-700 dark:text-amber-400 mb-2">{t('payment.cryptoPreviewBadge')}</p>
+            )}
+            <CryptoCheckoutSection
+              selected={isCryptoCheckoutMethod(paymentMethod)}
+              onSelect={(on) => {
+                if (on) setPaymentMethod('crypto')
+              }}
+              payCurrency={cryptoPayCurrency}
+              onPayCurrencyChange={(c) => {
+                setCryptoPayCurrency(c)
+                const nets = networkOptionsForCurrency(c)
+                if (nets[0]) setCryptoNetworkId(nets[0].id)
+              }}
+              networkId={cryptoNetworkId}
+              onNetworkChange={setCryptoNetworkId}
+              allowedCurrencies={cryptoCurrencies}
+              disabled={loading || !!checkoutResult}
+              fiatLabel={`${money(payableHuf)} (${formatEur(hufToEur(payableHuf))})`}
+              quoteValidMinutes={CRYPTO_QUOTE_VALID_MINUTES}
+            />
+          </>
+        )}
         {paymentMethod === 'klarna' && klarnaEligible && (
           <p className="text-xs text-muted mb-3">
             {t('payment.methodKlarnaNote', { amount: money(payableHuf) })}

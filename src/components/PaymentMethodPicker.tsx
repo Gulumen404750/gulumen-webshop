@@ -2,6 +2,8 @@
 
 import type { CheckoutPaymentMethod } from '@/lib/checkout-payment-methods'
 import { CHECKOUT_PAYMENT_METHODS } from '@/lib/checkout-payment-methods'
+
+type PickerPaymentMethod = Exclude<CheckoutPaymentMethod, 'crypto'>
 import { PaymentMethodLogo } from '@/components/PaymentMethodLogo'
 
 type MethodCopy = {
@@ -18,11 +20,11 @@ export function PaymentMethodPicker({
   title,
   expressBadge,
 }: {
-  value: CheckoutPaymentMethod
-  onChange: (method: CheckoutPaymentMethod) => void
+  value: PickerPaymentMethod
+  onChange: (method: PickerPaymentMethod) => void
   disabled?: boolean
-  unavailableMethods?: readonly CheckoutPaymentMethod[]
-  methods: Record<CheckoutPaymentMethod, MethodCopy>
+  unavailableMethods?: readonly PickerPaymentMethod[]
+  methods: Record<PickerPaymentMethod, MethodCopy>
   title: string
   expressBadge: string
 }) {
@@ -30,7 +32,7 @@ export function PaymentMethodPicker({
     <fieldset className="mb-4" disabled={disabled}>
       <legend className="text-sm font-semibold text-foreground mb-3">{title}</legend>
       <div className="grid gap-2" role="radiogroup" aria-label={title}>
-        {CHECKOUT_PAYMENT_METHODS.map((method) => {
+        {CHECKOUT_PAYMENT_METHODS.filter((method) => method !== 'crypto').map((method) => {
           const selected = value === method
           const isExpress = method === 'apple_pay' || method === 'google_pay'
           const unavailable = unavailableMethods?.includes(method) ?? false
