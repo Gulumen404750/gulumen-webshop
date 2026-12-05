@@ -1,0 +1,92 @@
+---
+description: Gulumen Shop & Auction – állandó fejlesztési szabályzat (minden munkamenetre)
+alwaysApply: true
+---
+
+# Gulumen – állandó fejlesztési szabályzat
+
+## Projekt cél
+
+Egy **weboldalon belül két elkülönített értékesítési rendszer**:
+
+1. **GULUMEN SHOP** – saját készlet, fix ár, méret/szín, saját kosár és fizetés (jelenlegi `gulumen-webshop`).
+2. **GULUMEN AUCTION** – saját és harmadik fél aukciói, automatikus licitálás, eladói profilok, **külön** aukciós rendelés és fizetés (jelenleg **nincs** megvalósítva).
+
+A végcél a meglévő shop továbbfejlesztése és az aukció modul **új, izolált** rétegként való építése – **nem** új projekt indítása és **nem** a működő shop felülírása.
+
+## Kötelező elkülönítés (SHOP vs AUCTION)
+
+- Külön domain modellek / táblák (aukció: listing, bid, auto-bid, seller profile – shop `Order`/`Product` ne keveredjen).
+- Külön kosár, checkout és fizetési folyamat az aukcióhoz.
+- Közös csak ami szándékos: pl. felhasználói fiók, i18n, design rendszer – **döntés dokumentálva** a `docs/MASTER_REQUIREMENTS.md`-ben.
+
+## Meglévő rendszer megőrzése
+
+- **TILOS** automatikusan új projektet létrehozni vagy a meglévő kódot „greenfield” módon újraírni.
+- **TILOS** működő funkció törlése indok nélkül.
+- **TILOS** éles adatbázis módosítása / törlése audit és tulajdonosi jóváhagyás nélkül.
+- **TILOS** API kulcsok, jelszavak commitolása vagy a felhasználónak megjelenítése.
+
+## Dokumentáció (minden szakasz előtt olvasandó)
+
+Munkamenet elején olvasd (frissítsd, ha elavult):
+
+- `docs/PROJECT_PROGRESS.md` – hol tartunk, szakasz, Git
+- `docs/MASTER_REQUIREMENTS.md` – követelmények, SHOP/AUCTION határ
+- `docs/FEATURE_STATUS.md` – funkció státuszok (COMPLETE / PARTIAL / MISSING / BROKEN / UNVERIFIED)
+- `docs/DEVELOPMENT_ROADMAP.md` – sorrend, függőségek
+- `docs/CHANGELOG.md` – változásnapló
+- `docs/PROJECT_AUDIT.md` – technikai áttekintés (fájl-/API-hivatkozások)
+
+Ne írd felül a meglévő, működő **`.cursor/rules`** szabályokat; e szabály **kiegészít**, nem helyettesít más rule fájlokat (ha később kerülnek be).
+
+## Fejlesztési szakaszok (1/10 …)
+
+Részletes sorrend és függőségek: `docs/DEVELOPMENT_ROADMAP.md`.
+
+1. **Projektátvilágítás és dokumentáció** – állapot, követelmények, szabályzat (nincs üzleti funkció-vágás).
+2. **SHOP / AUCTION elkülönítés** – útvonalak, navigáció, közös fiók, készlet-ütközés szabályok (aukció UI stub).
+3. **Aukció adatmodell és API vázlat** – Prisma, migráció jóváhagyással.
+4. **Aukció MVP backend** – listing, bid, validáció.
+5. **Aukció MVP UI** – katalógus, licitálás.
+6. **Automatikus licitáló (robot)**.
+7. **Eladói profilok és moderáció**.
+8. **Aukciós rendelés és fizetés** (shop checkouttól elkülönítve).
+9. **Biztonság, CI, teljesítmény**.
+10. **Élesítés előkészítés** – csak tulajdonosi jóváhagyással.
+
+## Tiltások (összefoglaló)
+
+- Elkészült funkció **felesleges újrafejlesztése** tilos – bővíts vagy javíts célzottan.
+- Meglévő adatok **törlése** és tartalom **indokolatlan felülírása** tilos.
+- **Titkos kulcsok / jelszavak** nem kerülhetnek a repóba és nem jelenhetnek meg a felhasználónak.
+
+**Ne ugorj szakaszt** tulajdonosi utasítás nélkül. Szakasz végén **állj meg**, várd a következő utasítást.
+
+## Git és ágak
+
+- Szakasz előtt: `git status`, lokális módosítások, aktuális ág.
+- Fejlesztés: **külön feature ág** (`cursor/<leírás>-956c` vagy a repo egyeztetett mintája).
+- Kis, célzott commitok; push után PR – **ne merge** automatikusan.
+- Ne rebase/force-push tulajdonosi egyeztetés nélkül.
+
+## Tesztelés
+
+- Érintett egység-/integrációs tesztek futtatása (`npm run test:ci` releváns fájlok, `npm run typecheck`).
+- **Soha ne állítsd**, hogy egy funkció működik, ha nem tesztelted vagy nem ellenőrizted (UNVERIFIED jelölés).
+- CI piros: jelezd; csak a saját regressziódat javítsd, ha a szakasz kéri.
+
+## Éles telepítés
+
+- **Tilos** automatikus éles deploy / merge production ágra **tulajdonosi jóváhagyás nélkül**.
+- Railway/éles env: `docs/ENV.md`, `docs/PRODUCTION-CHECKLIST.md`.
+
+## Szakasz végi jelentés (magyar)
+
+Minden szakasz végén rövid beszámoló:
+
+- Elvégzett feladatok, módosított fájlok, új funkciók, javított hibák
+- Teszteredmények, fennmaradó problémák, következő javasolt lépés
+- Üzemeltetési költség, ha releváns (pl. Stripe, OpenAI, Railway)
+
+Frissítsd: `docs/PROJECT_PROGRESS.md`, `docs/CHANGELOG.md`, szükség szerint `docs/FEATURE_STATUS.md`.
