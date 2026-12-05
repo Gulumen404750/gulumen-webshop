@@ -85,7 +85,11 @@
       "create": "Create new auction"
     }
   },
-  "theme": { "light": "Light mode", "dark": "Dark mode" },
+  "theme": {
+    "light": "Light mode",
+    "dark": "Dark mode",
+    "sectionLabel": "Appearance"
+  },
   "channelNav": {
     "shopLabel": "Gulumen Shop",
     "auctionLabel": "Gulumen Auction",

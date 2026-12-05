@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-05 (Auction témaváltás + alsó nav kontraszt)
+
+- Közös `ThemePreferenceMenu`: világos / sötét / automatikus (shop + auction fejléc és mobil menü).
+- Aukció alsó tab átlátszatlan háttér világos és sötét módban.
+
 ## 2026-12-05 (aukciós képfeltöltés gyorsítás + sorrend)
 
 - Kliens WebP tömörítés (1920 px), 3 párhuzamos feltöltés, XHR progress, újrapróbálás, vízszintes DnD sáv, borítókép = első.

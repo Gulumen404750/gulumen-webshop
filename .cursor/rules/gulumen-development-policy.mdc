@@ -120,6 +120,14 @@ Kötelező sorrend minden feladatnál:
 - Szerencsekerék: csak aktív, vásárolható termékek (`wishlist-catalog` + `lucky-spin`).
 - **Webshop** kedvencek (`/kedvencek`) és **aukció** megfigyelőlista külön fül/API (`/api/me/auction/watchlist`).
 
+## Témaváltás (Webshop + Auction közös)
+
+- Egy `ThemeProvider` + `localStorage` (`gulumen-theme`): **világos / sötét / automatikus** (rendszer).
+- Shop és Auction ugyanazt a mentést használja; channel váltáskor, frissítéskor megmarad.
+- Első látogatáskor `ThemeChooser` modál **egyszer**; választás után nem jön újra.
+- Fejléc: `ThemePreferenceMenu` (asztali popover, mobil hamburger lista).
+- Aukció mobil alsó tab: **átlátszatlan** háttér világos/sötét módban, ne üssön át a tartalom.
+
 ## Aukciós termékfotók feltöltése
 
 - **Kliens:** böngészőben WebP tömörítés max. **1920 px**, cél ~150–500 KB; azonnali blob előnézet; **2–3 párhuzamos** feltöltés; XHR százalék; automatikus + manuális **újrapróbálás** képenként.

@@ -85,7 +85,11 @@
       "create": "Neue Auktion erstellen"
     }
   },
-  "theme": { "light": "Hellmodus", "dark": "Dunkelmodus" },
+  "theme": {
+    "light": "Hellmodus",
+    "dark": "Dunkelmodus",
+    "sectionLabel": "Darstellung"
+  },
   "channelNav": {
     "shopLabel": "Gulumen Shop",
     "auctionLabel": "Gulumen Auktion",

@@ -9,7 +9,7 @@ import { GulumenChannelSwitcher } from '@/components/channel/GulumenChannelSwitc
 import { GulumenLogo } from '@/components/GulumenLogo'
 import { GulumenHomeLogoLink } from '@/components/GulumenHomeLogoLink'
 import { LOCALES, type Locale } from '@/i18n/locales'
-import { useTheme } from '@/context/ThemeContext'
+import { ThemePreferenceMenu } from '@/components/ThemePreferenceMenu'
 import { useSyncSiteHeaderHeight } from '@/hooks/useSyncSiteHeaderHeight'
 import { AuctionBetaBanner } from '@/components/auction/AuctionBetaBanner'
 
@@ -17,7 +17,6 @@ export function AuctionHeader() {
   const pathname = usePathname()
   const router = useRouter()
   const { t, locale, setLocale } = useLocale()
-  const { dark, toggleLightDark } = useTheme()
   const [query, setQuery] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const [langOpen, setLangOpen] = useState(false)
@@ -136,14 +135,7 @@ export function AuctionHeader() {
             >
               {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
-            <button
-              type="button"
-              className="hidden sm:flex p-2 rounded-lg text-muted hover:text-foreground"
-              onClick={toggleLightDark}
-              aria-label={dark ? t('theme.light') : t('theme.dark')}
-            >
-              {dark ? '☀' : '☾'}
-            </button>
+            <ThemePreferenceMenu variant="popover" className="hidden sm:block" />
           </div>
         </div>
 
@@ -170,6 +162,12 @@ export function AuctionHeader() {
           <Link href="/auction/create" className="block py-3 text-center rounded-xl bg-violet-600 text-white font-semibold">
             {t('auction.cta.sell')}
           </Link>
+          <div className="border-t border-violet-500/20 mt-3 pt-3">
+            <p className="px-1 pb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+              {t('theme.sectionLabel')}
+            </p>
+            <ThemePreferenceMenu variant="list" onChosen={() => setMenuOpen(false)} />
+          </div>
         </nav>
       )}
     </header>

@@ -17,7 +17,7 @@ export function AuctionMobileTabBar() {
 
   return (
     <nav
-      className="md:hidden fixed bottom-0 inset-x-0 z-[290] border-t border-violet-500/20 bg-[var(--background)]/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-[290] border-t border-[var(--border)] bg-[var(--card-bg)] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] dark:bg-[#0c1222] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.55)] pb-[env(safe-area-inset-bottom)]"
       aria-label="Aukció alsó menü"
     >
       <ul className="grid grid-cols-5 h-[3.75rem]">
@@ -39,7 +39,7 @@ export function AuctionMobileTabBar() {
                 <span
                   className={
                     sell
-                      ? 'flex items-center justify-center w-11 h-11 -mt-5 rounded-full bg-violet-600 shadow-lg shadow-violet-600/40 border-4 border-[var(--background)]'
+                      ? 'flex items-center justify-center w-11 h-11 -mt-5 rounded-full bg-violet-600 shadow-lg shadow-violet-600/40 border-4 border-[var(--card-bg)] dark:border-[#0c1222]'
                       : undefined
                   }
                 >

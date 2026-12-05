@@ -85,7 +85,11 @@
       "create": "Licitație nouă"
     }
   },
-  "theme": { "light": "Mod luminos", "dark": "Mod întunecat" },
+  "theme": {
+    "light": "Mod luminos",
+    "dark": "Mod întunecat",
+    "sectionLabel": "Aspect"
+  },
   "channelNav": {
     "shopLabel": "Gulumen Shop",
     "auctionLabel": "Gulumen Licitație",

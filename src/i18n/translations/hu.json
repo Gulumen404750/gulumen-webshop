@@ -90,7 +90,8 @@
   },
   "theme": {
     "light": "Világos mód",
-    "dark": "Sötét mód"
+    "dark": "Sötét mód",
+    "sectionLabel": "Megjelenés"
   },
   "channelNav": {
     "shopLabel": "Gulumen Shop",
