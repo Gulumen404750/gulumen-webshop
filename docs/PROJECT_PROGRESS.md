@@ -1,16 +1,15 @@
 # Projekt előrehaladás
 
-**Aktuális szakasz:** CoinGate kriptofizetés integráció (2026-12-05) – ág `cursor/coingate-crypto-complete-956c`
+**Aktuális szakasz:** Nyilvános AUCTION béta + automatikus éles telepítés (2026-12-05)
 
-**Kripto éles:** alapból UI rejtett + live off; tulajdonosi előnézet env: `CRYPTO_CHECKOUT_PREVIEW=true`.
+**Éles deploy policy:** kész, tesztelt funkciók folyamatosan `main` → Railway (`gulumen-webshop`) – állandó tulajdonosi engedély.
 
-**Előző éles:** fokozatos deploy – `main` Railway `gulumen-webshop`
+**Éles feature flag (cél):** `AUCTION_PUBLIC_BETA=true` – nyilvános piactér, szimulált aukciós fizetés. Shop Stripe + `CRYPTO_PAYMENTS_LIVE=false` változatlan.
 
-**Éles feature flag:** `AUCTION_PUBLIC_ENABLED=false` (auction „Hamarosan”), shop + váltó él.
+**Utolsó éles SHA (logo):** `25b2232` – Gulumen logó → `/`
 
-**Aktuális szakasz (fejlesztés):** 5–7 folyamatban (aukció MVP + értesítések + Connect)  
-**Dátum:** 2026-12-05  
-**Ág:** `cursor/shop-auction-routes-956c`
+**Aktuális fejlesztési ág:** `cursor/public-auction-beta-956c`  
+**Dátum:** 2026-12-05
 
 ## Szakaszok
 

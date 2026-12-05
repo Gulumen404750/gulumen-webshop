@@ -1,48 +1,58 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ProductCard } from '@/components/ProductCard'
 import { ProductStaggerItem } from '@/components/ProductStaggerItem'
 import { LuckySpinPanel } from '@/components/LuckySpinPanel'
 import { WishlistEmptyState } from '@/components/empty-states/WishlistEmptyState'
+import { AuctionWatchlistSection } from '@/components/auction/AuctionWatchlistSection'
 import { useWishlist } from '@/context/WishlistContext'
-import { useProducts } from '@/context/ProductsContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useAuth } from '@/context/AuthContext'
-import { getProductById as getProductByIdFromData, type Product } from '@/lib/data'
+
+type Tab = 'shop' | 'auction'
 
 export default function WishlistPage() {
   const { t } = useLocale()
   const { isLoggedIn, authChecked } = useAuth()
-  const { products, productIds, isLoading, syncFavorites } = useWishlist()
-  const { getProductById: getProductByIdFromContext } = useProducts()
+  const { products, productIds, availabilityByProductId, isLoading, syncFavorites } = useWishlist()
+  const [tab, setTab] = useState<Tab>('shop')
 
   useEffect(() => {
     syncFavorites()
   }, [syncFavorites])
-
-  const displayProducts = useMemo(() => {
-    const resolve = (id: string): Product | undefined =>
-      products.find((p) => p.id === id) ??
-      getProductByIdFromContext(id) ??
-      getProductByIdFromData(id)
-
-    return productIds
-      .map((id) => resolve(id))
-      .filter((p): p is Product => p != null)
-  }, [productIds, products, getProductByIdFromContext])
 
   const showInitialLoading = !authChecked || (isLoading && productIds.length === 0)
   const showEmpty = authChecked && isLoggedIn && !isLoading && productIds.length === 0
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <h1 className="font-heading text-2xl font-bold text-foreground mb-6">{t('wishlist.title')}</h1>
+      <h1 className="font-heading text-2xl font-bold text-foreground mb-4">{t('wishlist.title')}</h1>
+
+      <div className="flex gap-2 mb-6 p-1 rounded-xl bg-[var(--border)]/40 w-full max-w-md">
+        <button
+          type="button"
+          className={`flex-1 py-2 text-sm font-medium rounded-lg ${tab === 'shop' ? 'bg-[var(--background)] shadow' : 'text-muted'}`}
+          onClick={() => setTab('shop')}
+        >
+          {t('wishlist.tabShop')}
+        </button>
+        <button
+          type="button"
+          className={`flex-1 py-2 text-sm font-medium rounded-lg ${tab === 'auction' ? 'bg-[var(--background)] shadow' : 'text-muted'}`}
+          onClick={() => setTab('auction')}
+        >
+          {t('wishlist.tabAuction')}
+        </button>
+      </div>
+
       {!authChecked ? (
         <p className="text-muted mb-4">{t('common.loading')}</p>
       ) : !isLoggedIn ? (
         <p className="text-muted mb-4">{t('wishlist.loginRequired')}</p>
+      ) : tab === 'auction' ? (
+        <AuctionWatchlistSection />
       ) : (
         <>
           <LuckySpinPanel />
@@ -51,32 +61,29 @@ export default function WishlistPage() {
           ) : showEmpty ? (
             <WishlistEmptyState />
           ) : (
-            <>
-              {isLoading && displayProducts.length > 0 && (
-                <p className="text-xs text-muted mb-3">{t('common.loadingRefresh')}</p>
-              )}
-              <div className="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {displayProducts.map((p, i) => (
-                  <ProductStaggerItem key={p.id} index={i}>
-                    <ProductCard product={p} priority={i < 4} />
+            <div className="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {productIds.map((id, i) => {
+                const product = products.find((p) => p.id === id)
+                if (!product) return null
+                const avail = availabilityByProductId[id] ?? 'available'
+                return (
+                  <ProductStaggerItem key={id} index={i}>
+                    <ProductCard
+                      product={product}
+                      priority={i < 4}
+                      wishlistAvailability={avail === 'unavailable' ? 'unavailable' : undefined}
+                    />
                   </ProductStaggerItem>
-                ))}
-              </div>
-              {productIds.length > displayProducts.length && (
-                <p className="text-sm text-muted mt-4">
-                  {t('wishlist.partialLoad', {
-                    count: productIds.length - displayProducts.length,
-                  })}
-                </p>
-              )}
-            </>
+                )
+              })}
+            </div>
+          )}
+          {!showEmpty && (
+            <Link href="/termekek" className="inline-block mt-6 text-accent font-medium hover:underline">
+              {t('buttons.browseProducts')}
+            </Link>
           )}
         </>
-      )}
-      {!showEmpty && (
-        <Link href="/termekek" className="inline-block mt-6 text-accent font-medium hover:underline">
-          {t('buttons.browseProducts')}
-        </Link>
       )}
     </div>
   )

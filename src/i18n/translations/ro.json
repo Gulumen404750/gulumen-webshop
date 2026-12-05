@@ -22,6 +22,26 @@
       "backToShop": "Înapoi la webshop"
     },
     "ownerPreviewBanner": "Mod test proprietar – vizitatorii văd încă „În curând”. Plată simulată la licitație.",
+    "beta": {
+      "banner": "🚧 BETA PUBLICĂ – GULUMEN AUCTION este în dezvoltare și testare. Poți încerca funcțiile liber, dar achizițiile și plățile reale nu sunt încă disponibile. Ofertele de test nu implică obligație de cumpărare.",
+      "actionNotice": "Beta publică: ofertele și încărcările sunt date de test. Fără plată reală – doar checkout simulat.",
+      "outletNotice": "Outlet pe canalul licitație (beta): poți răsfoi; checkout-ul real pe această suprafață este dezactivat. Outlet-ul din webshop folosește în continuare plata standard.",
+      "outletShopLink": "Cumpără în outlet webshop →",
+      "feedback": {
+        "button": "Raportează bug / feedback",
+        "title": "Raportează o problemă sau trimite feedback",
+        "kind": "Tip",
+        "kindBug": "Raport bug",
+        "kindSuggestion": "Sugestie",
+        "kindFeedback": "Feedback general",
+        "message": "Mesaj",
+        "screenshot": "URL captură ecran (opțional)",
+        "email": "E-mail (opțional)",
+        "submit": "Trimite",
+        "sent": "Mulțumim! Feedback-ul a fost înregistrat.",
+        "error": "Trimitere eșuată – încearcă din nou."
+      }
+    },
     "hero": {
       "title": "Următoarea ta captură te așteaptă!",
       "subtitle": "Descoperă oferte speciale, licitează la prețuri corecte sau vinde ușor propriile produse."
@@ -479,7 +499,11 @@
     "loginRequired": "Autentifică-te pentru a adăuga la favorite.",
     "emptyStateHint": "Apasă pe inimioare la produse!",
     "emptyStateCta": "Vezi produsele",
-    "partialLoad": "Se încarcă încă {count} produse favorite…"
+    "partialLoad": "Se încarcă încă {count} produse favorite…",
+    "temporarilyUnavailable": "Momentan indisponibil",
+    "tabShop": "Webshop",
+    "tabAuction": "Licitație",
+    "auctionEmpty": "Încă nu ai licitații urmărite."
   },
   "search": {
     "noResultsTitle": "Nu am găsit rezultate pentru căutare.",

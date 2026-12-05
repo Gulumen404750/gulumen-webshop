@@ -1,5 +1,6 @@
 import Stripe from 'stripe'
 import { readEnv, resolvePublicAppUrl } from '@/lib/bootstrap-auth-env'
+import { isRealAuctionPaymentAllowed } from '@/lib/auction-beta'
 
 function getStripe(): Stripe | null {
   const key = readEnv('STRIPE_SECRET_KEY')
@@ -21,6 +22,9 @@ export type AuctionCheckoutSessionParams = {
 export async function createAuctionCheckoutSession(
   params: AuctionCheckoutSessionParams
 ): Promise<{ url: string } | { error: string }> {
+  if (!isRealAuctionPaymentAllowed()) {
+    return { error: 'auction_payments_disabled' }
+  }
   const stripe = getStripe()
   if (!stripe) return { error: 'stripe_not_configured' }
 

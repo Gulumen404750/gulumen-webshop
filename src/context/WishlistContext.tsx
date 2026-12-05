@@ -19,6 +19,7 @@ import {
   nextDismissedIdsAfterToggle,
   nextFavoriteIdsAfterToggle,
 } from '@/lib/wishlist-sync'
+import type { WishlistAvailability } from '@/lib/wishlist-catalog'
 
 /** localStorage kulcs – kedvenc termék ID-k (oldalváltás / Vissza gomb után is). */
 export const FAVORITES_STORAGE_KEY = 'gulumen_favorites'
@@ -34,10 +35,14 @@ type WishlistContextValue = {
   /** Alias a specifikáció szerinti névre. */
   favoriteIds: string[]
   products: Product[]
+  /** Webshop kedvencek elérhetősége (API szinkron). */
+  availabilityByProductId: Record<string, WishlistAvailability>
   isLoading: boolean
   isInWishlist: (productId: string) => boolean
   isDismissed: (productId: string) => boolean
+  /** Csak megvásárolható / elérhető készletű kedvencek (fejléc számláló). */
   count: number
+  availableCount: number
   syncFromServer: (() => void) | undefined
   /** Alias: BFCache / focus utáni újraszinkron. */
   syncFavorites: () => void
@@ -130,6 +135,10 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const { userId, authChecked } = useAuth()
   const [productIds, setProductIds] = useState<string[]>([])
   const [products, setProducts] = useState<Product[]>([])
+  const [availabilityByProductId, setAvailabilityByProductId] = useState<
+    Record<string, WishlistAvailability>
+  >({})
+  const [availableCount, setAvailableCount] = useState(0)
   const [dismissedIds, setDismissedIds] = useState<string[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const fetchGenRef = useRef(0)
@@ -160,6 +169,8 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       setProductIds([])
       setProducts([])
       setDismissedIds([])
+      setAvailabilityByProductId({})
+      setAvailableCount(0)
       setIsLoading(false)
     })
   }, [])
@@ -172,6 +183,8 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       setProductIds([])
       setProducts([])
       setDismissedIds([])
+      setAvailabilityByProductId({})
+      setAvailableCount(0)
       writeStoredFavoriteIds(null, [])
       writeStoredDismissedIds(null, [])
       return
@@ -204,6 +217,8 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       setProductIds([])
       setProducts([])
       setDismissedIds([])
+      setAvailabilityByProductId({})
+      setAvailableCount(0)
       setIsLoading(false)
       return
     }
@@ -229,24 +244,31 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         const nextDismissed = Array.from(new Set([...serverDismissed, ...localDismissed]))
         const nextIds = excludeDismissedIds(applyPendingOverlay(serverIds), nextDismissed)
         setDismissedIds(nextDismissed)
-        setProductIds(nextIds)
-        writeStoredFavoriteIds(userId, nextIds)
+        const visibleIds = Array.isArray(data?.productIds)
+          ? data.productIds.filter((id: unknown): id is string => typeof id === 'string')
+          : nextIds
+        setProductIds(visibleIds)
+        writeStoredFavoriteIds(userId, visibleIds)
         writeStoredDismissedIds(userId, nextDismissed)
+
+        const items = Array.isArray(data?.items) ? data.items : []
+        const availMap: Record<string, WishlistAvailability> = {}
+        for (const item of items) {
+          if (item?.product?.id && item?.availability) {
+            availMap[item.product.id] = item.availability as WishlistAvailability
+          }
+        }
+        setAvailabilityByProductId(availMap)
+
+        const serverAvailable =
+          typeof data?.availableCount === 'number' ? data.availableCount : visibleIds.length
+        setAvailableCount(serverAvailable)
 
         const prods = Array.isArray(data?.products) ? data.products : []
         const nextProds = prods.filter(
           (p: unknown): p is Product => typeof (p as Product)?.id === 'string'
         )
-        setProducts((prev) => {
-          if (nextProds.length >= nextIds.length) return nextProds
-          return nextIds
-            .map(
-              (id: string) =>
-                nextProds.find((p: Product) => p.id === id) ??
-                prev.find((p: Product) => p.id === id)
-            )
-            .filter((p: Product | undefined): p is Product => p != null)
-        })
+        setProducts(nextProds)
       })
       .catch(() => {
         if (gen !== fetchGenRef.current) return
@@ -361,10 +383,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     productIds,
     favoriteIds: productIds,
     products,
+    availabilityByProductId,
     isLoading,
     isInWishlist,
     isDismissed,
-    count: productIds.length,
+    count: availableCount,
+    availableCount,
     syncFromServer,
     syncFavorites,
     applyOptimisticToggle,

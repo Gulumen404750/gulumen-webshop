@@ -69,6 +69,8 @@ model Product {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
   shopVariants     ShopProductVariant[]
+  productLikes     ProductLike[]
+  productDismisses ProductDismiss[]
 
   @@index([active, archived])
   @@index([category, active])
@@ -288,6 +290,8 @@ model AuctionListing {
   winningBidId      String?
   /// active | ended | cancelled | sold
   version           Int      @default(0)
+  /// Nyilvános béta tesztadat – shop Product/Order nem érintett.
+  isBetaTest        Boolean  @default(false)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   bids              AuctionBid[]
@@ -313,6 +317,7 @@ model AuctionBid {
   bidder          User     @relation(fields: [bidderUserId], references: [id], onDelete: Cascade)
   amountHuf       Int
   isProxyDerived  Boolean  @default(false)
+  isBetaTest      Boolean  @default(false)
   idempotencyKey  String?  @unique
   createdAt       DateTime @default(now())
 
@@ -345,12 +350,42 @@ model AuctionOrder {
   buyerFeeHuf     Int      @default(0)
   /// pending_payment | paid | refunded | cancelled
   status          String   @default("pending_payment")
+  isBetaTest      Boolean  @default(false)
+  /// simulated | stripe | null
+  paymentProvider String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   disputes        MarketplaceDispute[]
   shipmentBundleItem AuctionShipmentBundleItem?
 
   @@index([buyerUserId, status])
+  @@index([isBetaTest])
+}
+
+/// Nyilvános béta – hibajelentés és visszajelzés.
+model AuctionBetaFeedback {
+  id             String   @id @default(cuid())
+  userId         String?
+  email          String?
+  kind           String   @default("feedback")
+  message        String   @db.Text
+  screenshotUrl  String?
+  pageUrl        String?
+  locale         String?
+  status         String   @default("open")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+/// Béta tesztadat törlés / reset audit (shop adatok érintetlenek).
+model AuctionBetaResetAudit {
+  id            String   @id @default(cuid())
+  adminUsername String?
+  backupAck     Boolean  @default(false)
+  counts        Json
+  createdAt     DateTime @default(now())
 }
 
 /// Felhasználói hirdetés fordítás (eredeti megőrizve a listing mezőkben).
@@ -617,6 +652,7 @@ model PaymentTransaction {
 model ProductLike {
   id        String   @id @default(cuid())
   productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Gamification: napi 10 lájk számlálóhoz – unlike esetén false, sor megmarad auditra
@@ -631,6 +667,7 @@ model ProductLike {
 model ProductDismiss {
   id        String   @id @default(cuid())
   productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())

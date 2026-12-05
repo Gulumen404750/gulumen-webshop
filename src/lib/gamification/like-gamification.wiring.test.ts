@@ -13,7 +13,7 @@ describe('unlike writes a dismiss blacklist', () => {
   it('wishlist GET returns dismissedIds for client sync', () => {
     const src = readFileSync(join(process.cwd(), 'src/app/api/me/wishlist/route.ts'), 'utf-8')
     expect(src).toMatch(/dismissedIds/)
-    expect(src).toMatch(/getDismissedProductIdsByUser/)
+    expect(src).toMatch(/resolveShopWishlistForUser/)
   })
 
   it('like POST honors the desired liked flag', () => {

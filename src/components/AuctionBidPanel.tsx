@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { AuctionBetaActionNotice } from '@/components/auction/AuctionBetaActionNotice'
 
 type Props = {
   listingId: string
@@ -60,6 +61,7 @@ export function AuctionBidPanel({ listingId, currentPriceHuf }: Props) {
 
   return (
     <div className="rounded-xl border border-[var(--border)] p-4 space-y-4">
+      <AuctionBetaActionNotice />
       <MotionBidField
         label="Licit (Ft)"
         value={amount}

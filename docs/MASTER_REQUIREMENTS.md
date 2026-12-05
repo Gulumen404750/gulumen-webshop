@@ -49,8 +49,17 @@ Részletes spec: `docs/CHANNEL_SWITCHER_REQUIREMENTS.md`.
 
 1. **Kosár / fizetés szétválasztás:** shop kosár (`CartContext`, `gulumen-cart`) és aukciós „megnyert tétel” fizetése **soha** ne legyen egy checkout session.
 2. **Készlet-ütközés:** ugyanazon fizikai készlet / SKU **nem** értékesíthető párhuzamosan fix áron és aktív aukción (ellenőrzés: `src/lib/inventory-channel-lock.ts` – 2. szakaszban bővítendő).
-3. **Meglévő adatok:** éles DB törlés / felülírás tilos jóváhagyás nélkül.
-4. **Éles deploy:** csak tulajdonosi jóváhagyás után.
+3. **Meglévő adatok:** shop termék/rendelés/felhasználó **nem** törölhető béta karbantartáskor; aukciós tesztadat külön jelölés (`isBetaTest`).
+4. **Éles deploy (2026-12-05):** állandó tulajdonosi engedély – kész, tesztelt, biztonságos változások **automatikusan** `main` + Railway. Külön deploy OK nem szükséges minden iterációhoz.
+
+## GULUMEN AUCTION – nyilvános béta (2026-12-05)
+
+- **Aktiválás:** `AUCTION_PUBLIC_BETA=true` – teljes piactér minden látogatónak (Coming Soon eltávolítva).
+- **UX:** globális béta sáv, fejléc BÉTA jelv, licit/feltöltés tájékoztató; HU/EN/DE/RO.
+- **Fizetés:** aukció/outlet csatornán **nincs** valódi pénzügyi tranzakció – csak szimulált checkout (szerveroldali). Webshop Stripe változatlan.
+- **Tiltva jóváhagyás nélkül:** `AUCTION_LIVE_PAYMENTS`, aukciós kripto, eladói kifizetés, valódi számlázás/szállítás az aukción.
+- **Admin:** BÉTA kezelés – statisztikák, visszajelzések, tesztadat purge (backup + `AUCTION_BETA_RESET_CONFIRM_PHRASE`).
+- **Valódi kereskedelmi indulás** aukcióval és éles fizetéssel: **külön** tulajdonosi OK.
 
 ## Technikai keretek (megtartandó)
 

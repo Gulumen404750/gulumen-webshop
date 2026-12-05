@@ -1,6 +1,8 @@
 # Telepítési útmutató – Gulumen (shop + tervezett auction)
 
-**Éles fokozatos telepítés (2026-12-05):** tulajdonosi engedélyezve. Auction **kód** deployolható, nyilvános aktiválás: `AUCTION_PUBLIC_ENABLED=true` (alapból **false** élesben).
+**Automatikus éles telepítés (2026-12-05):** tulajdonosi **állandó** engedély – kész, tesztelt, biztonságos változások folyamatosan `main` → Railway. Külön deploy OK **nem** kell minden frissítéshez.
+
+**Aukció nyilvános béta:** `AUCTION_PUBLIC_BETA=true` – teljes piactér (Coming Soon nélkül), szimulált aukciós fizetés only. Valódi aukciós fizetés: `AUCTION_LIVE_PAYMENTS=true` (külön OK).
 
 ## Jelenlegi stack
 
@@ -58,7 +60,10 @@ Tervezett kulcsok (`Setting` tábla vagy `MarketplaceFeeConfig` JSON):
 
 | Változó | Alapérték (prod) | Jelentés |
 |---------|------------------|----------|
-| `AUCTION_PUBLIC_ENABLED` | `false` | Nyilvános licit/feltöltés/katalógus |
+| `AUCTION_PUBLIC_BETA` | `false` → **éles béta: true** | Nyilvános béta piactér + szimulált fizetés |
+| `AUCTION_PUBLIC_ENABLED` | `false` | Teljes nyilvános aukció (éles fizetéssel, béta nélkül) |
+| `AUCTION_LIVE_PAYMENTS` | `false` | Valódi Stripe aukciós checkout |
+| `AUCTION_BETA_RESET_CONFIRM_PHRASE` | (titok) | Admin béta tesztadat törlés megerősítés |
 | `SHOP_CHANNEL_SWITCHER_ENABLED` | `true` | WEBSHOP/AUKCIÓ váltó |
 
 ## Deploy ellenőrzőlista
@@ -67,7 +72,8 @@ Tervezett kulcsok (`Setting` tábla vagy `MarketplaceFeeConfig` JSON):
 2. `npm run build` lokálisan
 3. Postgres backup (`Railway` → Postgres → backup)
 4. `main` push → `gulumen-webshop` auto-deploy
-5. Smoke: https://www.gulumen.com/shop , https://www.gulumen.com/auction (coming soon ha flag false)
+5. Smoke: https://www.gulumen.com/shop , https://www.gulumen.com/auction , `/api/build-info`
+6. Ha `AUCTION_PUBLIC_BETA=true`: béta sáv, outlet, szimulált fizetés, admin BÉTA kezelés
 
 ## Tiltások
 

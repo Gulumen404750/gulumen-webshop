@@ -8,7 +8,11 @@ import { prisma, isDbConfigured } from '@/lib/prisma'
  */
 import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 import { canUseAuctionPreview } from '@/lib/auction-access'
-import { readEnv } from '@/lib/bootstrap-auth-env'
+import {
+  isAuctionBetaMode,
+  isAuctionSimulatedPaymentAllowed,
+  isRealAuctionPaymentAllowed,
+} from '@/lib/auction-beta'
 
 export async function POST(request: Request) {
   const closed = await blockAuctionWritesWhenClosed(request)
@@ -30,21 +34,24 @@ export async function POST(request: Request) {
   if (!order) return NextResponse.json({ error: 'not_found' }, { status: 404 })
 
   const totalHuf = order.finalPriceHuf + order.buyerFeeHuf
-  const { createAuctionCheckoutSession } = await import('@/lib/stripe-connect-auction')
-  const checkout = await createAuctionCheckoutSession({
-    orderId: order.id,
-    amountHuf: totalHuf,
-    applicationFeeHuf: order.sellerFeeHuf + order.buyerFeeHuf,
-    listingTitle: order.listing.title,
-    buyerEmail: session.email,
-  })
-
+  const betaMode = isAuctionBetaMode()
   const simulateAllowed =
-    readEnv('AUCTION_SIMULATED_PAYMENTS') !== 'false' && canUseAuctionPreview(session)
-  if ('error' in checkout && simulateAllowed) {
+    isAuctionSimulatedPaymentAllowed() && (betaMode || canUseAuctionPreview(session))
+
+  if (betaMode || !isRealAuctionPaymentAllowed()) {
+    if (!simulateAllowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: 'payments_disabled',
+          message: 'Aukciós fizetés béta alatt nem érhető el – szimulált mód kikapcsolva.',
+        },
+        { status: 503 }
+      )
+    }
     await prisma.auctionOrder.update({
       where: { id: order.id },
-      data: { status: 'paid' },
+      data: { status: 'paid', paymentProvider: 'simulated', isBetaTest: true },
     })
     return NextResponse.json({
       ok: true,
@@ -54,7 +61,35 @@ export async function POST(request: Request) {
       sellerFeeHuf: order.sellerFeeHuf,
       buyerFeeHuf: order.buyerFeeHuf,
       paymentProvider: 'simulated',
-      message: 'Tulajdonosi teszt: szimulált fizetés – nem valódi Stripe tranzakció.',
+      message: betaMode
+        ? 'Nyilvános béta: szimulált fizetés – nincs vásárlási kötelezettség.'
+        : 'Tulajdonosi teszt: szimulált fizetés – nem valódi Stripe tranzakció.',
+    })
+  }
+
+  const { createAuctionCheckoutSession } = await import('@/lib/stripe-connect-auction')
+  const checkout = await createAuctionCheckoutSession({
+    orderId: order.id,
+    amountHuf: totalHuf,
+    applicationFeeHuf: order.sellerFeeHuf + order.buyerFeeHuf,
+    listingTitle: order.listing.title,
+    buyerEmail: session.email,
+  })
+
+  if ('error' in checkout && simulateAllowed) {
+    await prisma.auctionOrder.update({
+      where: { id: order.id },
+      data: { status: 'paid', paymentProvider: 'simulated' },
+    })
+    return NextResponse.json({
+      ok: true,
+      orderId: order.id,
+      simulated: true,
+      finalPriceHuf: order.finalPriceHuf,
+      sellerFeeHuf: order.sellerFeeHuf,
+      buyerFeeHuf: order.buyerFeeHuf,
+      paymentProvider: 'simulated',
+      message: 'Szimulált fizetés – nem valódi Stripe tranzakció.',
     })
   }
 

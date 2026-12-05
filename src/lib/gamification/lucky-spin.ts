@@ -1,4 +1,5 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
+import { isLuckySpinEligibleProduct } from '@/lib/wishlist-catalog'
 import {
   GAMIFICATION_TIMEZONE,
   LUCKY_SPIN_COOLDOWN_DAYS,
@@ -100,7 +101,18 @@ async function pickSpinProducts(userId: string): Promise<string[]> {
   ])
   const blocked = new Set(dismissed.map((d) => d.productId))
   const likedIds = liked.map((l) => l.productId).filter((id) => !blocked.has(id))
-  const shuffled = shuffleArray(likedIds)
+  let eligibleLiked = likedIds
+  if (likedIds.length > 0) {
+    const rows = await prisma.product.findMany({
+      where: { id: { in: likedIds } },
+      select: { id: true, active: true, archived: true, type: true, stock: true },
+    })
+    const ok = new Set(
+      rows.filter((p) => isLuckySpinEligibleProduct(p)).map((p) => p.id)
+    )
+    eligibleLiked = likedIds.filter((id) => ok.has(id))
+  }
+  const shuffled = shuffleArray(eligibleLiked)
   const selected = shuffled.slice(0, LUCKY_SPIN_PRODUCT_COUNT)
 
   if (selected.length < LUCKY_SPIN_PRODUCT_COUNT) {
@@ -149,7 +161,27 @@ function toRecord(row: {
 
 export async function getUserLikesCount(userId: string): Promise<number> {
   if (!isDbConfigured()) return 0
-  return prisma.productLike.count({ where: { userId } })
+  const likes = await prisma.productLike.findMany({
+    where: { userId },
+    select: { productId: true },
+  })
+  if (likes.length === 0) return 0
+  const ids = likes.map((l) => l.productId)
+  const products = await prisma.product.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, active: true, archived: true, type: true, stock: true },
+  })
+  return products.filter((p) => isLuckySpinEligibleProduct(p)).length
+}
+
+async function filterEligibleSpinProductIds(productIds: string[]): Promise<string[]> {
+  if (productIds.length === 0) return []
+  const rows = await prisma.product.findMany({
+    where: { id: { in: productIds } },
+    select: { id: true, active: true, archived: true, type: true, stock: true },
+  })
+  const ok = new Set(rows.filter((p) => isLuckySpinEligibleProduct(p)).map((p) => p.id))
+  return productIds.filter((id) => ok.has(id))
 }
 
 export function isSpinActive(spin: LuckySpinRecord, now: Date = new Date()): boolean {
@@ -164,12 +196,20 @@ export async function getLatestSpin(userId: string): Promise<LuckySpinRecord | n
   return row ? toRecord(row) : null
 }
 
+async function sanitizeSpinRecord(record: LuckySpinRecord): Promise<LuckySpinRecord> {
+  const productIds = await filterEligibleSpinProductIds(record.productIds)
+  if (productIds.length === 0) return { ...record, productIds: [] }
+  return { ...record, productIds }
+}
+
 export async function getActiveSpin(userId: string, now: Date = new Date()): Promise<LuckySpinRecord | null> {
   const row = await prisma.luckySpin.findFirst({
     where: { userId, expiresAt: { gt: now } },
     orderBy: { generatedAt: 'desc' },
   })
-  return row ? toRecord(row) : null
+  if (!row) return null
+  const spin = await sanitizeSpinRecord(toRecord(row))
+  return spin.productIds.length > 0 ? spin : null
 }
 
 export async function canUserSpin(userId: string, now: Date = new Date()): Promise<boolean> {

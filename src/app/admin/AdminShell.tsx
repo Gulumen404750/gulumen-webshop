@@ -18,6 +18,7 @@ const nav = [
   { href: '/admin/dashboard', label: 'Áttekintés' },
   { href: '/admin/dashboard/products', label: 'Termékek' },
   { href: '/admin/dashboard/marketplace', label: 'Marketplace' },
+  { href: '/admin/dashboard/auction-beta', label: 'BÉTA kezelés' },
   { href: '/admin/dashboard/orders', label: 'Rendelések' },
   { href: '/admin/dashboard/kripto', label: 'Kriptó' },
   { href: '/admin/dashboard/coupons', label: 'Kuponok' },

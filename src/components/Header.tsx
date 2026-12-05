@@ -18,6 +18,7 @@ import { GulumenChannelSwitcher } from '@/components/channel/GulumenChannelSwitc
 import { GulumenLogo } from '@/components/GulumenLogo'
 import { GulumenHomeLogoLink } from '@/components/GulumenHomeLogoLink'
 import { useSyncSiteHeaderHeight } from '@/hooks/useSyncSiteHeaderHeight'
+import { WishlistNavLink } from '@/components/WishlistNavLink'
 
 const helpDropdownItems: { href: string; labelKey: string }[] = [
   { href: '/szallitas', labelKey: 'nav.shipping' },
@@ -299,13 +300,7 @@ export function Header() {
 
               <PointsDisplay compact className="hidden md:flex" />
 
-              <Link
-                href="/kedvencek"
-                className="hidden md:flex p-2 rounded-lg text-muted hover:text-foreground hover:bg-[var(--border)]"
-                aria-label={t('wishlist.title')}
-              >
-                <HeartIcon className="w-5 h-5" />
-              </Link>
+              <WishlistNavLink className="hidden md:flex p-2 rounded-lg text-muted hover:text-foreground hover:bg-[var(--border)]" />
               <button
                 type="button"
                 onClick={() => {

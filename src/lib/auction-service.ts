@@ -7,6 +7,7 @@ import {
   registerDbInventoryChannelLock,
 } from '@/lib/inventory-channel-lock-db'
 import { notifyAuctionWonAndPayment } from '@/lib/auction-notification-jobs'
+import { shouldMarkAuctionRecordsAsBetaTest } from '@/lib/auction-beta'
 
 export type PublicAuctionListing = {
   id: string
@@ -149,6 +150,7 @@ export async function createAuctionListing(input: {
     images: input.images ?? [],
     shippingOptions: input.shippingOptions ?? undefined,
     listingKind: input.listingKind ?? 'user',
+    isBetaTest: shouldMarkAuctionRecordsAsBetaTest(),
   }
 
   if (!isDbConfigured()) {
@@ -233,6 +235,7 @@ export async function placeAuctionBid(input: {
     })
     if (!result.ok) return result
 
+    const bidBeta = listing.isBetaTest || shouldMarkAuctionRecordsAsBetaTest()
     for (const pb of result.placedBids) {
       await tx.auctionBid.create({
         data: {
@@ -240,6 +243,7 @@ export async function placeAuctionBid(input: {
           bidderUserId: pb.userId,
           amountHuf: pb.amountHuf,
           isProxyDerived: pb.isProxyDerived,
+          isBetaTest: bidBeta,
           idempotencyKey:
             pb === result.placedBids[result.placedBids.length - 1]
               ? input.idempotencyKey
@@ -414,6 +418,7 @@ export async function closeExpiredAuctions(now = new Date()) {
             sellerFeeHuf: fees.sellerFeeHuf,
             buyerFeeHuf: fees.buyerFeeHuf,
             status: 'pending_payment',
+            isBetaTest: row.isBetaTest || shouldMarkAuctionRecordsAsBetaTest(),
           },
         }),
       ])

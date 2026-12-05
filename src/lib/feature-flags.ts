@@ -7,9 +7,11 @@ import {
   isCryptoCheckoutPreviewEnabled,
   isCryptoPaymentsLiveEnabled,
 } from '@/lib/crypto-payments/feature'
+import { isAuctionPublicBetaEnabled } from '@/lib/auction-beta'
 
 export type FeatureFlagSnapshot = {
   auctionPublic: boolean
+  auctionPublicBeta: boolean
   auctionStaffPreview: boolean
   shopChannelSwitcher: boolean
   cryptoCheckoutPreview: boolean
@@ -30,6 +32,7 @@ export function auctionPublicOpen(): boolean {
 
 /** Nyilvános aukciós piactér (licit, feltöltés, katalógus valós adattal). */
 export function isAuctionPublicEnabled(): boolean {
+  if (isAuctionPublicBetaEnabled()) return true
   if (process.env.NODE_ENV !== 'production') {
     return envBool('AUCTION_PUBLIC_ENABLED', true)
   }
@@ -49,6 +52,7 @@ export function isShopChannelSwitcherEnabled(): boolean {
 export function getFeatureFlagSnapshot(): FeatureFlagSnapshot {
   return {
     auctionPublic: isAuctionPublicEnabled(),
+    auctionPublicBeta: isAuctionPublicBetaEnabled(),
     auctionStaffPreview: isAuctionStaffPreviewEnabled(),
     shopChannelSwitcher: isShopChannelSwitcherEnabled(),
     cryptoCheckoutPreview: isCryptoCheckoutPreviewEnabled(),

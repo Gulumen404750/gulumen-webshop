@@ -1,6 +1,18 @@
 import { NextResponse } from 'next/server'
 import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { prisma, isDbConfigured } from '@/lib/prisma'
+import { resolveAuctionWatchlistForUser } from '@/lib/auction-watchlist-resolve'
+
+export async function GET(request: Request) {
+  const session = await getSession(request)
+  if (!session) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  const userId = await resolveSessionUserId(session)
+  if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  if (!isDbConfigured()) return NextResponse.json({ listingIds: [], items: [] })
+
+  const payload = await resolveAuctionWatchlistForUser(userId)
+  return NextResponse.json(payload)
+}
 
 export async function POST(request: Request) {
   const session = await getSession(request)

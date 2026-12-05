@@ -11,6 +11,7 @@ import { GulumenHomeLogoLink } from '@/components/GulumenHomeLogoLink'
 import { LOCALES, type Locale } from '@/i18n/locales'
 import { useTheme } from '@/context/ThemeContext'
 import { useSyncSiteHeaderHeight } from '@/hooks/useSyncSiteHeaderHeight'
+import { AuctionBetaBanner } from '@/components/auction/AuctionBetaBanner'
 
 export function AuctionHeader() {
   const pathname = usePathname()
@@ -22,7 +23,21 @@ export function AuctionHeader() {
   const [langOpen, setLangOpen] = useState(false)
   const langRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLElement>(null)
+  const [betaActive, setBetaActive] = useState(false)
   useSyncSiteHeaderHeight(headerRef)
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/auction/public-config')
+      .then((r) => r.json())
+      .then((d: { beta?: boolean }) => {
+        if (!cancelled) setBetaActive(Boolean(d.beta))
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => setMenuOpen(false), [pathname])
 
@@ -52,6 +67,7 @@ export function AuctionHeader() {
       ref={headerRef}
       className="fixed top-0 inset-x-0 z-[300] border-b border-violet-500/20 shadow-lg bg-[var(--background)]/95 backdrop-blur-md dark:bg-gradient-to-b dark:from-[#0f0a1a] dark:to-[var(--background)]"
     >
+      {betaActive && <AuctionBetaBanner />}
       <div className="max-w-7xl mx-auto px-3 sm:px-6">
         {/* Sor 1: brand + keresés (lg+) / ikonok */}
         <div className="flex items-center gap-2 h-14 min-w-0">
@@ -64,6 +80,11 @@ export function AuctionHeader() {
             </span>
             <span className="font-heading font-bold text-sm text-foreground hidden sm:inline truncate max-w-[9rem] md:max-w-none">
               GULUMEN <span className="text-violet-500 dark:text-violet-400">AUCTION</span>
+              {betaActive && (
+                <span className="ml-1.5 align-middle inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/40">
+                  BÉTA
+                </span>
+              )}
             </span>
           </GulumenHomeLogoLink>
 

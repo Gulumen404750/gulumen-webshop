@@ -295,6 +295,8 @@ export async function DELETE(
     })
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
+  const { purgeProductLikesForProduct } = await import('@/lib/wishlist-resolve')
+  await purgeProductLikesForProduct(id)
   await prisma.product.delete({ where: { id } })
   revalidateShopProducts(existing.slug)
   await logAdminAction({

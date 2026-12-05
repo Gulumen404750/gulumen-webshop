@@ -22,6 +22,26 @@
       "backToShop": "Back to webshop"
     },
     "ownerPreviewBanner": "Owner test mode – visitors still see Coming Soon. Simulated auction checkout is available; live payouts require separate approval.",
+    "beta": {
+      "banner": "🚧 PUBLIC BETA – GULUMEN AUCTION is under active development and testing. You can try all features freely, but real purchases and payments are not available yet. Test bids do not create any binding purchase obligation.",
+      "actionNotice": "Public beta: bids and uploads are stored as test data. No real payment or purchase obligation—simulated checkout only.",
+      "outletNotice": "Auction channel outlet (beta): browse here; real checkout on this surface is disabled for now. The webshop outlet keeps the standard shop checkout.",
+      "outletShopLink": "Shop in webshop outlet →",
+      "feedback": {
+        "button": "Report bug / send feedback",
+        "title": "Report a bug or send feedback",
+        "kind": "Type",
+        "kindBug": "Bug report",
+        "kindSuggestion": "Feature suggestion",
+        "kindFeedback": "General feedback",
+        "message": "Message",
+        "screenshot": "Screenshot URL (optional)",
+        "email": "Email (optional)",
+        "submit": "Send",
+        "sent": "Thank you! Your feedback was recorded.",
+        "error": "Could not send—please try again."
+      }
+    },
     "hero": {
       "title": "Your next great find is waiting!",
       "subtitle": "Discover special deals, bid at fair prices, or sell your items with ease."
@@ -494,7 +514,11 @@
     "loginRequired": "Log in to like products.",
     "emptyStateHint": "Tap the hearts on products!",
     "emptyStateCta": "Browse products",
-    "partialLoad": "Loading {count} more favorite products…"
+    "partialLoad": "Loading {count} more favorite products…",
+    "temporarilyUnavailable": "Currently unavailable",
+    "tabShop": "Webshop",
+    "tabAuction": "Auction",
+    "auctionEmpty": "No auction watchlist items yet."
   },
   "search": {
     "noResultsTitle": "We couldn't find any results for your search.",

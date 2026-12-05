@@ -76,6 +76,7 @@ export function ProductCard({
   showSoldImpact,
   onExpired,
   priority,
+  wishlistAvailability,
 }: {
   product: Product
   sourcingListMode?: boolean
@@ -88,6 +89,8 @@ export function ProductCard({
   onExpired?: (productId: string) => void
   /** Első viewport képek: eager load (iOS lazy+absolute bug elkerülése). */
   priority?: boolean
+  /** Kedvencek oldal: átmeneti készlethiány jelzés. */
+  wishlistAvailability?: 'available' | 'unavailable'
 }) {
   const { t, locale } = useLocale()
   const { userId } = useAuth()
@@ -235,6 +238,11 @@ export function ProductCard({
           {product.isNew && !saleActive && product.type !== 'sourcing_deal' && (
             <span className="absolute top-3 left-3 px-2 py-1 text-xs font-medium bg-accent text-white rounded">
               {t('status.new')}
+            </span>
+          )}
+          {wishlistAvailability === 'unavailable' && (
+            <span className="absolute bottom-3 right-3 px-2 py-1 text-xs font-semibold rounded bg-neutral-800/85 text-white">
+              {t('wishlist.temporarilyUnavailable')}
             </span>
           )}
           {showSoldImpact && <SoldImpactOverlay label={t('status.expired')} />}

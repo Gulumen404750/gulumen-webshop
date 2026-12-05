@@ -25,6 +25,26 @@
       "backToShop": "Vissza a webshophoz"
     },
     "ownerPreviewBanner": "Tulajdonosi tesztüzem – a nyilvános látogatók még a „hamarosan” oldalt látják. Szimulált aukciós fizetés lehetséges; valódi kifizetés külön engedély nélkül nem indul.",
+    "beta": {
+      "banner": "🚧 NYILVÁNOS BÉTA – A GULUMEN AUCTION jelenleg fejlesztés és tesztelés alatt áll. A funkciók szabadon kipróbálhatók, azonban valódi vásárlás és fizetés egyelőre nem lehetséges. A tesztlicitek nem járnak vásárlási kötelezettséggel.",
+      "actionNotice": "Nyilvános béta: a licitek és feltöltések tesztadatnak minősülnek. Valódi fizetés és vásárlási kötelezettség nincs – szimulált fizetés használható.",
+      "outletNotice": "Aukciós csatorna – outlet béta: itt böngészhetsz, de valódi vásárlás az aukciós felületen egyelőre nem indul. A webshop outlet továbbra is a saját fizetési rendszerrel működik.",
+      "outletShopLink": "Vásárlás a webshop outletben →",
+      "feedback": {
+        "button": "Hibajelentés / vélemény",
+        "title": "Hibajelentés vagy vélemény küldése",
+        "kind": "Típus",
+        "kindBug": "Hibajelentés",
+        "kindSuggestion": "Fejlesztési javaslat",
+        "kindFeedback": "Általános vélemény",
+        "message": "Üzenet",
+        "screenshot": "Képernyőkép URL (opcionális)",
+        "email": "E-mail (opcionális)",
+        "submit": "Küldés",
+        "sent": "Köszönjük! A visszajelzést rögzítettük.",
+        "error": "Küldés sikertelen – próbáld újra."
+      }
+    },
     "hero": {
       "title": "A következő nagy fogás rád vár!",
       "subtitle": "Fedezd fel a különleges ajánlatokat, licitálj kedvező áron, vagy értékesítsd saját termékeidet egyszerűen."
@@ -800,7 +820,11 @@
     "loginRequired": "Jelentkezz be a kedveléshez.",
     "emptyStateHint": "Kattints a szívekre a termékeknél!",
     "emptyStateCta": "Termékek böngészése",
-    "partialLoad": "{count} kedvenc termék betöltése folyamatban…"
+    "partialLoad": "{count} kedvenc termék betöltése folyamatban…",
+    "temporarilyUnavailable": "Jelenleg nem elérhető",
+    "tabShop": "Webshop",
+    "tabAuction": "Aukció",
+    "auctionEmpty": "Még nincs aukciós megfigyelésed."
   },
   "search": {
     "noResultsTitle": "Nem találtunk találatot a keresésre.",

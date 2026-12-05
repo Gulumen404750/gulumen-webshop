@@ -22,6 +22,26 @@
       "backToShop": "Zurück zum Webshop"
     },
     "ownerPreviewBanner": "Inhaber-Testmodus – Besucher sehen noch „Demnächst“. Simulierter Auktions-Checkout möglich.",
+    "beta": {
+      "banner": "🚧 ÖFFENTLICHE BETA – GULUMEN AUCTION befindet sich in Entwicklung und Test. Funktionen können frei ausprobiert werden; echte Käufe und Zahlungen sind noch nicht möglich. Testgebote begründen keine Kaufverpflichtung.",
+      "actionNotice": "Öffentliche Beta: Gebote und Uploads sind Testdaten. Keine echten Zahlungen – nur simulierter Checkout.",
+      "outletNotice": "Auktionskanal-Outlet (Beta): hier stöbern; Checkout auf dieser Oberfläche ist deaktiviert. Das Webshop-Outlet nutzt weiter den normalen Shop-Checkout.",
+      "outletShopLink": "Im Webshop-Outlet kaufen →",
+      "feedback": {
+        "button": "Fehler melden / Feedback",
+        "title": "Fehler oder Feedback senden",
+        "kind": "Art",
+        "kindBug": "Fehlermeldung",
+        "kindSuggestion": "Vorschlag",
+        "kindFeedback": "Allgemeines Feedback",
+        "message": "Nachricht",
+        "screenshot": "Screenshot-URL (optional)",
+        "email": "E-Mail (optional)",
+        "submit": "Senden",
+        "sent": "Danke! Ihr Feedback wurde gespeichert.",
+        "error": "Senden fehlgeschlagen – bitte erneut versuchen."
+      }
+    },
     "hero": {
       "title": "Dein nächster großer Fund wartet!",
       "subtitle": "Entdecke besondere Angebote, biete fair mit oder verkaufe einfach deine Artikel."
@@ -494,7 +514,11 @@
     "loginRequired": "Melde dich an, um zu liken.",
     "emptyStateHint": "Tippe auf die Herzen bei Produkten!",
     "emptyStateCta": "Produkte entdecken",
-    "partialLoad": "{count} weitere Favoriten werden geladen…"
+    "partialLoad": "{count} weitere Favoriten werden geladen…",
+    "temporarilyUnavailable": "Derzeit nicht verfügbar",
+    "tabShop": "Webshop",
+    "tabAuction": "Auktion",
+    "auctionEmpty": "Noch keine Auktions-Beobachtungen."
   },
   "search": {
     "noResultsTitle": "Wir haben keine Treffer zu deiner Suche gefunden.",

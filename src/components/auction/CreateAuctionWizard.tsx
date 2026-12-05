@@ -7,6 +7,7 @@ import {
   type AuctionUploadedImage,
 } from '@/components/auction/AuctionImageUploader'
 import { AUCTION_MIN_PHOTOS } from '@/lib/auction-image-limits'
+import { AuctionBetaActionNotice } from '@/components/auction/AuctionBetaActionNotice'
 
 const STEPS = ['Fotók', 'Termék', 'Aukció', 'Szállítás', 'Előnézet'] as const
 const DRAFT_KEY = 'gulumen-auction-listing-draft'
@@ -143,6 +144,7 @@ export function CreateAuctionWizard() {
 
   return (
     <div className="max-w-2xl pb-8">
+      <AuctionBetaActionNotice />
       <ol className="flex flex-wrap gap-2 mb-8 text-xs font-medium">
         {STEPS.map((label, i) => (
           <li

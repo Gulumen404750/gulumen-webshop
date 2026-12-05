@@ -1,12 +1,7 @@
 import { NextResponse } from 'next/server'
 import { rateLimit } from '@/lib/rate-limit'
-import * as ProductLikes from '@/lib/product-likes'
-import { getDismissedProductIdsByUser } from '@/lib/product-dismiss'
 import { getSession, resolveSessionUserId } from '@/lib/auth'
-import { isDbConfigured } from '@/lib/prisma'
-import { getProductsByIdsFromDb } from '@/lib/products'
-import { getProductByIdAsync } from '@/lib/data'
-import type { Product } from '@/lib/data'
+import { resolveShopWishlistForUser } from '@/lib/wishlist-resolve'
 
 /**
  * GET /api/me/wishlist – user kedvencei (privát), session alapján.
@@ -31,22 +26,15 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const [productIds, dismissedIds] = await Promise.all([
-      ProductLikes.getLikedProductIdsByUser(userId, session.email),
-      getDismissedProductIdsByUser(userId),
-    ])
+    const payload = await resolveShopWishlistForUser(userId, session.email)
 
-    let products: Product[] = []
-    if (isDbConfigured()) {
-      products = await getProductsByIdsFromDb(productIds)
-    } else {
-      for (const id of productIds) {
-        const product = await getProductByIdAsync(id)
-        if (product) products.push(product)
-      }
-    }
-
-    return NextResponse.json({ productIds, products, dismissedIds })
+    return NextResponse.json({
+      productIds: payload.productIds,
+      products: payload.products,
+      items: payload.items,
+      availableCount: payload.availableCount,
+      dismissedIds: payload.dismissedIds,
+    })
   } catch (e) {
     console.error('[api/me/wishlist] GET', e)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

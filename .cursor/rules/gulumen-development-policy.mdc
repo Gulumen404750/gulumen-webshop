@@ -97,13 +97,39 @@ Részletes sorrend és függőségek: `docs/DEVELOPMENT_ROADMAP.md`.
 - **Soha ne állítsd**, hogy egy funkció működik, ha nem tesztelted vagy nem ellenőrizted (UNVERIFIED jelölés).
 - CI piros: jelezd; csak a saját regressziódat javítsd, ha a szakasz kéri.
 
-## Éles telepítés
+## Éles telepítés (automatikus munkafolyamat – 2026-12-05)
 
-- **2026-12-05 (frissítve):** tulajdonosi engedély **minden elkészült, tesztelt, biztonságos fejlesztés folyamatos élesítésére** (`main` + Railway). Kész funkciók **ne maradjanak** külön ágon.
-- **Nem aktiválható** jóváhagyás nélkül: `AUCTION_PUBLIC_ENABLED=true` (nyilvános aukció), `CRYPTO_PAYMENTS_LIVE=true`, valódi aukciós/Connect kifizetés, harmadik fél crypto elszámolás.
-- **Tulajdonosi tesztüzem élesen:** `AUCTION_PREVIEW_EMAILS` + `AUCTION_STAFF_PREVIEW=true` (teljes aukció UI), `AUCTION_SIMULATED_PAYMENTS=true`, `CRYPTO_CHECKOUT_PREVIEW=true` (live kripto nélkül).
-- Minden deploy előtt: CI Unit/Lint/Typecheck + E2E zöld, `npm run build`, `npm run typecheck`, Postgres **backup**, `prisma migrate deploy` csak additive migráció.
-- **Auction nyilvános aktiválás:** csak `AUCTION_PUBLIC_ENABLED=true` Railway változóval, Stripe Connect éles **külön OK**.
+Tulajdonosi **állandó engedély:** minden elkészült, megfelelően tesztelt, biztonságosan használható fejlesztés **automatikus** élesítése `main` + Railway (`gulumen.com`) – **külön deploy jóváhagyás nélkül**.
+
+Kötelező sorrend minden feladatnál:
+
+1. Feladat elvégzése → 2. Teszt → 3. Hibajavítás → 4. Commit → 5. **Merge `main`** → 6. Push GitHub → 7. Railway deploy → 8. Deploy OK ellenőrzés → 9. Böngészőben `gulumen.com` / `build-info` → 10. Dokumentáció → **következő feladat**.
+
+- Ne várj az összes checklist tétel végére; ne hagyj kész funkciót külön ágon feleslegesen.
+- Hibás deploy: rollback utolsó stabil commitra, javítás, újra deploy.
+- Biztonsági ellenőrzések (CI lint/test/Semgrep) **kapcsolva maradnak**.
+
+**Nem aktiválható** külön jóváhagyás nélkül: `CRYPTO_PAYMENTS_LIVE=true`, `AUCTION_LIVE_PAYMENTS=true` (valódi aukciós Stripe/kártya), eladói kifizetés / valódi számlázás / csomagfeladás az aukción, harmadik fél crypto elszámolás.
+
+## Kedvencek szinkron (webshop + aukció)
+
+- Termék **törlése** → `ProductLike` / `ProductDismiss` **CASCADE** (DB) + orphan cleanup wishlist API-n.
+- **Archivált / inaktív** termék → nem jelenik meg a kedvencek listán; számláló nem számolja.
+- **Átmeneti készlethiány** → marad a listán „Jelenleg nem elérhető” jelöléssel; számláló csak elérhető tételek.
+- Adatok (ár, kép, akció, készlet) mindig **szerverről** frissülnek (`/api/me/wishlist`).
+- Szerencsekerék: csak aktív, vásárolható termékek (`wishlist-catalog` + `lucky-spin`).
+- **Webshop** kedvencek (`/kedvencek`) és **aukció** megfigyelőlista külön fül/API (`/api/me/auction/watchlist`).
+
+## GULUMEN AUCTION – nyilvános béta
+
+- **Aktiválás élesben:** `AUCTION_PUBLIC_BETA=true` (implicit nyilvános piactér, Coming Soon nélkül).
+- **Béta UX:** globális sáv + fejléc „BÉTA” jelv; licit/feltöltés előtt tesztüzem tájékoztató; HU/EN/DE/RO i18n.
+- **Fizetés:** csak **szimulált** aukciós checkout (`paymentProvider: simulated`); szerveroldali tiltás (`isRealAuctionPaymentAllowed()`). **Shop** Stripe/checkout **változatlan**.
+- **Tesztadat:** `isBetaTest` jelölés listing/bid/order; admin **BÉTA kezelés** (`/admin/dashboard/auction-beta`); törlés csak `isBetaTest` aukciós rekordokra, backup + `AUCTION_BETA_RESET_CONFIRM_PHRASE`.
+- **Valódi kereskedelmi indulás** aukcióval és éles fizetéssel továbbra is **külön tulajdonosi OK**.
+
+- **Előnézet (legacy):** `AUCTION_PREVIEW_EMAILS` + `AUCTION_STAFF_PREVIEW=true`, ha béta ki van kapcsolva.
+- Minden deploy előtt: `npm run test:ci` releváns, `npm run typecheck`, `npm run build`, additive `prisma migrate deploy`, érdemi változásnál Postgres **backup**.
 - **Tilos:** `migrate reset`, seed élesen, hamis demo adat éles DB-n, adatvesztés nélküli rollback nélküli kockázatos migráció.
 - Railway éles service: **gulumen-webshop** → `main` → `www.gulumen.com` (`docs/RAILWAY_DEPLOY.md`).
 - Checklist: `docs/MASTER_COMPLETION_CHECKLIST.md`.

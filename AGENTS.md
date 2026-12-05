@@ -22,7 +22,15 @@ Ez a repo a **GULUMEN SHOP** + **GULUMEN AUCTION** (Next.js 14, Prisma, PostgreS
 - Új projekt scaffold / meglévő shop felülírása
 - Éles DB írás törléssel vagy migráció deploy jóváhagyás nélkül
 - Titkok commitolása
-- Automatikus éles telepítés / merge `main` nélkül tulajdonosi OK
+- Éles adat törlése tulajdonosi backup/jóváhagyás nélkül (kivéve dokumentált béta tesztadat purge)
+
+## Automatikus éles telepítés (2026-12-05 – állandó)
+
+Tulajdonosi engedély: **kész, tesztelt, biztonságos** változások folyamatosan `main` → Railway → `gulumen.com`. Ne kérj külön deploy OK-t minden commitnál.
+
+Workflow: fejlesztés → teszt → commit → merge `main` → push → deploy ellenőrzés → rövid **magyar** élesítési jelentés → következő feladat.
+
+**Aukció nyilvános béta:** `AUCTION_PUBLIC_BETA=true` – teljes piactér, nincs valódi aukciós fizetés (szimulált only). Valódi aukciós/kripto kifizetés: külön jóváhagyás.
 
 ## Dokumentáció index
 
