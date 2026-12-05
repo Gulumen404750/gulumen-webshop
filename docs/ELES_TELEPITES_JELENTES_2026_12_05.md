@@ -56,4 +56,6 @@ Lásd `docs/ENV.md` – kiemelve: `AUCTION_PREVIEW_EMAILS`, `AUCTION_STAFF_PREVI
 
 ## Commit ellenőrzés
 
-Éles: `GET https://www.gulumen.com/api/build-info` → `gitSha` megegyezik a telepített `main` commit-tal.
+Éles (2026-12-05): `GET https://www.gulumen.com/api/build-info` → **`6bf046a711dabb5b02a44306092f420beb58ac1c`** (`main`).
+
+Railway: **welcoming-balance / gulumen-webshop** – Postgres backup indítva deploy előtt; env frissítve (aukció előnézet, kripto demo).
