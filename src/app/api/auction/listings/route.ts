@@ -3,6 +3,7 @@ import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { createAuctionListing, getAuctionListingsPublic } from '@/lib/auction-service'
 import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 import { isAuctionPublicEnabled } from '@/lib/feature-flags'
+import { ensureAuctionListingTranslations } from '@/lib/auction-listing-translate'
 
 export async function GET(request: Request) {
   const url = new URL(request.url)
@@ -62,5 +63,6 @@ export async function POST(request: Request) {
     images: Array.isArray(data.images) ? (data.images as string[]) : undefined,
     shippingOptions: data.shippingOptions,
   })
-  return NextResponse.json({ listing }, { status: 201 })
+  const translations = await ensureAuctionListingTranslations(listing.id)
+  return NextResponse.json({ listing, translations }, { status: 201 })
 }

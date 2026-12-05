@@ -3,15 +3,18 @@ import { fetchAuctionListingCards } from '@/lib/auction-catalog'
 import { AuctionListingCard } from '@/components/auction/AuctionListingCard'
 import { AuctionCategoryStrip } from '@/components/auction/AuctionCategoryStrip'
 import { AuctionHero } from '@/components/auction/AuctionHero'
+import { getServerLocale } from '@/lib/server-locale'
 
 export async function AuctionHomePage() {
+  const locale = getServerLocale()
+  const card = { locale }
   const [endingSoon, newest, popular, official, userListings, lowStart] = await Promise.all([
-    fetchAuctionListingCards({ endingWithinHours: 24, limit: 8 }),
-    fetchAuctionListingCards({ orderBy: 'createdAt', limit: 8 }),
-    fetchAuctionListingCards({ orderBy: 'bids', limit: 8 }),
-    fetchAuctionListingCards({ listingKind: 'official', limit: 6 }),
-    fetchAuctionListingCards({ listingKind: 'user', limit: 8 }),
-    fetchAuctionListingCards({ limit: 24 }),
+    fetchAuctionListingCards({ ...card, endingWithinHours: 24, limit: 8 }),
+    fetchAuctionListingCards({ ...card, orderBy: 'createdAt', limit: 8 }),
+    fetchAuctionListingCards({ ...card, orderBy: 'bids', limit: 8 }),
+    fetchAuctionListingCards({ ...card, listingKind: 'official', limit: 6 }),
+    fetchAuctionListingCards({ ...card, listingKind: 'user', limit: 8 }),
+    fetchAuctionListingCards({ ...card, limit: 24 }),
   ])
 
   const lowStartFiltered = lowStart.filter((l) => l.startPriceHuf <= 5000).slice(0, 8)

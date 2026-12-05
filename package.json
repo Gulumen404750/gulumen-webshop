@@ -18,6 +18,7 @@
     "convert-3d:webshop": "node scripts/convert-3d.mjs --webshop",
     "seed:products": "ALLOW_PRODUCT_SEED=1 npx tsx scripts/seed-products.ts",
     "seed:auction-staging": "STAGING_AUCTION_SEED=1 npx tsx scripts/seed-auction-staging.ts",
+    "qa:auction-staging": "npx tsx scripts/staging-auction-qa.ts",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:unarchive-products": "ALLOW_UNARCHIVE_PRODUCTS=1 npx tsx scripts/unarchive-products.ts",
     "test": "vitest",

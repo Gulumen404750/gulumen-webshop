@@ -5,6 +5,7 @@
  * STAGING_AUCTION_SEED=1 DATABASE_URL=... npx tsx scripts/seed-auction-staging.ts
  */
 import { PrismaClient } from '@prisma/client'
+import { assertSafeAuctionSeedDatabase } from '../src/lib/auction-seed-guard'
 
 const prisma = new PrismaClient()
 
@@ -91,16 +92,7 @@ async function ensureSeller(index: number) {
 }
 
 async function main() {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Staging seed tiltott NODE_ENV=production mellett.')
-  }
-  if (process.env.STAGING_AUCTION_SEED !== '1') {
-    throw new Error('Állítsd be: STAGING_AUCTION_SEED=1')
-  }
-  const dbUrl = process.env.DATABASE_URL ?? ''
-  if (dbUrl && /railway\.app/i.test(dbUrl) && !/staging/i.test(dbUrl) && process.env.ALLOW_PROD_DB_SEED !== '1') {
-    throw new Error('Éles-szerű DATABASE_URL — csak staging DB, vagy ALLOW_PROD_DB_SEED=1 (nem ajánlott).')
-  }
+  assertSafeAuctionSeedDatabase()
 
   const sellerProfiles = []
   for (let i = 0; i < SELLERS.length; i++) {

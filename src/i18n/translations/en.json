@@ -24,6 +24,16 @@
     "hero": {
       "title": "Your next great find is waiting!",
       "subtitle": "Discover special deals, bid at fair prices, or sell your items with ease."
+    },
+    "profile": {
+      "title": "Auction account",
+      "subtitle": "Buyer and seller tools, separate from fixed-price shop orders.",
+      "myBids": "My bids",
+      "myListings": "My listings (seller)",
+      "won": "Won items / payment",
+      "bulkUpload": "Bulk upload (CSV)",
+      "shippingBundles": "Combined shipping",
+      "create": "Create new auction"
     }
   },
   "theme": { "light": "Light mode", "dark": "Dark mode" },

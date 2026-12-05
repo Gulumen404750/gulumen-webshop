@@ -3,22 +3,26 @@ import { searchAuctionListingCards, fetchAuctionListingCards } from '@/lib/aucti
 import { AuctionListingCard } from '@/components/auction/AuctionListingCard'
 import { AuctionSearchToolbar } from '@/components/auction/AuctionSearchToolbar'
 import { AuctionCategoryStrip } from '@/components/auction/AuctionCategoryStrip'
+import { getServerLocale } from '@/lib/server-locale'
 
 type Props = { searchParams: { q?: string; sort?: string; category?: string } }
 
 export default async function AuctionSearchPage({ searchParams }: Props) {
+  const locale = getServerLocale()
   const q = searchParams.q?.trim() ?? ''
   const sort = searchParams.sort ?? ''
 
   let listings =
-    q.length > 0 ? await searchAuctionListingCards(q) : await fetchAuctionListingCards({ limit: 24 })
+    q.length > 0
+      ? await searchAuctionListingCards(q, 24, locale)
+      : await fetchAuctionListingCards({ limit: 24, locale })
 
   if (sort === 'ending') {
-    listings = await fetchAuctionListingCards({ endingWithinHours: 48, limit: 24 })
+    listings = await fetchAuctionListingCards({ endingWithinHours: 48, limit: 24, locale })
   } else if (sort === 'new') {
-    listings = await fetchAuctionListingCards({ orderBy: 'createdAt', limit: 24 })
+    listings = await fetchAuctionListingCards({ orderBy: 'createdAt', limit: 24, locale })
   } else if (sort === 'popular') {
-    listings = await fetchAuctionListingCards({ orderBy: 'bids', limit: 24 })
+    listings = await fetchAuctionListingCards({ orderBy: 'bids', limit: 24, locale })
   }
 
   if (searchParams.category) {

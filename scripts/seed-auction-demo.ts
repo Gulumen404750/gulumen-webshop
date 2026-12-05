@@ -4,6 +4,7 @@
  * ALLOW_AUCTION_DEMO_SEED=1 npx tsx scripts/seed-auction-demo.ts
  */
 import { PrismaClient } from '@prisma/client'
+import { assertSafeAuctionSeedDatabase } from '../src/lib/auction-seed-guard'
 
 const prisma = new PrismaClient()
 
@@ -44,12 +45,7 @@ const TITLES = [
 ]
 
 async function main() {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Demo seed tiltott production környezetben.')
-  }
-  if (process.env.ALLOW_AUCTION_DEMO_SEED !== '1') {
-    throw new Error('Állítsd be: ALLOW_AUCTION_DEMO_SEED=1')
-  }
+  assertSafeAuctionSeedDatabase()
 
   const demoEmail = process.env.DEMO_SELLER_EMAIL ?? 'auction-demo-seller@local.test'
   const user = await prisma.user.upsert({

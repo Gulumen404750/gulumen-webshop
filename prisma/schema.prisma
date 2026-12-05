@@ -185,6 +185,7 @@ model User {
   auctionBids             AuctionBid[]
   auctionAutoBids         AuctionAutoBid[]
   auctionOrdersAsBuyer    AuctionOrder[]    @relation("AuctionOrderBuyer")
+  auctionShipmentBundles  AuctionShipmentBundle[] @relation("AuctionShipmentBuyer")
   marketplaceDisputes     MarketplaceDispute[] @relation("MarketplaceDisputeReporter")
   sellerRatingsGiven      SellerRating[]    @relation("SellerRatingReviewer")
   auctionWatchlists       AuctionWatchlist[]
@@ -247,6 +248,7 @@ model SellerProfile {
   updatedAt       DateTime @updatedAt
   listings        AuctionListing[]
   ratings         SellerRating[]
+  shipmentBundles AuctionShipmentBundle[]
 
   @@index([sellerType, verified])
 }
@@ -294,6 +296,7 @@ model AuctionListing {
   disputes          MarketplaceDispute[]
   ratings           SellerRating[]
   watchlists        AuctionWatchlist[]
+  translations      AuctionListingTranslation[]
 
   @@index([status, endsAt])
   @@index([listingKind, status])
@@ -345,8 +348,57 @@ model AuctionOrder {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   disputes        MarketplaceDispute[]
+  shipmentBundleItem AuctionShipmentBundleItem?
 
   @@index([buyerUserId, status])
+}
+
+/// Felhasználói hirdetés fordítás (eredeti megőrizve a listing mezőkben).
+model AuctionListingTranslation {
+  id           String   @id @default(cuid())
+  listingId    String
+  listing      AuctionListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  locale       String
+  title        String
+  description  String   @db.Text
+  sourceLocale String
+  provider     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([listingId, locale])
+  @@index([locale])
+}
+
+/// Összevont szállítás ugyanannak az eladónak (vevőnként).
+model AuctionShipmentBundle {
+  id              String   @id @default(cuid())
+  buyerUserId     String
+  buyer           User     @relation("AuctionShipmentBuyer", fields: [buyerUserId], references: [id], onDelete: Cascade)
+  sellerProfileId String
+  seller          SellerProfile @relation(fields: [sellerProfileId], references: [id], onDelete: Cascade)
+  /// draft | ready | shipped | cancelled
+  status          String   @default("draft")
+  shippingPostalCode  String?
+  shippingCity        String?
+  shippingStreet      String?
+  shippingHouseNumber String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  items           AuctionShipmentBundleItem[]
+
+  @@index([buyerUserId, status])
+  @@index([sellerProfileId])
+}
+
+model AuctionShipmentBundleItem {
+  id             String   @id @default(cuid())
+  bundleId       String
+  bundle         AuctionShipmentBundle @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  auctionOrderId String   @unique
+  auctionOrder   AuctionOrder @relation(fields: [auctionOrderId], references: [id], onDelete: Cascade)
+
+  @@index([bundleId])
 }
 
 /// Panasz / vitás ügy (aukciós vagy marketplace).

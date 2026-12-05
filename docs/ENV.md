@@ -126,3 +126,17 @@ DATABASE_URL="postgresql://user:password@host:5432/dbname?sslmode=require"
 | ADMIN_EMAIL                 | Nem      | Callback + call-summary + lockout + admin anomália-riasztás + új-eszköz/ország riasztás + admin jelszó-reset címzett. |
 | CRON_SECRET                 | Cron-hoz | Napi data-retention job (Vercel Cron). |
 | RESEND_API_KEY              | E-mailhez| Callback + call-summary + admin anomália-riasztás + admin belépési riasztás (Resend). |
+
+### Aukció / staging (Railway Variables – értékeket ne írd chatbe)
+
+| Változó | Hol | Megjegyzés |
+|---------|-----|------------|
+| `AUCTION_PUBLIC_ENABLED` | éles / staging | Éles default `false`. Staging: `true` teszthez. |
+| `STAGING_DATABASE_CONFIRM` | **csak** staging Postgres service | `1` seed futtatás előtt (nincs éles megkerülő flag). |
+| `STAGING_AUCTION_SEED` | egyedi shell / one-off | `npm run seed:auction-staging` |
+| `DEEPL_API_KEY` vagy `OPENAI_API_KEY` | staging / éles | Hirdetés automatikus fordítás (cache DB-ben). |
+| `OPENAI_TRANSLATION_MODEL` | opcionális | Fordítás modell (pl. `gpt-4o-mini`). |
+| `AUCTION_VISION_API_URL` + `AUCTION_VISION_API_KEY` | staging | AI termékfelismerés (nélkülük UI manuális). |
+| `STRIPE_SECRET_KEY` (`sk_test_…`) | staging | Connect teszt checkout – éles `sk_live_` külön OK. |
+| `STRIPE_CONNECT_ACCOUNT_ID` | staging | Opcionális connected account destination. |
+| `CRON_SECRET` | staging + éles | `GET /api/cron/close-auctions`, `auction-notifications`. |

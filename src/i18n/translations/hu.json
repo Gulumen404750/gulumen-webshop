@@ -27,6 +27,16 @@
     "hero": {
       "title": "A következő nagy fogás rád vár!",
       "subtitle": "Fedezd fel a különleges ajánlatokat, licitálj kedvező áron, vagy értékesítsd saját termékeidet egyszerűen."
+    },
+    "profile": {
+      "title": "Aukciós fiók",
+      "subtitle": "Vevői és eladói felület, külön a fix áras webshop rendeléseitől.",
+      "myBids": "Licitjeim",
+      "myListings": "Saját aukcióim (eladó)",
+      "won": "Megnyert tételek / fizetés",
+      "bulkUpload": "Tömeges feltöltés (CSV)",
+      "shippingBundles": "Összevont szállítás",
+      "create": "Új aukció létrehozása"
     }
   },
   "theme": {

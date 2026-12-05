@@ -105,6 +105,7 @@ openssl rand -hex 32    # JWT_SECRET
 openssl rand -base64 32 # NEXTAUTH_SECRET
 openssl rand -hex 8     # ADMIN_URL_SLUG
 openssl rand -hex 32    # CRON_SECRET (ha cron kell stagingen)
+STAGING_DATABASE_CONFIRM=1   # csak staging Postgres service Variables-ben, seed előtt
 openssl rand -hex 32    # PAYMENTS_WEBHOOK_SECRET (ha webhookot tesztelsz)
 ```
 

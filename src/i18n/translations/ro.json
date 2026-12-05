@@ -24,6 +24,16 @@
     "hero": {
       "title": "Următoarea ta captură te așteaptă!",
       "subtitle": "Descoperă oferte speciale, licitează la prețuri corecte sau vinde ușor propriile produse."
+    },
+    "profile": {
+      "title": "Cont licitații",
+      "subtitle": "Instrumente cumpărător și vânzător, separate de comenzile din magazin.",
+      "myBids": "Ofertele mele",
+      "myListings": "Anunțurile mele (vânzător)",
+      "won": "Articole câștigate / plată",
+      "bulkUpload": "Încărcare în masă (CSV)",
+      "shippingBundles": "Livrare combinată",
+      "create": "Licitație nouă"
     }
   },
   "theme": { "light": "Mod luminos", "dark": "Mod întunecat" },

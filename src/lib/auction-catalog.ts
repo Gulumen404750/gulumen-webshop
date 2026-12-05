@@ -1,4 +1,5 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
+import { getLocalizedAuctionListingFields } from '@/lib/auction-listing-translate'
 
 export type AuctionListingCardData = {
   id: string
@@ -24,6 +25,7 @@ type ListingRow = {
   id: string
   sellerProfileId: string
   title: string
+  description: string
   coverImage: string | null
   images: string[]
   brand: string | null
@@ -48,11 +50,12 @@ async function sellerRatingAvg(sellerProfileId: string): Promise<number | null> 
   return agg._avg.stars
 }
 
-async function mapRow(row: ListingRow): Promise<AuctionListingCardData> {
+async function mapRow(row: ListingRow, locale?: string): Promise<AuctionListingCardData> {
   const avg = await sellerRatingAvg(row.sellerProfileId)
+  const localized = await getLocalizedAuctionListingFields(row, locale ?? 'hu')
   return {
     id: row.id,
-    title: row.title,
+    title: localized.title,
     coverImage: row.coverImage,
     images: row.images ?? [],
     brand: row.brand,
@@ -82,6 +85,7 @@ export async function fetchAuctionListingCards(params: {
   orderBy?: 'endsAt' | 'createdAt' | 'bids'
   limit?: number
   endingWithinHours?: number
+  locale?: string
 }): Promise<AuctionListingCardData[]> {
   if (!isDbConfigured()) return []
   const limit = Math.min(params.limit ?? 12, 48)
@@ -108,12 +112,16 @@ export async function fetchAuctionListingCards(params: {
 
   const cards: AuctionListingCardData[] = []
   for (const row of rows) {
-    cards.push(await mapRow(row as ListingRow))
+    cards.push(await mapRow(row as ListingRow, params.locale))
   }
   return cards
 }
 
-export async function searchAuctionListingCards(q: string, limit = 24): Promise<AuctionListingCardData[]> {
+export async function searchAuctionListingCards(
+  q: string,
+  limit = 24,
+  locale?: string
+): Promise<AuctionListingCardData[]> {
   if (!isDbConfigured() || !q.trim()) return []
   const rows = await prisma.auctionListing.findMany({
     where: {
@@ -130,7 +138,7 @@ export async function searchAuctionListingCards(q: string, limit = 24): Promise<
   })
   const cards: AuctionListingCardData[] = []
   for (const row of rows) {
-    cards.push(await mapRow(row as ListingRow))
+    cards.push(await mapRow(row as ListingRow, locale))
   }
   return cards
 }

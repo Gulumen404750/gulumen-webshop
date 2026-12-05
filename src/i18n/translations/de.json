@@ -24,6 +24,16 @@
     "hero": {
       "title": "Dein nächster großer Fund wartet!",
       "subtitle": "Entdecke besondere Angebote, biete fair mit oder verkaufe einfach deine Artikel."
+    },
+    "profile": {
+      "title": "Auktionskonto",
+      "subtitle": "Käufer- und Verkäuferbereich, getrennt vom Festpreis-Shop.",
+      "myBids": "Meine Gebote",
+      "myListings": "Eigene Auktionen (Verkäufer)",
+      "won": "Gewonnene Artikel / Zahlung",
+      "bulkUpload": "Massen-Upload (CSV)",
+      "shippingBundles": "Sammelversand",
+      "create": "Neue Auktion erstellen"
     }
   },
   "theme": { "light": "Hellmodus", "dark": "Dunkelmodus" },
