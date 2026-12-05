@@ -40,5 +40,14 @@ for (const [path, file] of mobilePages) {
   await p.close()
 }
 
+for (const cfg of widths) {
+  const ctx = await browser.newContext({ viewport: { width: cfg.w, height: cfg.h ?? 900 } })
+  const p = await ctx.newPage()
+  await p.goto(`${base}${cfg.path}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await p.screenshot({ path: `${outDir}/${cfg.file}` })
+  await p.close()
+  await ctx.close()
+}
+
 await browser.close()
 console.log('screenshots written to', outDir)

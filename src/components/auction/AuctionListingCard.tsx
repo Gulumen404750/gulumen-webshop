@@ -21,10 +21,9 @@ function formatCountdown(endsAt: string): string {
 
 type Props = {
   listing: AuctionListingCardData
-  onWatchToggle?: (listingId: string) => void
 }
 
-export function AuctionListingCard({ listing, onWatchToggle }: Props) {
+export function AuctionListingCard({ listing }: Props) {
   const [countdown, setCountdown] = useState(() => formatCountdown(listing.endsAt))
   const hasBids = listing.bidCount > 0
   const current = hasBids ? listing.currentPriceHuf : listing.startPriceHuf
@@ -42,6 +41,20 @@ export function AuctionListingCard({ listing, onWatchToggle }: Props) {
 
   const img = listing.coverImage || listing.images[0] || '/icon.png'
   const official = listing.listingKind === 'official'
+  const [watched, setWatched] = useState(false)
+
+  async function toggleWatch() {
+    const res = await fetch('/api/me/auction/watchlist', {
+      method: watched ? 'DELETE' : 'POST',
+      headers: watched ? undefined : { 'Content-Type': 'application/json' },
+      body: watched ? undefined : JSON.stringify({ listingId: listing.id }),
+    })
+    if (res.status === 401) {
+      window.location.href = '/profil?login=1'
+      return
+    }
+    if (res.ok) setWatched((w) => !w)
+  }
 
   return (
     <article className="group rounded-2xl border border-violet-500/15 bg-[var(--card-bg)] overflow-hidden hover:border-violet-400/40 transition-shadow hover:shadow-lg hover:shadow-violet-500/10">
@@ -58,9 +71,9 @@ export function AuctionListingCard({ listing, onWatchToggle }: Props) {
           type="button"
           className="absolute top-2 right-2 p-2 rounded-full bg-black/50 text-white"
           aria-label="Kedvencek"
-          onClick={() => onWatchToggle?.(listing.id)}
+          onClick={toggleWatch}
         >
-          <Heart className="w-4 h-4" />
+          <Heart className={`w-4 h-4 ${watched ? 'fill-red-500 text-red-500' : ''}`} />
         </button>
         <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-2 py-1 text-xs font-mono text-white tabular-nums">
           {countdown}
