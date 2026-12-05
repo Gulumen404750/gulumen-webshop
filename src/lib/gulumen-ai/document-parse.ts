@@ -1,6 +1,6 @@
 import { createHash } from 'crypto'
 import mammoth from 'mammoth'
-import * as XLSX from 'xlsx'
+import ExcelJS from 'exceljs'
 
 const MAX_EXTRACT_CHARS = 120_000
 
@@ -50,12 +50,25 @@ export async function parseKnowledgeUpload(
     lower.endsWith('.xlsx') ||
     lower.endsWith('.xls')
   ) {
-    const wb = XLSX.read(buf, { type: 'buffer' })
+    const workbook = new ExcelJS.Workbook()
+    // exceljs Buffer type predates Node 20 resizable buffers
+    await workbook.xlsx.load(buf as unknown as ExcelJS.Buffer)
     const sheets: Record<string, string[][]> = {}
-    for (const name of wb.SheetNames.slice(0, 10)) {
-      const sheet = wb.Sheets[name]
-      if (!sheet) continue
-      sheets[name] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' }) as string[][]
+    let sheetCount = 0
+    for (const worksheet of workbook.worksheets) {
+      if (sheetCount >= 10) break
+      sheetCount += 1
+      const rows: string[][] = []
+      worksheet.eachRow({ includeEmpty: true }, (row, rowNumber) => {
+        if (rowNumber > 500) return
+        const values = row.values
+        if (!Array.isArray(values)) {
+          rows.push([])
+          return
+        }
+        rows.push(values.slice(1).map((cell) => String(cell ?? '')))
+      })
+      sheets[worksheet.name] = rows
     }
     structured = { sheets }
     text = Object.entries(sheets)

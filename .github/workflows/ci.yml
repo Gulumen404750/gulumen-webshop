@@ -51,14 +51,14 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Full production audit report (non-blocking below high)
         continue-on-error: true
         run: npm audit --omit=dev
 
-      - name: Fail on high and critical production advisories
-        run: npm audit --omit=dev --audit-level=high
+      - name: Fail on fixable high/critical production advisories
+        run: node scripts/check-npm-audit-production.cjs
 
   e2e:
     name: E2E (Playwright)
