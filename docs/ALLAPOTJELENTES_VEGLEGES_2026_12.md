@@ -124,7 +124,20 @@ Ellenőrzések **nem** lettek kikapcsolva a CI sikeréért.
 
 ## 9. Következő lépések (agent / tulajdonos)
 
-1. **Deploy** aktuális `main` (fejléc, i18n, lock, cron, Semgrep) → éles vizuális frissítés, aukció továbbra is zárva.  
-2. **Staging** teljes QA + `STAGING_TEST_REPORT.md`.  
-3. Tulajdonosi döntés: `AUCTION_PUBLIC_ENABLED=true` élesen + Stripe Connect.  
-4. Backup **restore drill** dokumentálása.
+1. **Deploy** `main` @ **`3223e3a`** — ellenőrzés: `GET https://www.gulumen.com/api/build-info` → `commit` mező.  
+2. **Staging service** (`gulumen-webshop-staging`): `staging` ág frissítve; `STAGING_DATABASE_CONFIRM=1` + seed + `AUCTION_PUBLIC_ENABLED=true`.  
+3. DB integráció: `INTEGRATION_AUCTION_TEST=1` a staging Postgres URL-lel.  
+4. Tulajdonosi döntés: publikus aukció élesen + Stripe Connect live.  
+5. Backup **restore drill** külön Postgres klónon (lásd `docs/BACKUP.md`).
+
+### 2026-12-05 kör – új funkciók (`3223e3a`)
+
+| Elem | Állapot |
+|------|---------|
+| Tömeges feltöltés (CSV/API) | Kész |
+| Összevont szállítás (bundle) | Kész |
+| Hirdetés fordítás cache | Kész (DEEPL/OPENAI kulcs kell) |
+| AI vision infra | Kész (AUCTION_VISION_* kulcs kell) |
+| Seed guard (nincs prod bypass) | Kész |
+| Admin pénzügyi összesítő | Kész |
+| `staging` git ág | Push-olva |
