@@ -7,6 +7,8 @@ import {
   AUCTION_CONDITIONS,
 } from '@/lib/auction-listing-taxonomy'
 import { ensureAuctionTaxonomySeeded } from '@/lib/auction-taxonomy-service'
+import { resolveVisionImagesForOpenAi } from '@/lib/vision-image-resolve'
+import { filterVisionInputImageRefs } from '@/lib/vision-image-urls'
 import {
   getGulumenAiConfig,
   getGulumenAiConfigFromEnv,
@@ -158,7 +160,8 @@ export async function analyzeListingFromImages(
   imageUrls: string[],
   opts?: { sellerHint?: string; userId?: string }
 ): Promise<ListingVisionSuggestion | null> {
-  const urls = imageUrls.filter(Boolean).slice(0, 5)
+  const inputRefs = filterVisionInputImageRefs(imageUrls).slice(0, 5)
+  const urls = await resolveVisionImagesForOpenAi(inputRefs)
   if (urls.length === 0) return null
 
   const config = await getGulumenAiConfig()

@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server'
 import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { analyzeListingFromImages, logAuctionVisionUsage } from '@/lib/auction-listing-vision'
 import { fingerprintImageUrls } from '@/lib/auction-vision-fingerprint'
-import { normalizeImageUrl, isValidImageUrl } from '@/lib/product-images'
+import { normalizeImageUrl } from '@/lib/product-images'
+import { filterVisionInputImageRefs, toVisionAccessibleImageUrls } from '@/lib/vision-image-urls'
+import { resolveVisionImagesForOpenAi } from '@/lib/vision-image-resolve'
 import { isGulumenAiConfigured, getGulumenAiConfigFromEnv } from '@/lib/gulumen-ai'
 import { checkGulumenAiDailyLimit } from '@/lib/gulumen-ai/limits'
 import { getCachedListingVision, setCachedListingVision } from '@/lib/gulumen-ai/vision-cache'
@@ -24,14 +26,30 @@ export async function POST(request: Request) {
   }
 
   const raw = Array.isArray(body.imageUrls) ? body.imageUrls : []
-  const imageUrls = raw
-    .filter((u): u is string => typeof u === 'string')
-    .map((u) => normalizeImageUrl(u))
-    .filter(isValidImageUrl)
-    .slice(0, 5)
+  const inputRefs = filterVisionInputImageRefs(
+    raw.filter((u): u is string => typeof u === 'string').map((u) => normalizeImageUrl(u))
+  ).slice(0, 5)
 
+  if (inputRefs.length === 0) {
+    return NextResponse.json(
+      {
+        error: 'missing_image_urls',
+        message: 'A képeknek előbb szerverre kell kerülniük (feltöltés befejezése).',
+      },
+      { status: 400 }
+    )
+  }
+
+  const imageUrls = await resolveVisionImagesForOpenAi(inputRefs)
   if (imageUrls.length === 0) {
-    return NextResponse.json({ error: 'missing_image_urls' }, { status: 400 })
+    return NextResponse.json(
+      {
+        ok: false,
+        error: 'vision_unavailable',
+        message: 'A feltöltött képek nem olvashatók a szerveren. Próbáld újra a feltöltést.',
+      },
+      { status: 503 }
+    )
   }
 
   if (!isGulumenAiConfigured(getGulumenAiConfigFromEnv())) {
@@ -59,14 +77,14 @@ export async function POST(request: Request) {
     )
   }
 
-  const fingerprint = fingerprintImageUrls(imageUrls)
+  const fingerprint = fingerprintImageUrls(toVisionAccessibleImageUrls(inputRefs))
   const cached = await getCachedListingVision(fingerprint)
   if (cached) {
     return NextResponse.json({ ok: true, fingerprint, suggestion: cached, fromCache: true })
   }
 
   const sellerHint = typeof body.sellerHint === 'string' ? body.sellerHint : undefined
-  const suggestion = await analyzeListingFromImages(imageUrls, { sellerHint, userId })
+  const suggestion = await analyzeListingFromImages(inputRefs, { sellerHint, userId })
   if (!suggestion) {
     void import('@/lib/gulumen-ai/experience').then(({ recordVisionAnalysisExperience }) =>
       recordVisionAnalysisExperience({
