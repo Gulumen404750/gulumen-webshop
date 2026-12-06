@@ -29,8 +29,24 @@ export function isCryptoDemoModeEnabled(): boolean {
 
 export function canShowCryptoCheckoutUi(opts?: { ownerPreviewSession?: boolean }): boolean {
   if (isCryptoCheckoutPreviewEnabled()) return true
-  if (opts?.ownerPreviewSession) return envBool('CRYPTO_OWNER_SESSION_PREVIEW', true)
+  if (opts?.ownerPreviewSession && envBool('CRYPTO_OWNER_SESSION_PREVIEW', true)) return true
   return false
+}
+
+export type CryptoCheckoutPreviewScope = 'hidden' | 'public_preview' | 'owner_preview' | 'live'
+
+function resolveCryptoCheckoutPreviewScope(opts?: {
+  ownerPreviewSession?: boolean
+  visible: boolean
+  live: boolean
+}): CryptoCheckoutPreviewScope {
+  if (!opts?.visible) return 'hidden'
+  if (opts.live) return 'live'
+  if (isCryptoCheckoutPreviewEnabled()) return 'public_preview'
+  if (opts.ownerPreviewSession && envBool('CRYPTO_OWNER_SESSION_PREVIEW', true)) {
+    return 'owner_preview'
+  }
+  return 'hidden'
 }
 
 export function canCreateLiveCryptoPayment(): boolean {
@@ -41,10 +57,16 @@ export function getCryptoPaymentsPublicSnapshot(opts?: { ownerPreviewSession?: b
   const visible = canShowCryptoCheckoutUi(opts)
   const live = canCreateLiveCryptoPayment()
   const demo = visible && !live && isCryptoDemoModeEnabled()
+  const previewScope = resolveCryptoCheckoutPreviewScope({
+    ownerPreviewSession: opts?.ownerPreviewSession,
+    visible,
+    live,
+  })
   return {
     visible,
     live,
     demo,
+    previewScope,
     sandbox: isCoingateSandbox(),
     configured: isCoingateConfigured(),
   }

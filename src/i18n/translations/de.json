@@ -342,6 +342,7 @@
     "cryptoQuoteTtl": "Kurs auf CoinGate typischerweise ~{minutes} Min. gültig.",
     "cryptoNoBrowserPaid": "Rückkehr im Browser bedeutet nicht automatisch „bezahlt“.",
     "cryptoPreviewBadge": "Testmodus – Live-Zahlungen nur nach Freigabe.",
+    "cryptoPreviewBadgePublic": "Vorschau – Live-Zahlungen auf der Blockchain sind noch nicht aktiv.",
     "cryptoContinue": "Weiter zur Krypto-Zahlung",
     "errorCryptoDisabled": "Krypto-Checkout ist derzeit nicht verfügbar.",
     "errorCryptoSplitCart": "Krypto-Checkout: bitte nur einen Bestelltyp im Warenkorb.",

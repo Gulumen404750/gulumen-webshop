@@ -118,6 +118,9 @@ export default function PaymentPage() {
   const [paymentMethod, setPaymentMethod] = useState<CheckoutPaymentMethod>(DEFAULT_CHECKOUT_PAYMENT_METHOD)
   const [cryptoUiVisible, setCryptoUiVisible] = useState(false)
   const [cryptoLive, setCryptoLive] = useState(false)
+  const [cryptoPreviewScope, setCryptoPreviewScope] = useState<
+    'hidden' | 'public_preview' | 'owner_preview' | 'live'
+  >('hidden')
   const [cryptoCurrencies, setCryptoCurrencies] = useState<CryptoPayCurrency[]>(['SOL', 'ETH', 'USDC'])
   const [cryptoPayCurrency, setCryptoPayCurrency] = useState<CryptoPayCurrency>('SOL')
   const [cryptoNetworkId, setCryptoNetworkId] = useState<CryptoNetworkId>('solana')
@@ -704,10 +707,19 @@ export default function PaymentPage() {
       .then((data) => {
         if (!data?.visible) {
           setCryptoUiVisible(false)
+          setCryptoPreviewScope('hidden')
           return
         }
         setCryptoUiVisible(true)
         setCryptoLive(Boolean(data.live))
+        const scope = data.previewScope as typeof cryptoPreviewScope | undefined
+        setCryptoPreviewScope(
+          scope === 'public_preview' || scope === 'owner_preview' || scope === 'live'
+            ? scope
+            : data.live
+              ? 'live'
+              : 'public_preview'
+        )
         const rawList = Array.isArray(data.currencies) ? data.currencies : ['SOL', 'ETH', 'USDC']
         const list = rawList.filter((c: unknown): c is CryptoPayCurrency => typeof c === 'string')
         setCryptoCurrencies(list.length ? list : ['SOL', 'ETH', 'USDC'])
@@ -718,8 +730,17 @@ export default function PaymentPage() {
           if (nets[0]) setCryptoNetworkId(nets[0].id)
         }
       })
-      .catch(() => setCryptoUiVisible(false))
+      .catch(() => {
+        setCryptoUiVisible(false)
+        setCryptoPreviewScope('hidden')
+      })
   }, [])
+
+  useEffect(() => {
+    if (!cryptoUiVisible && isCryptoCheckoutMethod(paymentMethod)) {
+      setPaymentMethod(DEFAULT_CHECKOUT_PAYMENT_METHOD)
+    }
+  }, [cryptoUiVisible, paymentMethod])
 
   const payButtonLabel = isCryptoCheckoutMethod(paymentMethod)
     ? t('payment.payWithCrypto')
@@ -1658,8 +1679,15 @@ export default function PaymentPage() {
         />
         {cryptoUiVisible && (
           <>
-            {!cryptoLive && (
-              <p className="text-xs text-amber-700 dark:text-amber-400 mb-2">{t('payment.cryptoPreviewBadge')}</p>
+            {!cryptoLive && cryptoPreviewScope === 'owner_preview' && (
+              <p className="text-xs text-amber-700 dark:text-amber-400 mb-2">
+                {t('payment.cryptoPreviewBadge')}
+              </p>
+            )}
+            {!cryptoLive && cryptoPreviewScope === 'public_preview' && (
+              <p className="text-xs text-amber-700 dark:text-amber-400 mb-2">
+                {t('payment.cryptoPreviewBadgePublic')}
+              </p>
             )}
             <CryptoCheckoutSection
               selected={isCryptoCheckoutMethod(paymentMethod)}

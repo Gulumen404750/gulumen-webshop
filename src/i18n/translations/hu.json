@@ -345,6 +345,7 @@
     "cryptoQuoteTtl": "Az árfolyam a CoinGate felületén ~{minutes} percig érvényes; a tényleges kriptó mennyiséget ott látod.",
     "cryptoNoBrowserPaid": "A böngésző visszatérése önmagában nem jelenti a sikeres fizetést – csak a blokkláncon megerősített tranzakció és a szerver webhook.",
     "cryptoPreviewBadge": "Tulajdonosi tesztüzem – valódi láncon fizetés külön engedély nélkül nem indul.",
+    "cryptoPreviewBadgePublic": "Előnézet – valódi láncon fizetés egyelőre nem indul.",
     "cryptoContinue": "Tovább a kriptofizetéshez",
     "errorCryptoDisabled": "A kriptovalutás fizetés jelenleg nem érhető el.",
     "errorCryptoSplitCart": "Kriptovalutával egyelőre csak egyféle rendelés fizethető egyszerre (ne keverd a készleten lévő és beszerzéses tételeket).",
