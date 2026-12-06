@@ -1221,6 +1221,8 @@
     "voiceConversationHint": "Zweirichtungs-Sprachgespräch im Browser. Wir speichern keine Audioaufnahmen.",
     "voiceConversationEnd": "Beenden",
     "voiceConversationInterrupt": "Unterbrechen und sprechen",
+    "voiceConversationEndedMaxDuration": "Das Sprachgespräch hat das 5-Minuten-Limit erreicht und wurde beendet. Starte es erneut, wenn du weitere Fragen hast.",
+    "voiceConversationEndedSilence": "45 Sekunden lang keine Sprache erkannt – das Sprachgespräch wurde beendet. Starte es erneut, wenn du weitere Fragen hast.",
     "voiceConversationListening": "Ich höre zu… du kannst sprechen.",
     "voiceConversationSpeaking": "Ich antworte…",
     "voiceConversationThinking": "Einen Moment…",

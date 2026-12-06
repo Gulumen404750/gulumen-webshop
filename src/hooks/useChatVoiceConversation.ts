@@ -9,6 +9,7 @@ import {
   speechTranscriptLikelyEcho,
   stopAllSpeechSynthesis,
 } from '@/lib/chat-speech'
+import { shouldRunVoiceSilenceTimeout } from '@/lib/chat-voice-session'
 
 const SPEECH_LANG: Record<Locale, string> = {
   hu: 'hu-HU',
@@ -19,6 +20,8 @@ const SPEECH_LANG: Record<Locale, string> = {
 
 export type VoiceConversationPhase = 'idle' | 'speaking' | 'listening' | 'thinking'
 
+export type VoiceAutoEndReason = 'max_duration' | 'silence'
+
 type Options = {
   locale: Locale
   active: boolean
@@ -26,6 +29,11 @@ type Options = {
   onUserTranscript: (text: string) => void | Promise<void>
   onUnsupported: () => void
   onMicDenied: () => void
+  costLimits?: {
+    maxDurationMs: number
+    silenceMs: number
+    onAutoEnd: (reason: VoiceAutoEndReason) => void
+  }
 }
 
 export function useChatVoiceConversation({
@@ -35,6 +43,7 @@ export function useChatVoiceConversation({
   onUserTranscript,
   onUnsupported,
   onMicDenied,
+  costLimits,
 }: Options) {
   const [phase, setPhase] = useState<VoiceConversationPhase>('idle')
   const [errorKey, setErrorKey] = useState<string | null>(null)
@@ -43,10 +52,28 @@ export function useChatVoiceConversation({
   const busyRef = useRef(busy)
   const sessionRef = useRef(0)
   const resumeTimerRef = useRef<number | null>(null)
+  const maxDurationTimerRef = useRef<number | null>(null)
+  const silenceTimerRef = useRef<number | null>(null)
   const onTranscriptRef = useRef(onUserTranscript)
+  const onAutoEndRef = useRef(costLimits?.onAutoEnd)
   onTranscriptRef.current = onUserTranscript
+  onAutoEndRef.current = costLimits?.onAutoEnd
   activeRef.current = active
   busyRef.current = busy
+
+  const clearMaxDurationTimer = useCallback(() => {
+    if (maxDurationTimerRef.current) {
+      clearTimeout(maxDurationTimerRef.current)
+      maxDurationTimerRef.current = null
+    }
+  }, [])
+
+  const clearSilenceTimer = useCallback(() => {
+    if (silenceTimerRef.current) {
+      clearTimeout(silenceTimerRef.current)
+      silenceTimerRef.current = null
+    }
+  }, [])
 
   const clearResumeTimer = useCallback(() => {
     if (resumeTimerRef.current) {
@@ -230,20 +257,64 @@ export function useChatVoiceConversation({
     window.setTimeout(() => startListening(), 80)
   }, [clearResumeTimer, startListening, stopListening])
 
+  const armSilenceTimer = useCallback(() => {
+    clearSilenceTimer()
+    if (!activeRef.current || !costLimits) return
+    if (!shouldRunVoiceSilenceTimeout(phase)) return
+    const session = sessionRef.current
+    const silenceMs = costLimits.silenceMs
+    silenceTimerRef.current = window.setTimeout(() => {
+      if (sessionRef.current !== session || !activeRef.current) return
+      onAutoEndRef.current?.('silence')
+    }, silenceMs) as unknown as number
+  }, [clearSilenceTimer, costLimits, phase])
+
   const endSession = useCallback(() => {
     sessionRef.current += 1
     clearResumeTimer()
+    clearMaxDurationTimer()
+    clearSilenceTimer()
     stopListening()
     stopAllSpeechSynthesis()
     setPhase('idle')
     setErrorKey(null)
-  }, [clearResumeTimer, stopListening])
+  }, [clearMaxDurationTimer, clearResumeTimer, clearSilenceTimer, stopListening])
 
   useEffect(() => {
     if (!active) endSession()
   }, [active, endSession])
 
-  useEffect(() => () => clearResumeTimer(), [clearResumeTimer])
+  useEffect(() => {
+    if (!active || !costLimits) {
+      clearMaxDurationTimer()
+      clearSilenceTimer()
+      return
+    }
+    const session = sessionRef.current
+    clearMaxDurationTimer()
+    maxDurationTimerRef.current = window.setTimeout(() => {
+      if (sessionRef.current !== session || !activeRef.current) return
+      onAutoEndRef.current?.('max_duration')
+    }, costLimits.maxDurationMs) as unknown as number
+    return () => clearMaxDurationTimer()
+  }, [active, costLimits, clearMaxDurationTimer, clearSilenceTimer])
+
+  useEffect(() => {
+    if (!active || !costLimits) {
+      clearSilenceTimer()
+      return
+    }
+    if (shouldRunVoiceSilenceTimeout(phase)) armSilenceTimer()
+    else clearSilenceTimer()
+  }, [active, armSilenceTimer, clearSilenceTimer, costLimits, phase])
+
+  useEffect(() => {
+    return () => {
+      clearResumeTimer()
+      clearMaxDurationTimer()
+      clearSilenceTimer()
+    }
+  }, [clearMaxDurationTimer, clearResumeTimer, clearSilenceTimer])
 
   return {
     phase,

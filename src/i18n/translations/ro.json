@@ -1206,6 +1206,8 @@
     "voiceConversationHint": "Conversație vocală bidirecțională în browser. Nu stocăm înregistrări audio.",
     "voiceConversationEnd": "Încheie",
     "voiceConversationInterrupt": "Întrerupe și vorbește",
+    "voiceConversationEndedMaxDuration": "Conversația vocală a atins limita de 5 minute și s-a încheiat. Pornește din nou dacă mai ai întrebări.",
+    "voiceConversationEndedSilence": "Nu s-a detectat voce timp de 45 de secunde, deci conversația vocală s-a încheiat. Pornește din nou dacă mai ai întrebări.",
     "voiceConversationListening": "Ascult… poți vorbi.",
     "voiceConversationSpeaking": "Răspund…",
     "voiceConversationThinking": "Mă gândesc…",
