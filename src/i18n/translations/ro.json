@@ -102,6 +102,67 @@
       "needTitle": "Introdu un titlu pentru anunț.",
       "needDescription": "Introdu o descriere pentru anunț."
     },
+    "detail": {
+      "currencyHint": "Moneda afișată este informativă (licitațiile merg în moneda originală a licitației).",
+      "displayLabel": "Afișare",
+      "displayAuto": "Automat",
+      "connectionLost": "Conexiunea s-a întrerupt temporar — reîncercăm actualizarea stării.",
+      "statCurrentPrice": "Preț de pornire / curent",
+      "statMinBid": "Următoarea licitație minimă",
+      "statBidStep": "Pas de licitație",
+      "statEnds": "Se încheie",
+      "statBidCount": "Licitații",
+      "bidHistoryTitle": "Istoric licitații",
+      "shipping": {
+        "title": "Livrare",
+        "buyerPaysNote": "Cumpărătorul plătește livrarea aleasă pe lângă prețul produsului (afișat separat înainte de plată).",
+        "methodsUnavailable": "Metodele oferite de vânzător nu sunt disponibile acum (lipsește integrarea curierului).",
+        "freeShipping": "Vânzătorul oferă livrare gratuită.",
+        "shopThresholdNote": "Pragul de livrare gratuită al magazinului nu se aplică automat acestui anunț privat."
+      }
+    },
+    "bid": {
+      "ownListing": "Acesta este anunțul tău. Nu poți licita la propriile tale articole.",
+      "stepIntro": "Pas de licitație:",
+      "nextAllowed": "Următoarea licitație permisă:",
+      "leading": "Conduci această licitație.",
+      "outbid": "Ai fost depășit — nu conduci.",
+      "autoMaxVisible": "Plafonul licitației automate (vizibil doar pentru tine):",
+      "manualBidLabel": "Licitație manuală ({currency})",
+      "manualBidButton": "Licitez",
+      "proxyLabel": "Plafon automat ({currency})",
+      "proxyButton": "Setare robot",
+      "minimumHint": "Minimum: {amount}",
+      "proxyStepHint": "Pas: {step} · următoarea licitație: {min}",
+      "submitBidHint": "Moneda licitației: {currency} · licitație: {amount}",
+      "submitProxyHint": "Moneda licitației: {currency} · plafonul robotului se salvează în moneda originală",
+      "incrementPercent": "5%, min. {min}",
+      "currencyWord": {
+        "HUF": "în forinți, în moneda originală a licitației",
+        "EUR": "în euro, în moneda originală a licitației",
+        "RON": "în lei, în moneda originală a licitației",
+        "other": "în {currency}, în moneda originală a licitației"
+      },
+      "proxyAmountRequired": "Introdu plafonul licitației automate ({currencyWord}).",
+      "errors": {
+        "unauthorized": "Autentifică-te pentru a licita.",
+        "session_user_missing": "Contul nu a fost găsit. Deconectează-te și autentifică-te din nou sau înregistrează-te.",
+        "auction_not_public": "Piața de licitații nu acceptă licitații (mod previzualizare).",
+        "invalid_json": "Cerere invalidă.",
+        "validation": "Introdu suma în forinți.",
+        "not_found": "Anunțul nu a fost găsit.",
+        "sale_mode_not_auction": "Acest anunț nu este o licitație.",
+        "self_bid_forbidden": "Nu poți licita la propriul anunț.",
+        "bid_too_low": "Licitația este prea mică. Mărește-o peste minimul indicat.",
+        "already_high_bidder": "Ești cel mai mare ofertant — mărește plafonul automat sau așteaptă o altă licitație.",
+        "auction_not_active": "Licitația nu mai este activă.",
+        "auction_ended": "Licitația s-a încheiat.",
+        "bid_storage_failed": "Licitația nu a putut fi salvată din cauza unei erori tehnice. Încearcă mai târziu.",
+        "proxy_failed": "Setarea licitației automate a eșuat.",
+        "proxy_max_too_low": "Plafonul automat este prea mic. Mărește-l cel puțin la următoarea licitație permisă.",
+        "bid_failed": "Licitația a eșuat. Încearcă din nou."
+      }
+    },
     "hero": {
       "title": "Următoarea ta captură te așteaptă!",
       "subtitle": "Descoperă oferte speciale, licitează la prețuri corecte sau vinde ușor propriile produse."

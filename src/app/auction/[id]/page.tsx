@@ -6,6 +6,7 @@ import { AuctionListingBidLive } from '@/components/auction/AuctionListingBidLiv
 import { SellerRatingForm } from '@/components/SellerRatingForm'
 import { MarketplaceDisputeForm } from '@/components/MarketplaceDisputeForm'
 import { ProductImageGallery } from '@/components/ProductImageGallery'
+import { AuctionListingBidHistory } from '@/components/auction/AuctionListingBidHistory'
 import { AuctionListingShippingSummary } from '@/components/auction/AuctionListingShippingSummary'
 import { buildProductGallery } from '@/lib/product-images'
 import {
@@ -59,7 +60,10 @@ export default async function AuctionDetailPage({ params }: Props) {
       {gallery.length > 0 && <ProductImageGallery images={gallery} alt={listing.title} />}
       <h1 className="font-heading text-2xl font-bold text-foreground">{listing.title}</h1>
       <p className="text-muted whitespace-pre-wrap">{listing.description || '—'}</p>
-      <AuctionListingShippingSummary shippingOptions={listing.shippingOptions} />
+      <AuctionListingShippingSummary
+        shippingOptions={listing.shippingOptions}
+        listingCurrency={listing.currency}
+      />
       {isFixed ? (
         <AuctionFixedPriceBuyPanel
           listingId={listing.id}
@@ -76,17 +80,8 @@ export default async function AuctionDetailPage({ params }: Props) {
       )}
       <MarketplaceDisputeForm listingId={listing.id} />
       <SellerRatingForm listingId={listing.id} />
-      {!isFixed && listing.bids.length > 0 && (
-        <section className="mt-4">
-          <h2 className="font-semibold mb-3">Licit előzmények</h2>
-          <ul className="space-y-2 text-sm text-muted">
-            {listing.bids.map((b, i) => (
-              <li key={i}>
-                {b.amountHuf.toLocaleString('hu-HU')} Ft – {new Date(b.createdAt).toLocaleString('hu-HU')}
-              </li>
-            ))}
-          </ul>
-        </section>
+      {!isFixed && (
+        <AuctionListingBidHistory bids={listing.bids} listingCurrency={listing.currency} />
       )}
     </div>
   )

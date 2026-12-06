@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  auctionDisplayCurrencyForLocale,
   convertListingAmountToDisplayMajor,
   defaultAuctionDisplayCurrency,
   formatAuctionDualMoney,
@@ -14,6 +15,15 @@ describe('defaultAuctionDisplayCurrency', () => {
     expect(defaultAuctionDisplayCurrency('HU')).toBe('HUF')
     expect(defaultAuctionDisplayCurrency('RO')).toBe('RON')
     expect(defaultAuctionDisplayCurrency('DE')).toBe('EUR')
+  })
+})
+
+describe('auctionDisplayCurrencyForLocale', () => {
+  it('maps UI locales', () => {
+    expect(auctionDisplayCurrencyForLocale('hu')).toBe('HUF')
+    expect(auctionDisplayCurrencyForLocale('ro')).toBe('RON')
+    expect(auctionDisplayCurrencyForLocale('en')).toBe('EUR')
+    expect(auctionDisplayCurrencyForLocale('de')).toBe('EUR')
   })
 })
 

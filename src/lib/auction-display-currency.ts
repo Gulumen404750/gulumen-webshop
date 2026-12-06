@@ -10,7 +10,25 @@ import { auctionFxValidForConversion } from '@/lib/auction-fx-rates'
 export type AuctionDisplayCurrency = 'HUF' | 'EUR' | 'RON'
 
 export const AUCTION_DISPLAY_CURRENCY_STORAGE_KEY = 'gulumen-auction-display-currency'
+export const AUCTION_DISPLAY_CURRENCY_MODE_STORAGE_KEY = 'gulumen-auction-display-currency-mode'
 export const AUCTION_KNOWN_COUNTRY_STORAGE_KEY = 'gulumen-known-country'
+
+export type AuctionDisplayCurrencyMode = 'auto' | 'manual'
+/** Select érték: automatikus vagy kézi HUF/EUR/RON. */
+export type AuctionDisplayCurrencyChoice = 'auto' | AuctionDisplayCurrency
+
+/** Felület nyelve alapján – automatikus megjelenítési pénznem. */
+export function auctionDisplayCurrencyForLocale(locale: Locale): AuctionDisplayCurrency {
+  if (locale === 'hu') return 'HUF'
+  if (locale === 'ro') return 'RON'
+  return 'EUR'
+}
+
+export function parseStoredAuctionDisplayCurrencyMode(
+  raw: string | null
+): AuctionDisplayCurrencyMode {
+  return (raw ?? '').trim().toLowerCase() === 'manual' ? 'manual' : 'auto'
+}
 
 /** ISO 3166-1 alpha-2 – euróövezet (tájékoztató alapértelmezett EUR). */
 export const EUROZONE_COUNTRY_CODES = new Set([

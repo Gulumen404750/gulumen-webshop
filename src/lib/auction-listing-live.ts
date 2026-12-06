@@ -17,6 +17,7 @@ export type AuctionListingLivePublic = {
   minimumNextBidHuf: number
   bidIncrementStepHuf: number
   bidIncrementLabel: string
+  incrementPolicy: 'fixed' | 'tier' | 'percent'
   displayPriceHuf: number
 }
 
@@ -65,6 +66,7 @@ export function buildAuctionListingLivePublic(input: {
     minimumNextBidHuf: rules.minimumNextBidHuf,
     bidIncrementStepHuf: rules.bidIncrementHuf,
     bidIncrementLabel: formatBidIncrementLabelHuf(rules, input.bidIncrementHuf),
+    incrementPolicy: rules.incrementPolicy,
     displayPriceHuf,
   }
 }

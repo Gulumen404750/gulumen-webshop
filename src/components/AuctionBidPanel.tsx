@@ -33,7 +33,7 @@ export function AuctionBidPanel({
   displayCurrency,
   fx,
 }: Props) {
-  const { locale } = useLocale()
+  const { locale, t } = useLocale()
   const listingCurrency = normalizeAuctionListingCurrency(live.currency)
   const createdAt = useMemo(() => new Date(live.listingCreatedAt), [live.listingCreatedAt])
   const minBid = live.minimumNextBidHuf
@@ -80,6 +80,8 @@ export function AuctionBidPanel({
     ]
   )
 
+  const currencyWord = listingCurrencyWord(t, listingCurrency)
+
   useEffect(() => {
     if (live.version === lastLiveVersionRef.current) return
     lastLiveVersionRef.current = live.version
@@ -100,8 +102,6 @@ export function AuctionBidPanel({
     }
   }, [savedAutoMax])
 
-  const currencyWord = listingCurrencyWord(listingCurrency)
-
   async function placeBid() {
     setLoading(true)
     setError('')
@@ -117,7 +117,7 @@ export function AuctionBidPanel({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(auctionBidUserMessage(data))
+        setError(auctionBidUserMessage(data, t))
         return
       }
       onAfterMutation()
@@ -133,12 +133,12 @@ export function AuctionBidPanel({
     try {
       const normalized = proxyInput.replace(/\s/g, '').replace(',', '.')
       if (!normalized) {
-        setError(`Add meg az automatikus maximum összegét (${currencyWord}).`)
+        setError(t('auction.bid.proxyAmountRequired', { currencyWord }))
         return
       }
       const maxAmountHuf = Math.floor(Number(normalized))
       if (!Number.isFinite(maxAmountHuf) || maxAmountHuf < 1) {
-        setError(`Add meg az automatikus maximum összegét (${currencyWord}).`)
+        setError(t('auction.bid.proxyAmountRequired', { currencyWord }))
         return
       }
 
@@ -149,7 +149,7 @@ export function AuctionBidPanel({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(auctionBidUserMessage(data))
+        setError(auctionBidUserMessage(data, t))
         return
       }
       proxyDraftActiveRef.current = false
@@ -170,7 +170,7 @@ export function AuctionBidPanel({
   if (isOwnListing) {
     return (
       <div className="rounded-xl border border-[var(--border)] p-4">
-        <p className="text-sm text-muted">Ez a saját hirdetésed. Saját hirdetésre nem licitálhatsz.</p>
+        <p className="text-sm text-muted">{t('auction.bid.ownListing')}</p>
       </div>
     )
   }
@@ -179,30 +179,30 @@ export function AuctionBidPanel({
     <div className="rounded-xl border border-[var(--border)] p-4 space-y-4">
       <AuctionBetaActionNotice />
       <p className="text-sm text-muted">
-        Licitlépcső:{' '}
+        {t('auction.bid.stepIntro')}{' '}
         <span className="font-medium text-foreground">
           {stepLabel}
           {stepDual.informative ? ` · ≈ ${stepDual.informative}` : ''}
         </span>
         {' · '}
-        Következő megengedett licit:{' '}
+        {t('auction.bid.nextAllowed')}{' '}
         <span className="font-medium text-foreground">{joinDualMoney(minBidLabels)}</span>
       </p>
       {viewer?.isLeading && (
-        <p className="text-sm text-emerald-700 dark:text-emerald-400">Te vezetsz ezen az aukción.</p>
+        <p className="text-sm text-emerald-700 dark:text-emerald-400">{t('auction.bid.leading')}</p>
       )}
       {viewer?.isOutbid && (
-        <p className="text-sm text-orange-700 dark:text-orange-400">Túllicitáltak – nem te vagy a vezető.</p>
+        <p className="text-sm text-orange-700 dark:text-orange-400">{t('auction.bid.outbid')}</p>
       )}
       {savedAutoMax != null && (
         <p className="text-sm text-foreground">
-          Automatikus maximumod (csak neked látszik):{' '}
+          {t('auction.bid.autoMaxVisible')}{' '}
           <span className="font-semibold">{joinDualMoney(money(savedAutoMax))}</span>
         </p>
       )}
       <BidField
-        label={`Kézi licit (${listingCurrency})`}
-        hint={`Minimum: ${joinDualMoney(minBidLabels)}`}
+        label={t('auction.bid.manualBidLabel', { currency: listingCurrency })}
+        hint={t('auction.bid.minimumHint', { amount: joinDualMoney(minBidLabels) })}
         inputMode="numeric"
         numeric
         min={minBid}
@@ -216,8 +216,11 @@ export function AuctionBidPanel({
         onStep={(direction) => applyBidStep(direction)}
         onSubmit={placeBid}
         loading={loading}
-        button="Licitálok"
-        submitHint={`Aukció pénzneme: ${listingCurrency} · licit: ${amountLabels.listing}`}
+        button={t('auction.bid.manualBidButton')}
+        submitHint={t('auction.bid.submitBidHint', {
+          currency: listingCurrency,
+          amount: amountLabels.listing,
+        })}
       />
       <div className="space-y-2">
         {quickPickAmounts.length > 0 && (
@@ -239,8 +242,11 @@ export function AuctionBidPanel({
           </div>
         )}
         <BidField
-          label={`Automatikus maximum (${listingCurrency})`}
-          hint={`Lépés: ${joinDualMoney(stepDual)} · következő licit: ${joinDualMoney(minBidLabels)}`}
+          label={t('auction.bid.proxyLabel', { currency: listingCurrency })}
+          hint={t('auction.bid.proxyStepHint', {
+            step: joinDualMoney(stepDual),
+            min: joinDualMoney(minBidLabels),
+          })}
           inputMode="numeric"
           value={proxyInput}
           onFocus={() => {
@@ -252,8 +258,8 @@ export function AuctionBidPanel({
           }}
           onSubmit={saveProxy}
           loading={loading}
-          button="Robot beállítása"
-          submitHint={`Aukció pénzneme: ${listingCurrency} · robotplafon az eredeti összeg szerint mentődik`}
+          button={t('auction.bid.proxyButton')}
+          submitHint={t('auction.bid.submitProxyHint', { currency: listingCurrency })}
         />
       </div>
       {success && <p className="text-sm text-emerald-700 dark:text-emerald-400">{success}</p>}
@@ -262,11 +268,14 @@ export function AuctionBidPanel({
   )
 }
 
-function listingCurrencyWord(currency: string): string {
-  if (currency === 'HUF') return 'forintban, aukció eredeti pénznemében'
-  if (currency === 'EUR') return 'euróban, aukció eredeti pénznemében'
-  if (currency === 'RON') return 'lejben, aukció eredeti pénznemében'
-  return `${currency}, aukció eredeti pénznemében`
+function listingCurrencyWord(
+  t: (key: string, params?: Record<string, string | number>) => string,
+  currency: string
+): string {
+  if (currency === 'HUF') return t('auction.bid.currencyWord.HUF')
+  if (currency === 'EUR') return t('auction.bid.currencyWord.EUR')
+  if (currency === 'RON') return t('auction.bid.currencyWord.RON')
+  return t('auction.bid.currencyWord.other', { currency })
 }
 
 function defaultProxyText(minBid: number, savedAutoMax: number | null): string {

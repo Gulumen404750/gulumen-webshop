@@ -105,6 +105,67 @@
       "needTitle": "Add meg a hirdetés címét.",
       "needDescription": "Add meg a leírást."
     },
+    "detail": {
+      "currencyHint": "Tájékoztató megjelenítési pénznem (a licit az aukció eredeti pénznemében megy).",
+      "displayLabel": "Megjelenítés",
+      "displayAuto": "Automatikus",
+      "connectionLost": "A kapcsolat átmenetileg megszakadt – újrapróbáljuk az állapot lekérését.",
+      "statCurrentPrice": "Kikiáltási / aktuális ár",
+      "statMinBid": "Következő licit minimum",
+      "statBidStep": "Licitlépcső",
+      "statEnds": "Lejár",
+      "statBidCount": "Licitok",
+      "bidHistoryTitle": "Licit előzmények",
+      "shipping": {
+        "title": "Szállítás",
+        "buyerPaysNote": "A vevő a termék árán felül fizeti a választott szállítás díját (fizetés előtt külön látható).",
+        "methodsUnavailable": "Az eladó vállalt módjai jelenleg nem érhetők el (futár bekötés hiányzik).",
+        "freeShipping": "Az eladó ingyenes szállítást vállal.",
+        "shopThresholdNote": "A webshop 25 000 Ft ingyenes szállítási küszöbe erre a magánhirdetésre nem vonatkozik automatikusan."
+      }
+    },
+    "bid": {
+      "ownListing": "Ez a saját hirdetésed. Saját hirdetésre nem licitálhatsz.",
+      "stepIntro": "Licitlépcső:",
+      "nextAllowed": "Következő megengedett licit:",
+      "leading": "Te vezetsz ezen az aukción.",
+      "outbid": "Túllicitáltak – nem te vagy a vezető.",
+      "autoMaxVisible": "Automatikus maximumod (csak neked látszik):",
+      "manualBidLabel": "Kézi licit ({currency})",
+      "manualBidButton": "Licitálok",
+      "proxyLabel": "Automatikus maximum ({currency})",
+      "proxyButton": "Robot beállítása",
+      "minimumHint": "Minimum: {amount}",
+      "proxyStepHint": "Lépés: {step} · következő licit: {min}",
+      "submitBidHint": "Aukció pénzneme: {currency} · licit: {amount}",
+      "submitProxyHint": "Aukció pénzneme: {currency} · robotplafon az eredeti összeg szerint mentődik",
+      "incrementPercent": "5%, min. {min}",
+      "currencyWord": {
+        "HUF": "forintban, aukció eredeti pénznemében",
+        "EUR": "euróban, aukció eredeti pénznemében",
+        "RON": "lejben, aukció eredeti pénznemében",
+        "other": "{currency}, aukció eredeti pénznemében"
+      },
+      "proxyAmountRequired": "Add meg az automatikus maximum összegét ({currencyWord}).",
+      "errors": {
+        "unauthorized": "Jelentkezz be a licitáláshoz.",
+        "session_user_missing": "A fiókod nem található az adatbázisban. Jelentkezz ki és be újra, vagy regisztrálj.",
+        "auction_not_public": "Az aukciós piactér jelenleg nem fogad licitet (előnézeti mód).",
+        "invalid_json": "Érvénytelen kérés.",
+        "validation": "Add meg az összeget forintban.",
+        "not_found": "A hirdetés nem található.",
+        "sale_mode_not_auction": "Ez a hirdetés nem aukciós formátumú.",
+        "self_bid_forbidden": "Saját hirdetésre nem licitálhatsz.",
+        "bid_too_low": "A licit túl alacsony. Növeld az összeget a kiírt minimum fölé.",
+        "already_high_bidder": "Te vagy a vezető licitáló – emelj automatikus maximumot vagy várj egy másik licitet.",
+        "auction_not_active": "Az aukció már nem aktív.",
+        "auction_ended": "Az aukció lejárt.",
+        "bid_storage_failed": "A licit mentése technikai hiba miatt sikertelen. Próbáld újra később.",
+        "proxy_failed": "A robot licit beállítása sikertelen.",
+        "proxy_max_too_low": "Az automatikus maximum túl alacsony. Növeld legalább a következő megengedett licit összegére.",
+        "bid_failed": "A licit sikertelen. Próbáld újra."
+      }
+    },
     "hero": {
       "title": "A következő nagy fogás rád vár!",
       "subtitle": "Fedezd fel a különleges ajánlatokat, licitálj kedvező áron, vagy értékesítsd saját termékeidet egyszerűen."

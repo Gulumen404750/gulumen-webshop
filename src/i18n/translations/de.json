@@ -102,6 +102,67 @@
       "needTitle": "Bitte einen Titel eingeben.",
       "needDescription": "Bitte eine Beschreibung eingeben."
     },
+    "detail": {
+      "currencyHint": "Anzeigewährung nur zur Orientierung (Gebote in der Ursprungswährung der Auktion).",
+      "displayLabel": "Anzeige",
+      "displayAuto": "Automatisch",
+      "connectionLost": "Verbindung vorübergehend unterbrochen – Status wird erneut abgerufen.",
+      "statCurrentPrice": "Start- / aktueller Preis",
+      "statMinBid": "Nächstes Mindestgebot",
+      "statBidStep": "Gebotsschritt",
+      "statEnds": "Endet",
+      "statBidCount": "Gebote",
+      "bidHistoryTitle": "Gebotsverlauf",
+      "shipping": {
+        "title": "Versand",
+        "buyerPaysNote": "Der Käufer zahlt die gewählte Versandgebühr zusätzlich zum Artikelpreis (vor der Zahlung separat sichtbar).",
+        "methodsUnavailable": "Die angebotenen Versandarten des Verkäufers sind derzeit nicht verfügbar (Kurier-Anbindung fehlt).",
+        "freeShipping": "Der Verkäufer bietet kostenlosen Versand.",
+        "shopThresholdNote": "Die kostenlose Versandgrenze des Webshops gilt für dieses Privatanzeige nicht automatisch."
+      }
+    },
+    "bid": {
+      "ownListing": "Das ist dein eigenes Angebot. Du kannst nicht auf eigene Artikel bieten.",
+      "stepIntro": "Gebotsschritt:",
+      "nextAllowed": "Nächstes zulässiges Gebot:",
+      "leading": "Du führst bei dieser Auktion.",
+      "outbid": "Du wurdest überboten – du führst nicht.",
+      "autoMaxVisible": "Dein Auto-Gebot-Maximum (nur für dich sichtbar):",
+      "manualBidLabel": "Manuelles Gebot ({currency})",
+      "manualBidButton": "Bieten",
+      "proxyLabel": "Auto-Gebot-Maximum ({currency})",
+      "proxyButton": "Auto-Gebot setzen",
+      "minimumHint": "Minimum: {amount}",
+      "proxyStepHint": "Schritt: {step} · nächstes Gebot: {min}",
+      "submitBidHint": "Auktionswährung: {currency} · Gebot: {amount}",
+      "submitProxyHint": "Auktionswährung: {currency} · Auto-Gebot-Obergrenze wird in Ursprungswährung gespeichert",
+      "incrementPercent": "5 %, min. {min}",
+      "currencyWord": {
+        "HUF": "in Forint, in der Ursprungswährung der Auktion",
+        "EUR": "in Euro, in der Ursprungswährung der Auktion",
+        "RON": "in Lei, in der Ursprungswährung der Auktion",
+        "other": "in {currency}, in der Ursprungswährung der Auktion"
+      },
+      "proxyAmountRequired": "Gib das Auto-Gebot-Maximum ein ({currencyWord}).",
+      "errors": {
+        "unauthorized": "Bitte melde dich an, um zu bieten.",
+        "session_user_missing": "Konto nicht gefunden. Ab- und wieder anmelden oder registrieren.",
+        "auction_not_public": "Der Auktionsmarkt nimmt derzeit keine Gebote an (Vorschau).",
+        "invalid_json": "Ungültige Anfrage.",
+        "validation": "Gib den Betrag in Forint an.",
+        "not_found": "Angebot nicht gefunden.",
+        "sale_mode_not_auction": "Dieses Angebot ist keine Auktion.",
+        "self_bid_forbidden": "Du kannst nicht auf dein eigenes Angebot bieten.",
+        "bid_too_low": "Gebot zu niedrig. Erhöhe es über das angegebene Minimum.",
+        "already_high_bidder": "Du bist Höchstbietender – erhöhe dein Auto-Gebot-Maximum oder warte auf ein anderes Gebot.",
+        "auction_not_active": "Diese Auktion ist nicht mehr aktiv.",
+        "auction_ended": "Diese Auktion ist beendet.",
+        "bid_storage_failed": "Gebot konnte wegen eines technischen Fehlers nicht gespeichert werden. Bitte später erneut versuchen.",
+        "proxy_failed": "Auto-Gebot konnte nicht gesetzt werden.",
+        "proxy_max_too_low": "Auto-Gebot-Maximum zu niedrig. Mindestens das nächste zulässige Gebot.",
+        "bid_failed": "Gebot fehlgeschlagen. Bitte erneut versuchen."
+      }
+    },
     "hero": {
       "title": "Dein nächster großer Fund wartet!",
       "subtitle": "Entdecke besondere Angebote, biete fair mit oder verkaufe einfach deine Artikel."
