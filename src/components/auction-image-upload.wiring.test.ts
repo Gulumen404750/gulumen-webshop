@@ -25,7 +25,7 @@ describe('auction image upload wiring', () => {
   it('cover is first image in publish payload', () => {
     expect(wizard).toContain('coverImage: orderedUrls[0]')
     expect(wizard).toContain('photosStepReady')
-    expect(wizard).toContain('serializeAuctionImagesForDraft')
+    expect(wizard).toContain('buildAuctionCreateDraftSnapshot')
     expect(wizard).toContain('categoryNodeId')
   })
 })

@@ -15,7 +15,7 @@ export function AuctionFooter() {
           <Link href="/auction/categories" className="hover:text-accent">
             Kategóriák
           </Link>
-          <Link href="/auction/create" className="hover:text-accent">
+          <Link href="/auction/create?new=1" className="hover:text-accent">
             Termék eladása
           </Link>
           <Link href="/shop" className="hover:text-accent">

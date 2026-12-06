@@ -1,12 +1,11 @@
 'use client'
 
 import Image from 'next/image'
-import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
 import {
   AuctionImageUploader,
   type AuctionImageSlot,
-  serializeAuctionImagesForDraft,
   countReadyAuctionImages,
   hasPendingAuctionUploads,
 } from '@/components/auction/AuctionImageUploader'
@@ -18,9 +17,15 @@ import {
 } from '@/components/auction/AuctionListingProductStep'
 import { useLocale } from '@/context/LocaleContext'
 import { colorLabel, conditionLabel } from '@/lib/auction-listing-taxonomy'
+import {
+  AUCTION_CREATE_DRAFT_KEY,
+  buildAuctionCreateDraftSnapshot,
+  hydrateAuctionImageSlots,
+  readAuctionCreateWizardStep,
+} from '@/lib/auction-create-local-draft'
+import { wizardStepFromSearch, writeWizardStepUrl } from '@/lib/auction-create-wizard-history'
 
 const STEPS = ['Fotók', 'Termék', 'Aukció', 'Szállítás', 'Előnézet'] as const
-const DRAFT_KEY = 'gulumen-auction-listing-draft'
 
 type Draft = ListingProductDraft & {
   images: AuctionImageSlot[]
@@ -63,27 +68,6 @@ const emptyDraft = (): Draft => ({
   sellerOffersFreeShipping: false,
 })
 
-function migrateDraftImages(raw: unknown): AuctionImageSlot[] {
-  if (!Array.isArray(raw)) return []
-  return raw
-    .map((item) => {
-      const o = item as Record<string, unknown>
-      const url = typeof o.url === 'string' ? o.url : undefined
-      const localPreview =
-        typeof o.localPreview === 'string' ? o.localPreview : url ?? ''
-      const id = typeof o.id === 'string' ? o.id : `legacy-${url ?? Math.random()}`
-      if (!url && !localPreview) return null
-      return {
-        id,
-        localPreview: url ?? localPreview,
-        url,
-        status: url ? ('done' as const) : ('error' as const),
-        progress: url ? 100 : 0,
-      }
-    })
-    .filter(Boolean) as AuctionImageSlot[]
-}
-
 function migrateDraft(raw: Record<string, unknown>): Draft {
   const base = emptyDraft()
   const colorIds = Array.isArray(raw.colorIds)
@@ -94,7 +78,7 @@ function migrateDraft(raw: Record<string, unknown>): Draft {
   return {
     ...base,
     ...raw,
-    images: migrateDraftImages(raw.images),
+    images: hydrateAuctionImageSlots(raw.images),
     colorIds,
     materials: Array.isArray(raw.materials) ? (raw.materials as string[]) : [],
     touched: (raw.touched as Record<string, boolean>) ?? {},
@@ -103,42 +87,94 @@ function migrateDraft(raw: Record<string, unknown>): Draft {
     customSize: typeof raw.customSize === 'string' ? raw.customSize : '',
     productModel: typeof raw.productModel === 'string' ? raw.productModel : '',
     aiSellerHint: typeof raw.aiSellerHint === 'string' ? raw.aiSellerHint : '',
+    aiVisionCache:
+      raw.aiVisionCache && typeof raw.aiVisionCache === 'object'
+        ? (raw.aiVisionCache as Draft['aiVisionCache'])
+        : undefined,
   }
 }
 
 export function CreateAuctionWizard() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { t, locale } = useLocale()
   const [step, setStep] = useState(0)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [uploadBusy, setUploadBusy] = useState(false)
+  const draftReadyRef = useRef(false)
+  const skipHistoryWriteRef = useRef(false)
+  const bootOnceRef = useRef(false)
+  const stepRef = useRef(0)
+  stepRef.current = step
 
   useEffect(() => {
+    if (bootOnceRef.current) return
+    bootOnceRef.current = true
+    let cancelled = false
     try {
-      const raw = localStorage.getItem(DRAFT_KEY)
-      if (!raw) return
-      const parsed = JSON.parse(raw) as Record<string, unknown>
-      setDraft(migrateDraft(parsed))
+      if (searchParams.get('new') === '1') {
+        localStorage.removeItem(AUCTION_CREATE_DRAFT_KEY)
+        setDraft(emptyDraft())
+        setStep(0)
+        draftReadyRef.current = true
+        writeWizardStepUrl(0, 'replace')
+        router.replace('/auction/create')
+        return
+      }
+
+      const raw = localStorage.getItem(AUCTION_CREATE_DRAFT_KEY)
+      let restoredStep = wizardStepFromSearch(window.location.search)
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, unknown>
+        if (!cancelled) setDraft(migrateDraft(parsed))
+        const fromStore = readAuctionCreateWizardStep(parsed)
+        if (restoredStep === 0 && fromStore > 0) restoredStep = fromStore
+      }
+      if (!cancelled) {
+        setStep(restoredStep)
+        writeWizardStepUrl(restoredStep, 'replace')
+      }
     } catch {
       /* ignore */
+    } finally {
+      if (!cancelled) draftReadyRef.current = true
     }
+    return () => {
+      cancelled = true
+    }
+  }, [router, searchParams])
+
+  useEffect(() => {
+    const onPopState = () => {
+      skipHistoryWriteRef.current = true
+      const next = wizardStepFromSearch(window.location.search)
+      setStep(next)
+      window.setTimeout(() => {
+        skipHistoryWriteRef.current = false
+      }, 0)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
   useEffect(() => {
+    if (!draftReadyRef.current || skipHistoryWriteRef.current) return
+    writeWizardStepUrl(step, 'replace')
+  }, [step])
+
+  useEffect(() => {
+    if (!draftReadyRef.current) return
     const timer = setTimeout(() => {
       try {
-        const toSave = {
-          ...draft,
-          images: serializeAuctionImagesForDraft(draft.images),
-        }
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(toSave))
+        const toSave = buildAuctionCreateDraftSnapshot(draft, stepRef.current)
+        localStorage.setItem(AUCTION_CREATE_DRAFT_KEY, JSON.stringify(toSave))
       } catch {
         /* quota */
       }
     }, 400)
     return () => clearTimeout(timer)
-  }, [draft])
+  }, [draft, step])
 
   const orderedUrls = draft.images.filter((i) => i.url).map((i) => i.url!)
 
@@ -230,31 +266,83 @@ export function CreateAuctionWizard() {
       setError(data.error ?? 'publish_failed')
       return
     }
-    localStorage.removeItem(DRAFT_KEY)
+    localStorage.removeItem(AUCTION_CREATE_DRAFT_KEY)
     router.push(`/auction/${data.listing.id}`)
   }
 
-  function nextStep() {
-    if (step === 0 && !photosStepReady()) {
-      setError(t('auction.upload.stepBlocked'))
-      return
+  function normalizeImagesForDisplay(images: AuctionImageSlot[]): AuctionImageSlot[] {
+    return images.map((s) =>
+      s.url
+        ? { ...s, localPreview: s.url, status: 'done' as const, progress: 100 }
+        : s
+    )
+  }
+
+  function goToStep(target: number, history: 'push' | 'none' = 'push') {
+    if (target < 0 || target >= STEPS.length) return
+    if (target > step) {
+      for (let s = step; s < target; s++) {
+        if (s === 0 && !photosStepReady()) {
+          setError(t('auction.upload.stepBlocked'))
+          return
+        }
+      }
     }
     setError('')
-    setStep((s) => s + 1)
+    if (target === step) return
+    if (target === 0) {
+      setDraft((d) => ({ ...d, images: normalizeImagesForDisplay(d.images) }))
+    }
+    setStep(target)
+    if (history === 'push') writeWizardStepUrl(target, 'push')
+  }
+
+  function nextStep() {
+    goToStep(step + 1, 'push')
+  }
+
+  function backStep() {
+    if (step <= 0) return
+    if (window.history.length > 1) {
+      window.history.back()
+      return
+    }
+    goToStep(step - 1, 'none')
   }
 
   return (
     <div className="max-w-2xl">
       <AuctionBetaActionNotice />
-      <ol className="flex flex-wrap gap-2 mb-8 text-xs font-medium">
-        {STEPS.map((label, i) => (
-          <li
-            key={label}
-            className={`px-3 py-1 rounded-full ${i === step ? 'bg-violet-600 text-white' : 'bg-[var(--border)] text-muted'}`}
-          >
-            {i + 1}. {label}
-          </li>
-        ))}
+      <ol className="flex flex-wrap gap-2 mb-8 text-xs font-medium" aria-label="Feltöltő lépések">
+        {STEPS.map((label, i) => {
+          const current = i === step
+          const done = i < step
+          const clickable = done
+          return (
+            <li key={label}>
+              {clickable ? (
+                <button
+                  type="button"
+                  onClick={() => goToStep(i, 'push')}
+                  className={`px-3 py-1 rounded-full transition-colors ${
+                    current ? 'bg-violet-600 text-white' : 'bg-[var(--border)] text-foreground hover:bg-violet-500/15'
+                  }`}
+                >
+                  {i + 1}. {label}
+                </button>
+              ) : (
+                <span
+                  className={`inline-block px-3 py-1 rounded-full ${
+                    current ? 'bg-violet-600 text-white' : 'bg-[var(--border)] text-muted'
+                  }`}
+                  aria-current={current ? 'step' : undefined}
+                >
+                  {i + 1}. {label}
+                </span>
+              )}
+            </li>
+          )
+        })}
       </ol>
 
       {step === 0 && (
@@ -336,7 +424,7 @@ export function CreateAuctionWizard() {
 
       <div className="flex gap-3 mt-8">
         {step > 0 && (
-          <button type="button" onClick={() => setStep((s) => s - 1)} className="px-4 py-2 rounded-xl border">
+          <button type="button" onClick={backStep} className="px-4 py-2 rounded-xl border">
             Vissza
           </button>
         )}

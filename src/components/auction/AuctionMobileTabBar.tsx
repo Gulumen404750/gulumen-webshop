@@ -9,7 +9,7 @@ import { useSyncSiteHeaderHeight } from '@/hooks/useSyncSiteHeaderHeight'
 const tabs = [
   { href: '/auction', icon: Home, label: 'Főoldal' },
   { href: '/auction/search', icon: Search, label: 'Keresés' },
-  { href: '/auction/create', icon: PlusCircle, label: 'Eladás' },
+  { href: '/auction/create?new=1', icon: PlusCircle, label: 'Eladás' },
   { href: '/profil/aukcio/licitjeim', icon: Gavel, label: 'Licitjeim' },
   { href: '/profil/aukcio', icon: User, label: 'Profil' },
 ]

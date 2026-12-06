@@ -36,7 +36,7 @@ export default function ProfilSellerListingsPage() {
     <div className="max-w-3xl mx-auto px-4 py-8">
       <div className="flex justify-between items-center mb-6">
         <h1 className="font-heading text-2xl font-bold">Saját aukcióim</h1>
-        <Link href="/auction/create" className="text-sm text-accent underline">
+        <Link href="/auction/create?new=1" className="text-sm text-accent underline">
           Új hirdetés
         </Link>
       </div>
