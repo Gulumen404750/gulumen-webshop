@@ -18,6 +18,8 @@ const MESSAGES: Record<string, string> = {
   auction_ended: 'Az aukció lejárt.',
   bid_storage_failed: 'A licit mentése technikai hiba miatt sikertelen. Próbáld újra később.',
   proxy_failed: 'A robot licit beállítása sikertelen.',
+  proxy_max_too_low:
+    'Az automatikus maximum túl alacsony. Növeld legalább a következő megengedett licit összegére.',
   bid_failed: 'A licit sikertelen. Próbáld újra.',
 }
 

@@ -14,6 +14,7 @@ export type AuctionEngineListing = {
   endsAt: Date
   bidCount: number
   highBidderUserId: string | null
+  listingCreatedAt?: Date | null
 }
 
 export type AuctionEngineAutoBid = { userId: string; maxAmountHuf: number }
@@ -57,17 +58,21 @@ export function placeBidOnListing(input: PlaceBidInput): PlaceBidResult {
   if (input.bidderUserId === listing.sellerUserId) return { ok: false, code: 'self_bid_forbidden' }
 
   const hasBids = listing.bidCount > 0
+  const incrementOpts = {
+    customIncrement: listing.bidIncrementHuf,
+    listingCreatedAt: listing.listingCreatedAt ?? null,
+  }
   const minBid = minimumNextBidHuf(
     listing.currentPriceHuf,
     listing.startPriceHuf,
     hasBids,
-    listing.bidIncrementHuf
+    incrementOpts
   )
   if (input.bidAmountHuf < minBid) return { ok: false, code: 'bid_too_low' }
 
   const placedBids: { userId: string; amountHuf: number; isProxyDerived: boolean }[] = []
 
-  const inc = (price: number) => computeBidIncrementHuf(price, listing.bidIncrementHuf)
+  const inc = (price: number) => computeBidIncrementHuf(price, incrementOpts)
 
   /** Set new high bid; returns updated listing. */
   const setHigh = (userId: string, amount: number, proxy: boolean) => {

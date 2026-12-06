@@ -8,17 +8,22 @@ export type ProxyQuickPickInput = {
   currentPriceHuf: number
   bidCount: number
   bidIncrementHuf: number | null
+  listingCreatedAt?: Date | null
 }
 
 /** Automatikus max gyorsválasztók – nem licitálnak, csak kitöltik a mezőt. */
 export function computeProxyQuickPickAmounts(input: ProxyQuickPickInput): number[] {
   const hasBids = input.bidCount > 0
   const base = hasBids ? input.currentPriceHuf : input.startPriceHuf
+  const incrementOpts = {
+    customIncrement: input.bidIncrementHuf,
+    listingCreatedAt: input.listingCreatedAt ?? null,
+  }
   const minBid = minimumNextBidHuf(
     input.currentPriceHuf,
     input.startPriceHuf,
     hasBids,
-    input.bidIncrementHuf
+    incrementOpts
   )
 
   const seen = new Set<number>()
@@ -27,7 +32,7 @@ export function computeProxyQuickPickAmounts(input: ProxyQuickPickInput): number
   for (const percent of QUICK_PICK_PERCENTS) {
     let amount = applyListingPercentBump(base, percent)
     if (hasBids) {
-      const inc = computeBidIncrementHuf(input.currentPriceHuf, input.bidIncrementHuf)
+      const inc = computeBidIncrementHuf(input.currentPriceHuf, incrementOpts)
       if (amount <= input.currentPriceHuf) continue
       const steps = Math.max(1, Math.ceil((amount - input.currentPriceHuf) / inc))
       amount = input.currentPriceHuf + steps * inc

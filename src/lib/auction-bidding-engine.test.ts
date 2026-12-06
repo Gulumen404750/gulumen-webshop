@@ -173,6 +173,32 @@ describe('auction-bidding-engine', () => {
     expect(c.winnerUserId).toBeNull()
   })
 
+  it('12b – incumbent proxy counters up to 1600 ceiling', () => {
+    const r = placeBidOnListing({
+      listing: baseListing({ currentPriceHuf: 1000, bidCount: 1, highBidderUserId: 'leader' }),
+      bidderUserId: 'challenger',
+      bidAmountHuf: 1500,
+      autoBids: [{ userId: 'leader', maxAmountHuf: 1600 }],
+    })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.listing.highBidderUserId).toBe('leader')
+    expect(r.listing.currentPriceHuf).toBe(1600)
+  })
+
+  it('12c – challenger beats exhausted proxy ceiling', () => {
+    const r = placeBidOnListing({
+      listing: baseListing({ currentPriceHuf: 1600, bidCount: 2, highBidderUserId: 'leader' }),
+      bidderUserId: 'challenger',
+      bidAmountHuf: 1700,
+      autoBids: [{ userId: 'leader', maxAmountHuf: 1600 }],
+    })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.listing.highBidderUserId).toBe('challenger')
+    expect(r.listing.currentPriceHuf).toBe(1700)
+  })
+
   it('12 – idempotent path: already high bidder blocked', () => {
     const r = placeBidOnListing({
       listing: baseListing({ currentPriceHuf: 1500, bidCount: 1, highBidderUserId: 'u1' }),

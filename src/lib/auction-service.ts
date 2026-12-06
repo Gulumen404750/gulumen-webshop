@@ -17,6 +17,7 @@ import {
   isFixedPriceSaleMode,
   type AuctionSaleMode,
 } from '@/lib/auction-listing-sale-mode'
+import { planAutoBidSave } from '@/lib/auction-auto-bid-save'
 
 export type PublicAuctionListing = {
   id: string
@@ -88,6 +89,7 @@ export async function getAuctionListingPublic(id: string): Promise<
       sellerUserId: string
       bidIncrementHuf: number | null
       reservePriceHuf: number | null
+      listingCreatedAt: Date
       bids: { amountHuf: number; createdAt: Date; bidderUserId: string }[]
     })
   | null
@@ -108,6 +110,7 @@ export async function getAuctionListingPublic(id: string): Promise<
     sellerUserId: row.seller.userId,
     bidIncrementHuf: row.bidIncrementHuf,
     reservePriceHuf: row.reservePriceHuf,
+    listingCreatedAt: row.createdAt,
     bids: row.bids.map((b) => ({
       amountHuf: b.amountHuf,
       createdAt: b.createdAt,
@@ -272,6 +275,7 @@ export async function placeAuctionBid(input: {
       endsAt: listing.endsAt,
       bidCount: listing._count.bids,
       highBidderUserId: previousHighBidderId,
+      listingCreatedAt: listing.createdAt,
     }
 
     const result = placeBidOnListing({
@@ -351,6 +355,18 @@ export async function placeAuctionBid(input: {
   })
 }
 
+export async function getViewerAutoBidMax(
+  listingId: string,
+  userId: string
+): Promise<number | null> {
+  if (!isDbConfigured()) return null
+  const row = await prisma.auctionAutoBid.findUnique({
+    where: { listingId_userId: { listingId, userId } },
+    select: { maxAmountHuf: true },
+  })
+  return row?.maxAmountHuf ?? null
+}
+
 export async function setAuctionAutoBid(input: {
   listingId: string
   userId: string
@@ -358,30 +374,77 @@ export async function setAuctionAutoBid(input: {
 }) {
   const listing = await prisma.auctionListing.findUnique({
     where: { id: input.listingId },
-    include: { seller: true },
+    include: {
+      seller: true,
+      bids: { orderBy: { amountHuf: 'desc' }, take: 1 },
+      _count: { select: { bids: true } },
+    },
   })
   if (!listing) return { ok: false as const, code: 'not_found' }
   if (!isAuctionSaleMode(listing.saleMode)) {
     return { ok: false as const, code: 'sale_mode_not_auction' }
   }
+  if (listing.status !== 'active') {
+    return { ok: false as const, code: 'auction_not_active' }
+  }
   if (input.userId === listing.seller.userId) {
     return { ok: false as const, code: 'self_bid_forbidden' }
   }
+
+  const maxAmountHuf = Math.floor(input.maxAmountHuf)
+  const hasBids = listing._count.bids > 0
+  const highBidderId = listing.bids[0]?.bidderUserId ?? null
+  const isHighBidder = highBidderId === input.userId
+  const incrementOpts = {
+    customIncrement: listing.bidIncrementHuf,
+    listingCreatedAt: listing.createdAt,
+  }
+
+  const plan = planAutoBidSave({
+    maxAmountHuf,
+    isHighBidder,
+    currentPriceHuf: listing.currentPriceHuf,
+    startPriceHuf: listing.startPriceHuf,
+    hasBids,
+    incrementOpts,
+  })
+  if (!plan.ok) return plan
 
   await prisma.auctionAutoBid.upsert({
     where: { listingId_userId: { listingId: input.listingId, userId: input.userId } },
     create: {
       listingId: input.listingId,
       userId: input.userId,
-      maxAmountHuf: input.maxAmountHuf,
+      maxAmountHuf,
     },
-    update: { maxAmountHuf: input.maxAmountHuf },
+    update: { maxAmountHuf },
   })
-  return placeAuctionBid({
+
+  if (plan.mode === 'proxy_only') {
+    return {
+      ok: true as const,
+      proxyOnly: true as const,
+      maxAmountHuf,
+      currentPriceHuf: listing.currentPriceHuf,
+      message: plan.message,
+    }
+  }
+
+  const bidResult = await placeAuctionBid({
     listingId: input.listingId,
     bidderUserId: input.userId,
-    amountHuf: input.maxAmountHuf,
+    amountHuf: plan.openingBidHuf,
   })
+  if (!bidResult.ok) return bidResult
+
+  return {
+    ok: true as const,
+    proxyOnly: false as const,
+    maxAmountHuf,
+    bidId: bidResult.bidId,
+    duplicate: bidResult.duplicate,
+    message: `Automatikus licit aktív, maximum: ${maxAmountHuf.toLocaleString('hu-HU')} Ft.`,
+  }
 }
 
 export async function getMyAuctionBids(userId: string) {

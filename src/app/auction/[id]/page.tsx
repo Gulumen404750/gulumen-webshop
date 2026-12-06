@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { getAuctionListingPublic } from '@/lib/auction-service'
+import { getAuctionListingPublic, getViewerAutoBidMax } from '@/lib/auction-service'
 import { getServerSession, resolveSessionUserId } from '@/lib/auth'
 import { AuctionBidPanel } from '@/components/AuctionBidPanel'
 import { AuctionFixedPriceBuyPanel } from '@/components/auction/AuctionFixedPriceBuyPanel'
@@ -8,7 +8,10 @@ import { MarketplaceDisputeForm } from '@/components/MarketplaceDisputeForm'
 import { ProductImageGallery } from '@/components/ProductImageGallery'
 import { AuctionListingShippingSummary } from '@/components/auction/AuctionListingShippingSummary'
 import { buildProductGallery } from '@/lib/product-images'
-import { minimumNextBidHuf } from '@/lib/auction-increment'
+import {
+  formatBidIncrementLabelHuf,
+  snapshotAuctionBidRules,
+} from '@/lib/auction-increment'
 
 type Props = { params: { id: string } }
 
@@ -19,10 +22,20 @@ export default async function AuctionDetailPage({ params }: Props) {
   const session = await getServerSession()
   const viewerUserId = session ? await resolveSessionUserId(session) : null
   const isOwnListing = Boolean(viewerUserId && viewerUserId === listing.sellerUserId)
+  const highBidderUserId = listing.bids[0]?.bidderUserId ?? null
+  const viewerAutoBidMaxHuf =
+    viewerUserId && !isOwnListing ? await getViewerAutoBidMax(listing.id, viewerUserId) : null
 
   const gallery = buildProductGallery(listing.coverImage, listing.images)
   const isFixed = listing.saleMode === 'fixed_price'
   const hasBids = listing.bidCount > 0
+  const bidRules = snapshotAuctionBidRules({
+    startPriceHuf: listing.startPriceHuf,
+    currentPriceHuf: listing.currentPriceHuf,
+    hasBids,
+    bidIncrementHuf: listing.bidIncrementHuf,
+    listingCreatedAt: listing.listingCreatedAt,
+  })
   const displayPrice = isFixed
     ? listing.startPriceHuf
     : hasBids
@@ -50,14 +63,12 @@ export default async function AuctionDetailPage({ params }: Props) {
             />
             <ButtonStat
               label="Következő licit minimum"
-              value={`${minimumNextBidHuf(
-                listing.currentPriceHuf,
-                listing.startPriceHuf,
-                hasBids,
-                listing.bidIncrementHuf
-              ).toLocaleString('hu-HU')} Ft`}
+              value={`${bidRules.minimumNextBidHuf.toLocaleString('hu-HU')} Ft`}
             />
-            <ButtonStat label="Licitlépcső" value={`${listing.bidIncrementHuf ?? 'auto'} Ft`} />
+            <ButtonStat
+              label="Licitlépcső"
+              value={formatBidIncrementLabelHuf(bidRules, listing.bidIncrementHuf)}
+            />
             <ButtonStat label="Lejár" value={new Date(listing.endsAt).toLocaleString('hu-HU')} />
             <ButtonStat label="Licitok" value={String(listing.bidCount)} />
           </dl>
@@ -66,9 +77,13 @@ export default async function AuctionDetailPage({ params }: Props) {
             startPriceHuf={listing.startPriceHuf}
             currentPriceHuf={listing.currentPriceHuf}
             bidIncrementHuf={listing.bidIncrementHuf}
+            listingCreatedAt={listing.listingCreatedAt.toISOString()}
             bidCount={listing.bidCount}
             currency={listing.currency}
             isOwnListing={isOwnListing}
+            viewerUserId={viewerUserId}
+            highBidderUserId={highBidderUserId}
+            viewerAutoBidMaxHuf={viewerAutoBidMaxHuf}
           />
         </>
       )}
