@@ -1,5 +1,12 @@
-/** Eredeti Gulumen kezdőlap (hero, animáció) – nem a /shop katalógus. */
+/** Webshop csatorna logó célja (hero kezdőlap). */
 export const GULUMEN_HOME_PATH = '/' as const
+
+export function isSamePath(pathname: string | null, homePath: string): boolean {
+  if (!pathname) return false
+  const norm = pathname.replace(/\/$/, '') || '/'
+  const target = homePath.replace(/\/$/, '') || '/'
+  return norm === target
+}
 
 export function scrollToPageTop(behavior: ScrollBehavior = 'smooth'): void {
   if (typeof window === 'undefined') return

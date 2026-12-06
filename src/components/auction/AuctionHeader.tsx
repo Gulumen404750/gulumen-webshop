@@ -8,6 +8,7 @@ import { useLocale } from '@/context/LocaleContext'
 import { GulumenChannelSwitcher } from '@/components/channel/GulumenChannelSwitcher'
 import { GulumenLogo } from '@/components/GulumenLogo'
 import { GulumenHomeLogoLink } from '@/components/GulumenHomeLogoLink'
+import { AUCTION_BASE_PATH } from '@/lib/shop-routes'
 import { LOCALES, type Locale } from '@/i18n/locales'
 import { ThemePreferenceMenu } from '@/components/ThemePreferenceMenu'
 import { useSyncSiteHeaderHeight } from '@/hooks/useSyncSiteHeaderHeight'
@@ -113,6 +114,8 @@ export function AuctionHeader() {
         {/* Sor 1: brand + keresés (lg+) / ikonok */}
         <div className="flex items-center gap-2 h-14 min-w-0">
           <GulumenHomeLogoLink
+            homePath={AUCTION_BASE_PATH}
+            ariaLabel="Gulumen Aukció kezdőlap"
             className="flex items-center gap-2 shrink-0 min-w-0"
             onNavigate={() => setMenuOpen(false)}
           >

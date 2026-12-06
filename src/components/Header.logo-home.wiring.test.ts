@@ -9,6 +9,6 @@ describe('header logo navigates to Gulumen home', () => {
     expect(header).toMatch(/GulumenHomeLogoLink/)
     expect(header).not.toMatch(/href="\/shop"[\s\S]*GulumenLogo/)
     expect(auction).toMatch(/GulumenHomeLogoLink/)
-    expect(auction).not.toMatch(/<Link href="\/auction"[\s\S]*GulumenLogo/)
+    expect(auction).toMatch(/homePath=\{AUCTION_BASE_PATH\}/)
   })
 })
