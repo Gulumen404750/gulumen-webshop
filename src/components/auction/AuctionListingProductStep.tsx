@@ -115,9 +115,13 @@ export function AuctionListingProductStep({
   const descriptionInputRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
-    if (focusField === 'title') titleInputRef.current?.focus()
-    if (focusField === 'description') descriptionInputRef.current?.focus()
-  }, [focusField])
+    if (!focusField) return
+    const frame = requestAnimationFrame(() => {
+      if (focusField === 'title') titleInputRef.current?.focus()
+      if (focusField === 'description') descriptionInputRef.current?.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [focusField, fieldErrors])
 
   const loadTaxonomy = useCallback(async () => {
     const res = await fetch(`/api/auction/taxonomy?locale=${locale}`)
