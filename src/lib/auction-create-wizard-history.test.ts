@@ -22,7 +22,7 @@ describe('auction-create-wizard-history', () => {
     expect(window.history.replaceState).toHaveBeenCalledWith(
       { auctionWizardStep: 1 },
       '',
-      'https://www.gulumen.com/auction/create?step=1'
+      '/auction/create?step=1'
     )
   })
 })
