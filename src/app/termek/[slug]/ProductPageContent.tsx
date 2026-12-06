@@ -14,6 +14,7 @@ import {
   resolveImageUrl,
 } from '@/lib/cdn'
 import { SafeProductImage } from '@/components/SafeProductImage'
+import { ProductPageMainGalleryImage } from '@/components/ProductPageMainGalleryImage'
 import { ProductTabs } from '@/components/ProductTabs'
 import { SourcingDealBox } from '@/components/SourcingDealBox'
 import { Breadcrumbs, productBreadcrumbs } from '@/components/Breadcrumbs'
@@ -136,8 +137,14 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
   )
   const safeAddQty = maxAddable > 0 ? Math.min(Math.max(1, addQty), maxAddable) : 1
 
-  const images = cleanCdnUrls(
-    getGalleryImagesForColor(product, selectedColor?.id).map(normalizeImageUrl).filter(isValidImageUrl)
+  const images = useMemo(
+    () =>
+      cleanCdnUrls(
+        getGalleryImagesForColor(product, selectedColor?.id)
+          .map(normalizeImageUrl)
+          .filter(isValidImageUrl)
+      ),
+    [product, selectedColor?.id]
   )
   const mainImage = resolveImageUrl(
     images[mainImageIndex] || images[0] || (isValidImageUrl(normalizeImageUrl(product.image || '')) ? normalizeImageUrl(product.image) : '')
@@ -320,14 +327,11 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                   className="absolute inset-0 w-full h-full"
                 />
               ) : (
-                <SafeProductImage
-                  src={cdnGalleryMainUrl(mainImage)}
+                <ProductPageMainGalleryImage
+                  images={images}
+                  activeIndex={mainImageIndex}
                   alt={galleryMainAlt}
-                  fit="contain"
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 50vw"
                   priority
-                  optimize
                 />
               )}
               {showSoldOverlay && <SoldImpactOverlay className="rounded-xl" label={t('status.expired')} />}
@@ -407,8 +411,8 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                     fit="cover"
                     fill
                     sizes="80px"
-                    optimize
-                    priority={i < 2}
+                    priority={i === 0}
+                    preferNative
                   />
                 </button>
               ))}
