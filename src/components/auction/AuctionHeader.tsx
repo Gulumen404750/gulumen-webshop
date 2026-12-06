@@ -209,7 +209,7 @@ export function AuctionHeader() {
               {t(item.labelKey)}
             </Link>
           ))}
-          <Link href="/auction/create" className="block py-3 text-center rounded-xl bg-violet-600 text-white font-semibold">
+          <Link href="/auction/create?new=1" className="block py-3 text-center rounded-xl bg-violet-600 text-white font-semibold">
             {t('auction.cta.sell')}
           </Link>
           <div className="border-t border-violet-500/20 mt-3 pt-3">

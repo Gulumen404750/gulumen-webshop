@@ -21,7 +21,7 @@ export function AuctionHero() {
           {t('auction.cta.browse')}
         </Link>
         <Link
-          href="/auction/create"
+          href="/auction/create?new=1"
           className="rounded-2xl border-2 border-white/40 text-white px-6 py-3 text-sm font-semibold hover:bg-white/10 transition-colors"
         >
           {t('auction.cta.sell')}

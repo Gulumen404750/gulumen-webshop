@@ -1,0 +1,72 @@
+export const AUCTION_CREATE_DRAFT_KEY = 'gulumen-auction-listing-draft'
+
+/** Új hirdetés: üres piszkozat (nem folytatja a régit). */
+export const AUCTION_CREATE_NEW_HREF = '/auction/create?new=1'
+
+export type AuctionCreateLocalDraftMeta = {
+  wizardStep?: number
+}
+
+export type StoredAuctionImageSlot = {
+  id: string
+  localPreview: string
+  url: string
+  status: 'done'
+  progress: 100
+}
+
+/** Piszkozat mentéshez – csak kész URL, sorrend megmarad (borítókép = első). */
+export function serializeAuctionImagesForLocalDraft(
+  slots: { id: string; url?: string }[]
+): StoredAuctionImageSlot[] {
+  return slots
+    .filter((s) => s.url)
+    .map((s) => ({
+      id: s.id,
+      localPreview: s.url!,
+      url: s.url!,
+      status: 'done' as const,
+      progress: 100,
+    }))
+}
+
+function hydrateImageSlot(item: Record<string, unknown>): StoredAuctionImageSlot | null {
+  const url = typeof item.url === 'string' ? item.url : undefined
+  const id = typeof item.id === 'string' ? item.id : url ? `legacy-${url}` : `legacy-${Math.random()}`
+  if (!url) return null
+  return {
+    id,
+    url,
+    localPreview: url,
+    status: 'done',
+    progress: 100,
+  }
+}
+
+/** localStorage-ből: betölthető URL-ek, borítókép = első elem. */
+export function hydrateAuctionImageSlots(raw: unknown): StoredAuctionImageSlot[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .map((item) => hydrateImageSlot(item as Record<string, unknown>))
+    .filter(Boolean) as StoredAuctionImageSlot[]
+}
+
+export function readAuctionCreateWizardStep(raw: Record<string, unknown>): number {
+  const step = raw.wizardStep
+  if (typeof step !== 'number' || !Number.isFinite(step)) return 0
+  return Math.min(4, Math.max(0, Math.floor(step)))
+}
+
+export function buildAuctionCreateDraftSnapshot<T extends Record<string, unknown>>(
+  draft: T,
+  wizardStep: number
+): Record<string, unknown> {
+  const images = Array.isArray(draft.images)
+    ? serializeAuctionImagesForLocalDraft(draft.images as { id: string; url?: string }[])
+    : []
+  return {
+    ...draft,
+    images,
+    wizardStep: Math.min(4, Math.max(0, wizardStep)),
+  }
+}

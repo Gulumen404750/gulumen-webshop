@@ -84,7 +84,7 @@ function EmptyAuctionHome() {
       <p className="text-muted text-sm mb-6 max-w-md mx-auto">
         Még nincs aktív aukció – légy között az első eladók, és tölts fel egy terméket percek alatt.
       </p>
-      <Link href="/auction/create" className="inline-flex rounded-xl bg-violet-600 px-6 py-3 text-white font-semibold">
+      <Link href="/auction/create?new=1" className="inline-flex rounded-xl bg-violet-600 px-6 py-3 text-white font-semibold">
         Első aukció feladása
       </Link>
     </section>
