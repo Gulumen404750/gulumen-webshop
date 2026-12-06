@@ -37,6 +37,30 @@ describe('auction-bidding-engine', () => {
     expect(r.listing.highBidderUserId).toBe('u1')
   })
 
+  it('1b – táska scenario: 0 licit, currentPrice 0, start 1000, licit és max proxy', () => {
+    const listing = baseListing({ startPriceHuf: 1000, currentPriceHuf: 0, bidCount: 0 })
+    const manual = placeBidOnListing({
+      listing,
+      bidderUserId: 'buyer',
+      bidAmountHuf: 1000,
+      autoBids: [],
+    })
+    expect(manual.ok).toBe(true)
+    if (!manual.ok) return
+    expect(manual.listing.currentPriceHuf).toBe(1000)
+
+    const fresh = baseListing({ startPriceHuf: 1000, currentPriceHuf: 0, bidCount: 0 })
+    const withProxyMax = placeBidOnListing({
+      listing: fresh,
+      bidderUserId: 'buyer',
+      bidAmountHuf: 1150,
+      autoBids: [{ userId: 'buyer', maxAmountHuf: 1150 }],
+    })
+    expect(withProxyMax.ok).toBe(true)
+    if (!withProxyMax.ok) return
+    expect(withProxyMax.listing.currentPriceHuf).toBe(1150)
+  })
+
   it('2 – rejects bid below minimum increment', () => {
     const r = placeBidOnListing({
       listing: baseListing({ currentPriceHuf: 1000, bidCount: 1, highBidderUserId: 'u0' }),

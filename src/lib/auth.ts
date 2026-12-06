@@ -104,8 +104,16 @@ export async function resolveSessionUserId(session: SessionUser): Promise<string
   if (!email) return null
   const { isDbConfigured, prisma } = await import('@/lib/prisma')
   if (isDbConfigured()) {
-    const user = await prisma.user.findUnique({ where: { email }, select: { id: true } })
-    return user?.id ?? null
+    if (email) {
+      const byEmail = await prisma.user.findUnique({ where: { email }, select: { id: true } })
+      if (byEmail) return byEmail.id
+    }
+    const sessionId = session.userId?.trim()
+    if (sessionId) {
+      const byId = await prisma.user.findUnique({ where: { id: sessionId }, select: { id: true } })
+      if (byId) return byId.id
+    }
+    return null
   }
   const { devFindUserByEmail, devFindUserById } = await import('@/lib/dev-auth')
   const byEmail = devFindUserByEmail(email)
