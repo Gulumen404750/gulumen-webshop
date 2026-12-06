@@ -83,6 +83,7 @@ import {
   toStripeUnitAmount,
 } from '@/lib/checkout-payment-methods'
 import { canShowCryptoCheckoutUi } from '@/lib/crypto-payments/feature'
+import { isCryptoOwnerPreviewSession } from '@/lib/crypto-payments/owner-preview'
 import { getConfiguredHufPerEur } from '@/lib/euro-rate'
 import { StripeCheckoutError } from '@/lib/stripe-provider'
 import {
@@ -583,7 +584,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'No valid items or invalid total' }, { status: 400 })
   }
 
-  if (isCryptoCheckoutMethod(paymentMethod) && !canShowCryptoCheckoutUi()) {
+  if (
+    isCryptoCheckoutMethod(paymentMethod) &&
+    !canShowCryptoCheckoutUi({ ownerPreviewSession: isCryptoOwnerPreviewSession(session) })
+  ) {
     return NextResponse.json(
       { error: 'A kriptovalutás fizetés jelenleg nem érhető el.', code: 'crypto_disabled' },
       { status: 403 }

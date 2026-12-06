@@ -342,6 +342,7 @@
     "cryptoQuoteTtl": "The rate on CoinGate is typically valid ~{minutes} minutes; exact crypto amount is shown there.",
     "cryptoNoBrowserPaid": "Returning to this site does not mark the order paid — only an on-chain confirmation and our server webhook do.",
     "cryptoPreviewBadge": "Owner test mode — live on-chain payments require separate approval.",
+    "cryptoPreviewBadgePublic": "Preview only — on-chain payments are not live yet.",
     "cryptoContinue": "Continue to crypto payment",
     "errorCryptoDisabled": "Cryptocurrency checkout is not available right now.",
     "errorCryptoSplitCart": "Crypto checkout supports one order type at a time (do not mix in-stock and sourcing items).",

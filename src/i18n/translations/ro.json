@@ -327,6 +327,7 @@
     "cryptoQuoteTtl": "Cursul pe CoinGate este de obicei valabil ~{minutes} minute.",
     "cryptoNoBrowserPaid": "Revenirea în browser nu înseamnă automat „plătit”.",
     "cryptoPreviewBadge": "Mod test – plăți live doar după aprobare.",
+    "cryptoPreviewBadgePublic": "Previzualizare – plățile on-chain nu sunt încă active.",
     "cryptoContinue": "Continuă la plata crypto",
     "errorCryptoDisabled": "Plata cu cripto nu este disponibilă acum.",
     "errorCryptoSplitCart": "Plata crypto: un singur tip de comandă în coș.",
