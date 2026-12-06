@@ -1,5 +1,6 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import { getLocalizedAuctionListingFields } from '@/lib/auction-listing-translate'
+import { buildAuctionListingGallery } from '@/lib/auction-listing-images'
 
 export type AuctionListingCardData = {
   id: string
@@ -53,11 +54,12 @@ async function sellerRatingAvg(sellerProfileId: string): Promise<number | null> 
 async function mapRow(row: ListingRow, locale?: string): Promise<AuctionListingCardData> {
   const avg = await sellerRatingAvg(row.sellerProfileId)
   const localized = await getLocalizedAuctionListingFields(row, locale ?? 'hu')
+  const gallery = buildAuctionListingGallery(row.coverImage, row.images ?? [])
   return {
     id: row.id,
     title: localized.title,
-    coverImage: row.coverImage,
-    images: row.images ?? [],
+    coverImage: gallery[0] ?? null,
+    images: gallery,
     brand: row.brand,
     size: row.size,
     conditionLabel: row.conditionLabel,
