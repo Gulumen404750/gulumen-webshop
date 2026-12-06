@@ -53,7 +53,13 @@ export default async function AuctionSearchPage({ searchParams }: Props) {
   } else if (sort === 'new') {
     listings = await fetchAuctionListingCards({ orderBy: 'createdAt', limit: 24, locale, ...filters })
   } else if (sort === 'popular') {
-    listings = await fetchAuctionListingCards({ orderBy: 'bids', limit: 24, locale, ...filters })
+    listings = await fetchAuctionListingCards({
+      orderBy: 'bids',
+      minBidCount: 1,
+      limit: 24,
+      locale,
+      ...filters,
+    })
   }
 
   return (

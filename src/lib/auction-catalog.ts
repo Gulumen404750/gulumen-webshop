@@ -88,6 +88,8 @@ export async function fetchAuctionListingCards(params: {
   status?: string
   listingKind?: string
   orderBy?: 'endsAt' | 'createdAt' | 'bids'
+  /** Legalább ennyi licit (pl. „Legtöbb licit” blokk). */
+  minBidCount?: number
   limit?: number
   endingWithinHours?: number
   locale?: string
@@ -122,6 +124,9 @@ export async function fetchAuctionListingCards(params: {
     const before = new Date(Date.now() + params.endingWithinHours * 3600 * 1000)
     where.endsAt = { lte: before }
   }
+  if (params.minBidCount != null && params.minBidCount > 0) {
+    where.bids = { some: {} }
+  }
 
   const orderBy =
     params.orderBy === 'createdAt'
@@ -138,7 +143,10 @@ export async function fetchAuctionListingCards(params: {
   })
 
   const cards: AuctionListingCardData[] = []
+  const seenIds = new Set<string>()
   for (const row of rows) {
+    if (seenIds.has(row.id)) continue
+    seenIds.add(row.id)
     cards.push(await mapRow(row as ListingRow, params.locale))
   }
   return cards

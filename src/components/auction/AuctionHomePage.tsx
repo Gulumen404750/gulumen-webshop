@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { fetchAuctionListingCards } from '@/lib/auction-catalog'
+import { dedupeHomepageSections } from '@/lib/auction-home-dedup'
 import { AuctionListingCard } from '@/components/auction/AuctionListingCard'
 import { AuctionCategoryStrip } from '@/components/auction/AuctionCategoryStrip'
 import { AuctionHero } from '@/components/auction/AuctionHero'
@@ -9,18 +10,42 @@ export async function AuctionHomePage() {
   const locale = getServerLocale()
   const card = { locale }
   const [endingSoon, newest, popular, official, userListings, lowStart] = await Promise.all([
-    fetchAuctionListingCards({ ...card, endingWithinHours: 24, limit: 8 }),
-    fetchAuctionListingCards({ ...card, orderBy: 'createdAt', limit: 8 }),
-    fetchAuctionListingCards({ ...card, orderBy: 'bids', limit: 8 }),
-    fetchAuctionListingCards({ ...card, listingKind: 'official', limit: 6 }),
-    fetchAuctionListingCards({ ...card, listingKind: 'user', limit: 8 }),
+    fetchAuctionListingCards({ ...card, endingWithinHours: 24, limit: 12 }),
+    fetchAuctionListingCards({ ...card, orderBy: 'createdAt', limit: 12 }),
+    fetchAuctionListingCards({ ...card, orderBy: 'bids', minBidCount: 1, limit: 12 }),
+    fetchAuctionListingCards({ ...card, listingKind: 'official', limit: 8 }),
+    fetchAuctionListingCards({ ...card, listingKind: 'user', limit: 12 }),
     fetchAuctionListingCards({ ...card, limit: 24 }),
   ])
 
-  const lowStartFiltered = lowStart.filter((l) => l.startPriceHuf <= 5000).slice(0, 8)
+  const lowStartFiltered = lowStart.filter((l) => l.startPriceHuf <= 5000).slice(0, 12)
+
+  const sections = dedupeHomepageSections([
+    { key: 'ending', listings: endingSoon },
+    { key: 'new', listings: newest },
+    { key: 'popular', listings: popular },
+    { key: 'official', listings: official },
+    { key: 'user', listings: userListings },
+    { key: 'lowStart', listings: lowStartFiltered },
+  ]).map((section) => ({
+    ...section,
+    listings: section.listings.slice(0, section.key === 'official' ? 6 : 8),
+  }))
+
+  const endingSoonUnique = sections.find((s) => s.key === 'ending')!.listings
+  const newestUnique = sections.find((s) => s.key === 'new')!.listings
+  const popularUnique = sections.find((s) => s.key === 'popular')!.listings
+  const officialUnique = sections.find((s) => s.key === 'official')!.listings
+  const userListingsUnique = sections.find((s) => s.key === 'user')!.listings
+  const lowStartUnique = sections.find((s) => s.key === 'lowStart')!.listings
 
   const hasAny =
-    endingSoon.length + newest.length + popular.length + official.length + userListings.length > 0
+    endingSoonUnique.length +
+      newestUnique.length +
+      popularUnique.length +
+      officialUnique.length +
+      userListingsUnique.length >
+    0
 
   return (
     <div className="space-y-10 pb-4">
@@ -32,13 +57,13 @@ export async function AuctionHomePage() {
         <EmptyAuctionHome />
       ) : (
         <>
-          <Section title="Hamarosan lejár" listings={endingSoon} href="/auction/search?sort=ending" />
-          <Section title="Legújabb aukciók" listings={newest} href="/auction/search?sort=new" />
-          <Section title="Legtöbb licit" listings={popular} href="/auction/search?sort=popular" />
-          <Section title="Gulumen válogatás" listings={official} />
-          <Section title="Közösségi aukciók" listings={userListings} />
-          {lowStartFiltered.length > 0 && (
-            <Section title="Barátságos kikiáltási ár" listings={lowStartFiltered} />
+          <Section title="Hamarosan lejár" listings={endingSoonUnique} href="/auction/search?sort=ending" />
+          <Section title="Legújabb aukciók" listings={newestUnique} href="/auction/search?sort=new" />
+          <Section title="Legtöbb licit" listings={popularUnique} href="/auction/search?sort=popular" />
+          <Section title="Gulumen válogatás" listings={officialUnique} />
+          <Section title="Közösségi aukciók" listings={userListingsUnique} />
+          {lowStartUnique.length > 0 && (
+            <Section title="Barátságos kikiáltási ár" listings={lowStartUnique} />
           )}
         </>
       )}

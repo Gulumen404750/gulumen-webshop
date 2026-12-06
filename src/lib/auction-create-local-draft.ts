@@ -1,5 +1,33 @@
 export const AUCTION_CREATE_DRAFT_KEY = 'gulumen-auction-listing-draft'
 
+/** Egy közzétételi folyamat – dupla kattintás / újrapróbálás ugyanazt a hirdetést adja vissza. */
+export const AUCTION_CREATE_PUBLISH_IDEM_KEY = 'gulumen-auction-listing-publish-idem'
+
+export function readOrCreateAuctionPublishIdempotencyKey(): string {
+  if (typeof window === 'undefined') return ''
+  try {
+    const existing = sessionStorage.getItem(AUCTION_CREATE_PUBLISH_IDEM_KEY)?.trim()
+    if (existing) return existing
+    const created =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `idem-${Date.now()}`
+    sessionStorage.setItem(AUCTION_CREATE_PUBLISH_IDEM_KEY, created)
+    return created
+  } catch {
+    return `idem-${Date.now()}`
+  }
+}
+
+export function clearAuctionPublishIdempotencyKey(): void {
+  if (typeof window === 'undefined') return
+  try {
+    sessionStorage.removeItem(AUCTION_CREATE_PUBLISH_IDEM_KEY)
+  } catch {
+    // ignore
+  }
+}
+
 /** Új hirdetés: üres piszkozat (nem folytatja a régit). */
 export const AUCTION_CREATE_NEW_HREF = '/auction/create?new=1'
 
