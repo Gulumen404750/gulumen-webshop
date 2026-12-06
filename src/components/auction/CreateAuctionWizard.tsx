@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AuctionImageUploader,
   type AuctionImageSlot,
@@ -25,6 +25,13 @@ import {
 } from '@/lib/auction-create-local-draft'
 import { wizardStepFromSearch, writeWizardStepUrl } from '@/lib/auction-create-wizard-history'
 import type { AuctionSaleMode } from '@/lib/auction-listing-sale-mode'
+import {
+  AuctionCreateShippingStep,
+  shippingKeysToOffered,
+} from '@/components/auction/AuctionCreateShippingStep'
+import type { MarketplaceShippingCatalog } from '@/lib/shipping/marketplace-shipping-catalog'
+import { computeShippingFeeHuf } from '@/lib/shipping/free-shipping-rules'
+import { deliveryMethodKey } from '@/lib/shipping/marketplace-delivery'
 
 const STEPS = ['Fotók', 'Termék', 'Aukció', 'Szállítás', 'Előnézet'] as const
 
@@ -36,7 +43,7 @@ type Draft = ListingProductDraft & {
   bidIncrementHuf: string
   durationDays: number
   shippingNote: string
-  sellerOffersFreeShipping: boolean
+  shippingMethodKeys: string[]
 }
 
 const emptyProduct = (): ListingProductDraft => ({
@@ -66,7 +73,7 @@ const emptyDraft = (): Draft => ({
   bidIncrementHuf: '',
   durationDays: 7,
   shippingNote: '',
-  sellerOffersFreeShipping: false,
+  shippingMethodKeys: [],
 })
 
 function migrateDraft(raw: Record<string, unknown>): Draft {
@@ -99,6 +106,9 @@ function migrateDraft(raw: Record<string, unknown>): Draft {
       raw.aiVisionCache && typeof raw.aiVisionCache === 'object'
         ? (raw.aiVisionCache as Draft['aiVisionCache'])
         : undefined,
+    shippingMethodKeys: Array.isArray(raw.shippingMethodKeys)
+      ? (raw.shippingMethodKeys as string[])
+      : [],
   }
 }
 
@@ -110,11 +120,30 @@ export function CreateAuctionWizard() {
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [uploadBusy, setUploadBusy] = useState(false)
+  const [shippingCatalog, setShippingCatalog] = useState<MarketplaceShippingCatalog | null>(null)
   const draftReadyRef = useRef(false)
   const skipHistoryWriteRef = useRef(false)
   const bootOnceRef = useRef(false)
   const stepRef = useRef(0)
   stepRef.current = step
+
+  useEffect(() => {
+    if (step !== 4 || shippingCatalog) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await fetch('/api/shipping/marketplace-catalog?country=HU')
+        if (!res.ok) return
+        const data = (await res.json()) as MarketplaceShippingCatalog
+        if (!cancelled) setShippingCatalog(data)
+      } catch {
+        /* preview fee optional */
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [step, shippingCatalog])
 
   useEffect(() => {
     if (bootOnceRef.current) return
@@ -212,6 +241,11 @@ export function CreateAuctionWizard() {
       setStep(1)
       return
     }
+    if (draft.shippingMethodKeys.length === 0) {
+      setError('shipping_methods_required')
+      setStep(3)
+      return
+    }
     const color =
       draft.colorIds.length > 0 ? draft.colorIds.map((id) => colorLabel(id, locale)).join(', ') : undefined
     const material = draft.materials.length ? draft.materials.join(', ') : undefined
@@ -247,8 +281,8 @@ export function CreateAuctionWizard() {
         coverImage: orderedUrls[0],
         images: orderedUrls,
         shippingOptions: {
-          note: draft.shippingNote,
-          sellerOffersFreeShipping: draft.sellerOffersFreeShipping,
+          note: draft.shippingNote || undefined,
+          offeredDeliveryMethods: shippingKeysToOffered(draft.shippingMethodKeys),
         },
         aiLearning: draft.aiVisionCache
           ? {
@@ -308,8 +342,44 @@ export function CreateAuctionWizard() {
   }
 
   function nextStep() {
+    if (step === 3 && draft.shippingMethodKeys.length === 0) {
+      setError('Válassz legalább egy szállítási módot.')
+      return
+    }
     goToStep(step + 1, 'push')
   }
+
+  const merchandiseHuf =
+    draft.saleMode === 'fixed_price' ? draft.fixedPriceHuf : draft.startPriceHuf
+  const shippingPreview = useMemo(() => {
+    const shopFreeWouldApply =
+      computeShippingFeeHuf({
+        channel: 'shop',
+        merchandiseTotalHuf: merchandiseHuf,
+        countryCode: 'HU',
+      }) === 0
+    const lines: Array<{ label: string; feeHuf: number }> = []
+    if (shippingCatalog) {
+      for (const key of draft.shippingMethodKeys) {
+        const opt = shippingCatalog.options.find(
+          (o) => o.active && deliveryMethodKey(o.carrierId, o.kind) === key
+        )
+        if (opt?.feeHuf != null) {
+          lines.push({
+            label: `${opt.carrierLabel} – ${opt.kindLabel}`,
+            feeHuf: opt.feeHuf,
+          })
+        }
+      }
+    }
+    const fees = lines.map((l) => l.feeHuf)
+    return {
+      lines,
+      minFeeHuf: fees.length ? Math.min(...fees) : null,
+      maxFeeHuf: fees.length ? Math.max(...fees) : null,
+      shopFreeWouldApply,
+    }
+  }, [draft.shippingMethodKeys, merchandiseHuf, shippingCatalog])
 
   function switchSaleMode(mode: AuctionSaleMode) {
     setDraft((d) => {
@@ -452,18 +522,15 @@ export function CreateAuctionWizard() {
       )}
 
       {step === 3 && (
-        <section className="space-y-3">
-          <p className="text-sm text-muted">Add meg a szállítási lehetőségeket (csomagpont, futár, személyes átvétel).</p>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={draft.sellerOffersFreeShipping}
-              onChange={(e) => setDraft((d) => ({ ...d, sellerOffersFreeShipping: e.target.checked }))}
-            />
-            Ingyenes szállítást vállalok (a webshop 25 000 Ft küszöb nem vonatkozik automatikusan)
-          </label>
-          <Field label="Szállítás" value={draft.shippingNote} onChange={(v) => setDraft((d) => ({ ...d, shippingNote: v }))} multiline />
-        </section>
+        <AuctionCreateShippingStep
+          selectedKeys={draft.shippingMethodKeys}
+          onSelectedKeysChange={(shippingMethodKeys) =>
+            setDraft((d) => ({ ...d, shippingMethodKeys }))
+          }
+          note={draft.shippingNote}
+          onNoteChange={(shippingNote) => setDraft((d) => ({ ...d, shippingNote }))}
+          onCatalogLoaded={setShippingCatalog}
+        />
       )}
 
       {step === 4 && (
@@ -497,6 +564,31 @@ export function CreateAuctionWizard() {
             </p>
           )}
           <p>{orderedUrls.length} fotó</p>
+          {shippingPreview.lines.length > 0 && (
+            <div className="rounded-xl border border-[var(--border)] p-3 space-y-1">
+              <p className="font-semibold text-foreground">Szállítás (a vevő fizeti, fizetés előtt)</p>
+              <ul className="text-muted space-y-0.5">
+                {shippingPreview.lines.map((line) => (
+                  <li key={line.label}>
+                    {line.label}: {line.feeHuf.toLocaleString('hu-HU')} Ft
+                  </li>
+                ))}
+              </ul>
+              {shippingPreview.minFeeHuf != null && shippingPreview.lines.length > 1 && (
+                <p className="text-xs text-muted">
+                  Összesen a vevőnek: termék +{' '}
+                  {shippingPreview.minFeeHuf.toLocaleString('hu-HU')}–
+                  {shippingPreview.maxFeeHuf!.toLocaleString('hu-HU')} Ft szállítás.
+                </p>
+              )}
+              {shippingPreview.shopFreeWouldApply && (
+                <p className="text-xs text-amber-700 dark:text-amber-400">
+                  A webshopban ez az ár ingyenes szállítást adna – a piactéren a szállítási díj ettől függetlenül
+                  külön fizetendő.
+                </p>
+              )}
+            </div>
+          )}
           {error && <p className="text-red-600">{error}</p>}
         </section>
       )}
