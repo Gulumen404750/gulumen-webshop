@@ -441,7 +441,8 @@ export async function setAuctionAutoBid(input: {
     ok: true as const,
     proxyOnly: false as const,
     maxAmountHuf,
-    ...bidResult,
+    bidId: bidResult.bidId,
+    duplicate: bidResult.duplicate,
     message: `Automatikus licit aktív, maximum: ${maxAmountHuf.toLocaleString('hu-HU')} Ft.`,
   }
 }

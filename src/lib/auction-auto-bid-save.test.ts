@@ -16,6 +16,7 @@ describe('planAutoBidSave', () => {
     expect(plan.ok).toBe(true)
     if (!plan.ok) return
     expect(plan.mode).toBe('proxy_only')
+    if (plan.mode !== 'proxy_only') return
     expect(plan.message).toMatch(/Automatikus licit aktív, maximum: 1[\s\u00a0]?600 Ft\./)
   })
 
@@ -43,6 +44,7 @@ describe('planAutoBidSave', () => {
     expect(plan.ok).toBe(true)
     if (!plan.ok) return
     expect(plan.mode).toBe('proxy_and_opening_bid')
+    if (plan.mode !== 'proxy_and_opening_bid') return
     expect(plan.openingBidHuf).toBe(1100)
   })
 })
