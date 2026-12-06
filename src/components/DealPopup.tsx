@@ -14,8 +14,12 @@ import { useSaleActive } from '@/hooks/useSaleActive'
 import { getSaleDiscountPercent } from '@/lib/storefront-config'
 import type { Product } from '@/lib/data'
 import { shopDealsListHref } from '@/lib/shop-deals-category'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 
 const STORAGE_KEY = 'gulumen-deal-popup-closed'
+
+/** Webshop / aukció fejléc z-[300] – a popup és bezáró gomb mindig fölötte. */
+export const DEAL_POPUP_Z = 400
 
 type PopupConfig = {
   enabled: boolean
@@ -72,7 +76,9 @@ export function DealPopup() {
       }
     }
     fetchPopup()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [suppressOnPath])
 
   const close = () => {
@@ -88,26 +94,42 @@ export function DealPopup() {
     config?.enabled &&
     products.length > 0
 
+  useBodyScrollLock(Boolean(show))
+
   if (!show) return null
 
+  const title = config?.title?.trim() || t('dealPopup.titleFallback')
+
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div
+      className="fixed inset-0 flex items-center justify-center p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      style={{ zIndex: DEAL_POPUP_Z }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deal-popup-title"
+    >
       <div className="absolute inset-0 bg-black/50" onClick={close} aria-hidden />
-      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-auto rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-xl">
-        <button
-          type="button"
-          onClick={close}
-          className="absolute top-4 right-4 z-10 p-2 rounded-full text-muted hover:text-foreground hover:bg-[var(--border)] transition-colors"
-          aria-label={t('buttons.close')}
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-        <div className="p-6 pt-12">
-          <h2 className="font-heading text-xl font-bold text-foreground mb-4 text-center">
-            {config?.title?.trim() || t('dealPopup.titleFallback')}
+      <div className="relative flex w-full max-w-2xl max-h-[min(90dvh,100%)] flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-xl">
+        <div className="relative z-20 shrink-0 grid grid-cols-[minmax(2.75rem,auto)_1fr_minmax(2.75rem,auto)] items-center gap-1 border-b border-[var(--border)] bg-[var(--card-bg)] px-2 py-2">
+          <div className="min-w-[2.75rem]" aria-hidden />
+          <h2
+            id="deal-popup-title"
+            className="font-heading text-base sm:text-xl font-bold text-foreground text-center leading-tight px-1 line-clamp-2"
+          >
+            {title}
           </h2>
+          <button
+            type="button"
+            onClick={close}
+            className="justify-self-end flex min-h-11 min-w-11 items-center justify-center rounded-full text-foreground hover:bg-[var(--border)] transition-colors touch-manipulation"
+            aria-label={t('buttons.close')}
+          >
+            <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
           <p className="text-muted text-sm text-center mb-6">
             {config?.description?.trim() || t('dealPopup.descriptionFallback')}
           </p>
@@ -118,11 +140,11 @@ export function DealPopup() {
               </div>
             ))}
           </div>
-          <div className="mt-6 text-center">
+          <div className="mt-6 pb-1 text-center">
             <Link
               href={shopDealsListHref('/shop')}
               onClick={close}
-              className="inline-block px-6 py-2 bg-accent text-white font-heading font-semibold rounded-lg hover:opacity-90 transition-opacity text-sm"
+              className="inline-block px-6 py-2.5 bg-accent text-white font-heading font-semibold rounded-lg hover:opacity-90 transition-opacity text-sm"
             >
               {t('dealPopup.viewAllDeals')}
             </Link>
