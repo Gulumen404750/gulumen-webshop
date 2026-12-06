@@ -2,10 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { logAdminAction } from '@/lib/admin-audit'
 import type { AdminActor } from '@/lib/admin-rbac'
 import { revalidateShopProducts } from '@/lib/revalidate-shop'
-
-export function computeSaleDiscountPriceHuf(priceHuf: number, percentOff: number): number {
-  return Math.max(0, Math.round(priceHuf * (1 - percentOff / 100)))
-}
+import { computeSaleDiscountPriceHuf } from '@/lib/sale-discount-price'
 
 export type BulkSaleItemResult =
   | { id: string; name: string; ok: true }

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { AdminProductsListSkeleton } from '@/components/AdminTableSkeleton'
 import { AdminBudapestDateTimeFields } from '@/components/admin/AdminBudapestDateTimeFields'
 import { adminSalePhaseLabel, getAdminSalePhase } from '@/lib/admin-sale-phase'
-import { computeSaleDiscountPriceHuf } from '@/lib/admin-bulk-sale'
+import { computeSaleDiscountPriceHuf } from '@/lib/sale-discount-price'
 
 type Product = {
   id: string
