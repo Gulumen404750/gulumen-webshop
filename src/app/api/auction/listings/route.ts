@@ -9,6 +9,7 @@ import { mergeFreeShippingRules } from '@/lib/shipping/free-shipping-settings'
 import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 import { auctionExperienceOpenForRequest } from '@/lib/auction-access'
 import { ensureAuctionListingTranslations } from '@/lib/auction-listing-translate'
+import { getIdempotencyKey, getIdempotentResponse, setIdempotentResponse } from '@/lib/idempotency'
 
 export async function GET(request: Request) {
   const url = new URL(request.url)
@@ -77,6 +78,15 @@ export async function POST(request: Request) {
     )
   }
 
+  const idempotencyKey = getIdempotencyKey(request)
+  const idemStoreKey = idempotencyKey ? `auction-listing-create:${userId}:${idempotencyKey}` : null
+  if (idemStoreKey) {
+    const cached = await getIdempotentResponse(idemStoreKey)
+    if (cached) {
+      return NextResponse.json(cached.body, { status: cached.status, headers: cached.headers })
+    }
+  }
+
   const displayName = session?.email?.split('@')[0] ?? 'Eladó'
   const listing = await createAuctionListing({
     userId,
@@ -134,5 +144,9 @@ export async function POST(request: Request) {
   }
 
   const translations = await ensureAuctionListingTranslations(listing.id)
-  return NextResponse.json({ listing, translations }, { status: 201 })
+  const responseBody = { listing, translations }
+  if (idemStoreKey) {
+    await setIdempotentResponse(idemStoreKey, responseBody, 201)
+  }
+  return NextResponse.json(responseBody, { status: 201 })
 }

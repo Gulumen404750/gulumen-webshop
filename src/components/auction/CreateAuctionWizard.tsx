@@ -20,8 +20,10 @@ import { colorLabel, conditionLabel } from '@/lib/auction-listing-taxonomy'
 import {
   AUCTION_CREATE_DRAFT_KEY,
   buildAuctionCreateDraftSnapshot,
+  clearAuctionPublishIdempotencyKey,
   hydrateAuctionImageSlots,
   readAuctionCreateWizardStep,
+  readOrCreateAuctionPublishIdempotencyKey,
 } from '@/lib/auction-create-local-draft'
 import { wizardStepFromSearch, writeWizardStepUrl } from '@/lib/auction-create-wizard-history'
 import type { AuctionSaleMode } from '@/lib/auction-listing-sale-mode'
@@ -134,6 +136,8 @@ export function CreateAuctionWizard() {
   const [brokenPreviewImageIds, setBrokenPreviewImageIds] = useState<Set<string>>(() => new Set())
   const [productFieldErrors, setProductFieldErrors] = useState<AuctionListingProductFieldErrors>({})
   const [productFocusField, setProductFocusField] = useState<AuctionListingProductField | null>(null)
+  const [publishing, setPublishing] = useState(false)
+  const publishInFlightRef = useRef(false)
   const draftReadyRef = useRef(false)
   const skipHistoryWriteRef = useRef(false)
   const bootOnceRef = useRef(false)
@@ -274,6 +278,7 @@ export function CreateAuctionWizard() {
   }
 
   async function publish() {
+    if (publishInFlightRef.current || publishing) return
     setError('')
     if (!photosStepReady()) {
       setError(t('auction.upload.publishNeedPhotos'))
@@ -296,9 +301,17 @@ export function CreateAuctionWizard() {
     const condition =
       draft.conditionId ? conditionLabel(draft.conditionId, locale) : undefined
 
-    const res = await fetch('/api/auction/listings', {
+    publishInFlightRef.current = true
+    setPublishing(true)
+    const publishIdempotencyKey = readOrCreateAuctionPublishIdempotencyKey()
+    let res: Response
+    try {
+      res = await fetch('/api/auction/listings', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': publishIdempotencyKey,
+      },
       body: JSON.stringify({
         title: draft.title.trim(),
         description: draft.description.trim(),
@@ -349,6 +362,10 @@ export function CreateAuctionWizard() {
           : undefined,
       }),
     })
+    } finally {
+      publishInFlightRef.current = false
+      setPublishing(false)
+    }
     const data: {
       error?: string
       wizardStep?: number
@@ -380,6 +397,7 @@ export function CreateAuctionWizard() {
       return
     }
     localStorage.removeItem(AUCTION_CREATE_DRAFT_KEY)
+    clearAuctionPublishIdempotencyKey()
     router.push(`/auction/${data.listing?.id ?? ''}`)
   }
 
@@ -739,8 +757,13 @@ export function CreateAuctionWizard() {
             Tovább
           </button>
         ) : (
-          <button type="button" onClick={publish} className="px-4 py-2 rounded-xl bg-violet-600 text-white font-semibold">
-            Közzététel
+          <button
+            type="button"
+            onClick={publish}
+            disabled={publishing}
+            className="px-4 py-2 rounded-xl bg-violet-600 text-white font-semibold disabled:opacity-60"
+          >
+            {publishing ? 'Közzététel…' : 'Közzététel'}
           </button>
         )}
       </div>
