@@ -5,7 +5,11 @@ import { useRouter } from 'next/navigation'
 import { AuctionBetaActionNotice } from '@/components/auction/AuctionBetaActionNotice'
 import { formatAuctionListingMoney, normalizeAuctionListingCurrency } from '@/lib/auction-bid-currency'
 import { computeProxyQuickPickAmounts } from '@/lib/auction-proxy-quick-picks'
-import { minimumNextBidHuf } from '@/lib/auction-increment'
+import {
+  formatBidIncrementLabelHuf,
+  minimumNextBidHuf,
+  snapshotAuctionBidRules,
+} from '@/lib/auction-increment'
 import { auctionBidUserMessage } from '@/lib/auction-bid-user-message'
 
 type Props = {
@@ -13,9 +17,13 @@ type Props = {
   startPriceHuf: number
   currentPriceHuf: number
   bidIncrementHuf: number | null
+  listingCreatedAt: string
   bidCount: number
   currency: string
   isOwnListing: boolean
+  viewerUserId: string | null
+  highBidderUserId: string | null
+  viewerAutoBidMaxHuf: number | null
 }
 
 export function AuctionBidPanel({
@@ -23,20 +31,44 @@ export function AuctionBidPanel({
   startPriceHuf,
   currentPriceHuf,
   bidIncrementHuf,
+  listingCreatedAt,
   bidCount,
   currency,
   isOwnListing,
+  viewerUserId,
+  highBidderUserId,
+  viewerAutoBidMaxHuf,
 }: Props) {
   const router = useRouter()
   const listingCurrency = normalizeAuctionListingCurrency(currency)
   const hasBids = bidCount > 0
-  const minBid = minimumNextBidHuf(currentPriceHuf, startPriceHuf, hasBids, bidIncrementHuf)
+  const createdAt = useMemo(() => new Date(listingCreatedAt), [listingCreatedAt])
+
+  const bidRules = useMemo(
+    () =>
+      snapshotAuctionBidRules({
+        startPriceHuf,
+        currentPriceHuf,
+        hasBids,
+        bidIncrementHuf,
+        listingCreatedAt: createdAt,
+      }),
+    [startPriceHuf, currentPriceHuf, hasBids, bidIncrementHuf, createdAt]
+  )
+
+  const minBid = bidRules.minimumNextBidHuf
+  const stepLabel = formatBidIncrementLabelHuf(bidRules, bidIncrementHuf)
 
   const [amount, setAmount] = useState(minBid)
-  const [maxProxy, setMaxProxy] = useState(() => minBid + computeDefaultProxyPad(minBid))
-  const maxProxyTouchedRef = useRef(false)
+  const [maxProxy, setMaxProxy] = useState(() =>
+    viewerAutoBidMaxHuf != null ? viewerAutoBidMaxHuf : minBid + computeDefaultProxyPad(minBid)
+  )
+  const maxProxyTouchedRef = useRef(viewerAutoBidMaxHuf != null)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
+
+  const isLeading = Boolean(viewerUserId && highBidderUserId === viewerUserId)
 
   const quickPickAmounts = useMemo(
     () =>
@@ -45,26 +77,29 @@ export function AuctionBidPanel({
         currentPriceHuf,
         bidCount,
         bidIncrementHuf,
+        listingCreatedAt: createdAt,
       }),
-    [startPriceHuf, currentPriceHuf, bidCount, bidIncrementHuf]
+    [startPriceHuf, currentPriceHuf, bidCount, bidIncrementHuf, createdAt]
   )
 
   useEffect(() => {
-    const nextMin = minimumNextBidHuf(currentPriceHuf, startPriceHuf, hasBids, bidIncrementHuf)
-    setAmount((prev) => (prev < nextMin ? nextMin : prev))
-    if (!maxProxyTouchedRef.current) {
-      setMaxProxy(nextMin + computeDefaultProxyPad(nextMin))
+    if (viewerAutoBidMaxHuf != null) {
+      setMaxProxy(viewerAutoBidMaxHuf)
+      maxProxyTouchedRef.current = true
     }
-  }, [currentPriceHuf, startPriceHuf, hasBids, bidIncrementHuf])
+  }, [viewerAutoBidMaxHuf])
 
-  const amountLabel =
-    listingCurrency === 'HUF' ? 'Licit (Ft)' : `Licit (${listingCurrency})`
-  const proxyLabel =
-    listingCurrency === 'HUF' ? 'Automatikus max (Ft)' : `Automatikus max (${listingCurrency})`
+  useEffect(() => {
+    setAmount((prev) => (prev < minBid ? minBid : prev))
+    if (!maxProxyTouchedRef.current) {
+      setMaxProxy(minBid + computeDefaultProxyPad(minBid))
+    }
+  }, [minBid])
 
   async function placeBid() {
     setLoading(true)
     setError('')
+    setSuccess('')
     try {
       const res = await fetch(`/api/auction/listings/${listingId}/bids`, {
         method: 'POST',
@@ -88,6 +123,7 @@ export function AuctionBidPanel({
   async function saveProxy() {
     setLoading(true)
     setError('')
+    setSuccess('')
     try {
       const res = await fetch(`/api/auction/listings/${listingId}/proxy`, {
         method: 'PUT',
@@ -99,6 +135,9 @@ export function AuctionBidPanel({
         setError(auctionBidUserMessage(data))
         return
       }
+      if (typeof data.message === 'string' && data.message.trim()) {
+        setSuccess(data.message.trim())
+      }
       router.refresh()
     } finally {
       setLoading(false)
@@ -108,7 +147,7 @@ export function AuctionBidPanel({
   if (isOwnListing) {
     return (
       <div className="rounded-xl border border-[var(--border)] p-4">
-        <p className="text-sm text-muted">Ez a saját hirdetésed.</p>
+        <p className="text-sm text-muted">Ez a saját hirdetésed. Saját hirdetésre nem licitálhatsz.</p>
       </div>
     )
   }
@@ -116,8 +155,28 @@ export function AuctionBidPanel({
   return (
     <div className="rounded-xl border border-[var(--border)] p-4 space-y-4">
       <AuctionBetaActionNotice />
+      <p className="text-sm text-muted">
+        Licitlépcső: <span className="font-medium text-foreground">{stepLabel}</span>
+        {' · '}
+        Következő megengedett licit:{' '}
+        <span className="font-medium text-foreground">
+          {minBid.toLocaleString('hu-HU')} Ft
+        </span>
+      </p>
+      {isLeading && (
+        <p className="text-sm text-emerald-700 dark:text-emerald-400">Te vezetsz ezen az aukción.</p>
+      )}
+      {viewerAutoBidMaxHuf != null && (
+        <p className="text-sm text-foreground">
+          Automatikus maximumod (csak neked látszik):{' '}
+          <span className="font-semibold">
+            {viewerAutoBidMaxHuf.toLocaleString('hu-HU')} Ft
+          </span>
+        </p>
+      )}
       <MotionBidField
-        label={amountLabel}
+        label="Kézi licit (Ft)"
+        hint={`Minimum: ${minBid.toLocaleString('hu-HU')} Ft`}
         value={amount}
         onChange={setAmount}
         onSubmit={placeBid}
@@ -144,7 +203,8 @@ export function AuctionBidPanel({
           </div>
         )}
         <MotionBidField
-          label={proxyLabel}
+          label="Automatikus maximum (Ft)"
+          hint={`Lépés: ${bidRules.bidIncrementHuf.toLocaleString('hu-HU')} Ft · következő licit: ${minBid.toLocaleString('hu-HU')} Ft`}
           value={maxProxy}
           onChange={(v) => {
             maxProxyTouchedRef.current = true
@@ -155,6 +215,7 @@ export function AuctionBidPanel({
           button="Robot beállítása"
         />
       </div>
+      {success && <p className="text-sm text-emerald-700 dark:text-emerald-400">{success}</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
     </div>
   )
@@ -168,6 +229,7 @@ function computeDefaultProxyPad(minBid: number): number {
 
 function MotionBidField({
   label,
+  hint,
   value,
   onChange,
   onSubmit,
@@ -175,6 +237,7 @@ function MotionBidField({
   button,
 }: {
   label: string
+  hint?: string
   value: number
   onChange: (n: number) => void
   onSubmit: () => void
@@ -185,6 +248,7 @@ function MotionBidField({
     <div className="flex flex-wrap items-end gap-3">
       <label className="flex flex-col text-sm gap-1">
         {label}
+        {hint ? <span className="text-xs text-muted font-normal">{hint}</span> : null}
         <input
           type="number"
           className="rounded-lg border border-[var(--border)] px-3 py-2 bg-background"
