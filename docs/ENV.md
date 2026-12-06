@@ -153,6 +153,7 @@ DATABASE_URL="postgresql://user:password@host:5432/dbname?sslmode=require"
 | `GULUMEN_AI_BACKUP_DIR` | opcionális | Lokális mentés, ha nincs Bunny. |
 | `GULUMEN_AI_OWNED_LEARNING_LIVE` | éles javasolt `true` | Tulajdonosi tanulás: shop katalógus → tudásbázis (`syncCatalogToKnowledge`), oktató dokumentumok – **nem** felhasználói hozzájárulástól függ. Cron: `GET /api/cron/gulumen-ai-learning`. |
 | `GULUMEN_AI_TRAINING_COLLECTION_LIVE` | **false** alap | `true` csak jogi jóváhagyás után – felhasználói tanulási adatgyűjtés (hozzájárulás + env). Admin azonnali szünet: `/admin/dashboard/gulumen-ai/consent`. |
+| `GULUMEN_AI_LEARNING_LAB` | **false** | `1` = `/ai-tanitas/proba` + `/api/gulumen-ai/learning-lab` (nem `gulumen.com`). |
 | `AUCTION_VISION_API_URL` + `AUCTION_VISION_API_KEY` | opcionális | Saját/Gulumen vision fallback OpenAI nélkül – **nem** külön előfizetés szükséges, ha van `OPENAI_API_KEY`. |
 | `STRIPE_SECRET_KEY` (`sk_test_…`) | staging | Connect teszt checkout – éles `sk_live_` külön OK. |
 | `STRIPE_CONNECT_ACCOUNT_ID` | staging | Opcionális connected account destination. |

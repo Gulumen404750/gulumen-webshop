@@ -86,40 +86,10 @@ export async function POST(request: Request) {
   const sellerHint = typeof body.sellerHint === 'string' ? body.sellerHint : undefined
   const suggestion = await analyzeListingFromImages(inputRefs, { sellerHint, userId })
   if (!suggestion) {
-    void import('@/lib/gulumen-ai/experience').then(({ recordVisionAnalysisExperience }) =>
-      recordVisionAnalysisExperience({
-        userId,
-        success: false,
-        imageFingerprint: fingerprint,
-        errorCode: 'vision_unavailable',
-      })
-    )
     return NextResponse.json({ ok: false, error: 'vision_unavailable' }, { status: 503 })
   }
 
-  void import('@/lib/gulumen-ai/experience').then(({ recordVisionAnalysisExperience }) =>
-    recordVisionAnalysisExperience({
-      userId,
-      success: true,
-      suggestion,
-      imageFingerprint: fingerprint,
-    })
-  )
-
   await setCachedListingVision(fingerprint, suggestion, suggestion.provider)
-  void import('@/lib/gulumen-ai/training-consent').then(async ({ userMayContributeToAiTraining }) => {
-    if (!(await userMayContributeToAiTraining(userId))) return
-    try {
-      const mod = '@' + '/lib/gulumen-ai/learning-image-store'
-      const { archiveLearningImagesFromUrls } = await import(/* @vite-ignore */ mod)
-      await archiveLearningImagesFromUrls(imageUrls, {
-        uploaderUserId: userId,
-        consentBasis: 'ai_training_consent',
-      })
-    } catch {
-      /* központi képtár nem minden deployban */
-    }
-  })
   await logAuctionVisionUsage({
     userId,
     imageCount: imageUrls.length,
