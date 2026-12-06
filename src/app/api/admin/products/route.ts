@@ -59,6 +59,9 @@ export async function GET(request: Request) {
     where.archived = false
   } else if (status === 'archived') {
     where.archived = true
+  } else if (status === 'onsale') {
+    where.onSale = true
+    where.discountPriceHuf = { not: null }
   } else if (activeStr === 'true') {
     where.active = true
   } else if (activeStr === 'false') {

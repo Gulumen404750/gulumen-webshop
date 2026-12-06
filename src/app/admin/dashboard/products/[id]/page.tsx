@@ -18,6 +18,7 @@ import { cleanCdnUrl, cleanCdnUrls } from '@/lib/cdn'
 import { UNLIMITED_STOCK_VALUE } from '@/lib/data'
 import { slugifyProduct } from '@/lib/slug'
 import { AdminShopVariantsEditor } from '@/components/admin/AdminShopVariantsEditor'
+import { AdminBudapestDateTimeFields } from '@/components/admin/AdminBudapestDateTimeFields'
 
 type Product = {
   id: string
@@ -78,6 +79,7 @@ export default function AdminProductEditPage() {
   const [message, setMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(null)
   const [slugTouched, setSlugTouched] = useState(false)
   const [skuGenerating, setSkuGenerating] = useState(false)
+  const [saleDateError, setSaleDateError] = useState<string | null>(null)
 
   useEffect(() => {
     if (isNew) return
@@ -129,9 +131,41 @@ export default function AdminProductEditPage() {
     return Math.floor(n)
   }
 
+  const reloadProduct = async () => {
+    if (isNew) return
+    const res = await fetch(`/api/admin/products/${id}`, { credentials: 'include' })
+    const data: { product?: Product } = await res.json().catch(() => ({}))
+    if (data.product) {
+      const stock = data.product.stock
+      const unlimited = stock == null || stock < 0
+      setStockInput(unlimited ? '' : String(stock))
+      setProduct((prev) => ({
+        ...prev,
+        ...data.product,
+        stock: unlimited ? null : stock,
+      }))
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!product) return
+    if (saleDateError) {
+      setMessage({ type: 'error', text: saleDateError })
+      return
+    }
+    if (product.onSale && product.type !== 'sourcing_deal') {
+      if (product.discountPriceHuf == null) {
+        setMessage({ type: 'error', text: 'Akciós ár megadása kötelező, ha az Akciós be van kapcsolva.' })
+        return
+      }
+      if (product.saleStartAt && product.saleEndAt) {
+        if (new Date(product.saleEndAt).getTime() <= new Date(product.saleStartAt).getTime()) {
+          setMessage({ type: 'error', text: 'Az akció vége későbbi legyen, mint a kezdete (Budapest idő).' })
+          return
+        }
+      }
+    }
     setSaving(true)
     setMessage(null)
     try {
@@ -253,13 +287,21 @@ export default function AdminProductEditPage() {
           setMessage({ type: 'error', text: 'Adatbázis nincs beállítva (DATABASE_URL).' })
           return
         }
-        setMessage({ type: 'error', text: data?.error || 'Hiba történt' })
+        const detail =
+          data?.details?.fieldErrors &&
+          Object.values(data.details.fieldErrors as Record<string, string[]>)
+            .flat()
+            .join(' ')
+        setMessage({ type: 'error', text: detail || data?.error || 'Hiba történt' })
         return
       }
-      setMessage({ type: 'ok', text: isNew ? 'Termék létrehozva.' : 'Mentve.' })
       if (isNew && data.product) {
+        setMessage({ type: 'ok', text: 'Termék létrehozva.' })
         setTimeout(() => router.push(`/admin/dashboard/products/${data.product.id}`), 800)
+        return
       }
+      await reloadProduct()
+      setMessage({ type: 'ok', text: 'Mentve.' })
     } finally {
       setSaving(false)
     }
@@ -757,24 +799,20 @@ export default function AdminProductEditPage() {
 
         {product?.onSale && product?.type !== 'sourcing_deal' && (
           <div className="grid gap-4 sm:grid-cols-2 border-t border-[var(--border)] pt-4">
-            <div>
-              <label className="block text-sm font-medium mb-1">Akció kezdete</label>
-              <input
-                value={product?.saleStartAt?.slice(0, 16) ?? ''}
-                onChange={(e) => setProduct((p) => ({ ...p, saleStartAt: e.target.value ? new Date(e.target.value).toISOString() : null }))}
-                type="datetime-local"
-                className="w-full rounded-lg border border-[var(--border)] bg-background px-3 py-2 text-foreground"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">Akció vége</label>
-              <input
-                value={product?.saleEndAt?.slice(0, 16) ?? ''}
-                onChange={(e) => setProduct((p) => ({ ...p, saleEndAt: e.target.value ? new Date(e.target.value).toISOString() : null }))}
-                type="datetime-local"
-                className="w-full rounded-lg border border-[var(--border)] bg-background px-3 py-2 text-foreground"
-              />
-            </div>
+            <AdminBudapestDateTimeFields
+              idPrefix="sale-start"
+              label="Akció kezdete"
+              valueIso={product?.saleStartAt ?? null}
+              onChangeIso={(iso) => setProduct((p) => ({ ...p, saleStartAt: iso }))}
+              onFieldError={(msg) => setSaleDateError(msg)}
+            />
+            <AdminBudapestDateTimeFields
+              idPrefix="sale-end"
+              label="Akció vége"
+              valueIso={product?.saleEndAt ?? null}
+              onChangeIso={(iso) => setProduct((p) => ({ ...p, saleEndAt: iso }))}
+              onFieldError={(msg) => setSaleDateError(msg)}
+            />
           </div>
         )}
 
