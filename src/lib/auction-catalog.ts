@@ -14,6 +14,7 @@ export type AuctionListingCardData = {
   currentPriceHuf: number
   bidIncrementHuf: number | null
   buyNowPriceHuf: number | null
+  saleMode: 'auction' | 'fixed_price'
   endsAt: string
   bidCount: number
   listingKind: string
@@ -38,6 +39,7 @@ type ListingRow = {
   buyNowPriceHuf: number | null
   endsAt: Date
   listingKind: string
+  saleMode: string
   category: string | null
   seller: { displayName: string }
   _count: { bids: number }
@@ -67,6 +69,7 @@ async function mapRow(row: ListingRow, locale?: string): Promise<AuctionListingC
     currentPriceHuf: row.currentPriceHuf,
     bidIncrementHuf: row.bidIncrementHuf,
     buyNowPriceHuf: row.buyNowPriceHuf,
+    saleMode: row.saleMode === 'fixed_price' ? 'fixed_price' : 'auction',
     endsAt: row.endsAt.toISOString(),
     bidCount: row._count.bids,
     listingKind: row.listingKind,

@@ -57,6 +57,26 @@ export function readAuctionCreateWizardStep(raw: Record<string, unknown>): numbe
   return Math.min(4, Math.max(0, Math.floor(step)))
 }
 
+function saleModePricingSnapshot(draft: Record<string, unknown>): Record<string, unknown> {
+  const saleMode = draft.saleMode === 'fixed_price' ? 'fixed_price' : 'auction'
+  if (saleMode === 'fixed_price') {
+    return {
+      saleMode,
+      fixedPriceHuf: typeof draft.fixedPriceHuf === 'number' ? draft.fixedPriceHuf : 1000,
+      startPriceHuf: 1000,
+      bidIncrementHuf: '',
+      durationDays: 7,
+    }
+  }
+  return {
+    saleMode: 'auction',
+    startPriceHuf: typeof draft.startPriceHuf === 'number' ? draft.startPriceHuf : 1000,
+    bidIncrementHuf: typeof draft.bidIncrementHuf === 'string' ? draft.bidIncrementHuf : '',
+    durationDays: typeof draft.durationDays === 'number' ? draft.durationDays : 7,
+    fixedPriceHuf: 0,
+  }
+}
+
 export function buildAuctionCreateDraftSnapshot<T extends Record<string, unknown>>(
   draft: T,
   wizardStep: number
@@ -64,8 +84,13 @@ export function buildAuctionCreateDraftSnapshot<T extends Record<string, unknown
   const images = Array.isArray(draft.images)
     ? serializeAuctionImagesForLocalDraft(draft.images as { id: string; url?: string }[])
     : []
+  const { reservePriceHuf: _r, buyNowPriceHuf: _b, ...rest } = draft as T & {
+    reservePriceHuf?: unknown
+    buyNowPriceHuf?: unknown
+  }
   return {
-    ...draft,
+    ...rest,
+    ...saleModePricingSnapshot(draft),
     images,
     wizardStep: Math.min(4, Math.max(0, wizardStep)),
   }
