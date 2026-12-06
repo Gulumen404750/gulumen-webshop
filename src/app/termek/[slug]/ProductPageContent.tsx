@@ -302,6 +302,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
         <div className="space-y-4">
           <div className="space-y-2">
             <div
+              data-product-gallery-main
               className={`w-full aspect-[3/4] rounded-xl border border-[var(--border)] bg-[var(--card-bg)] relative overflow-hidden ${
                 showSpinHero ? '' : 'cursor-zoom-in'
               }`}

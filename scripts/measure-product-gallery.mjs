@@ -40,7 +40,7 @@ async function measure(viewportName, contextOptions) {
   const navStart = Date.now()
   await page.goto(url, { waitUntil: 'domcontentloaded' })
 
-  const main = page.locator('.aspect-\\[3\\/4\\] img').first()
+  const main = page.locator('[data-product-gallery-main] img, div[class*="aspect-"] img.object-contain').first()
   await main.waitFor({ state: 'visible', timeout: 30_000 })
   const firstPaint = Date.now() - navStart
 
@@ -48,17 +48,22 @@ async function measure(viewportName, contextOptions) {
   const thumbCount = await thumbs.count()
   const swapMs = []
   for (let i = 1; i < Math.min(thumbCount, 4); i++) {
-    const beforeSrc = await main.getAttribute('src')
     const clickAt = Date.now()
     await thumbs.nth(i).click()
+    const needle = `-${i + 1}.webp`
     await page.waitForFunction(
-      ([el, prev]) => {
-        const img = document.querySelector('.aspect-\\[3\\/4\\] img')
-        if (!img || !img.complete) return false
-        const src = img.getAttribute('src')
-        return src && src !== prev && img.naturalWidth > 0
+      (part) => {
+        const root = document.querySelector('[data-product-gallery-main]')
+        const imgs = root
+          ? [...root.querySelectorAll('img')]
+          : [...document.querySelectorAll('div[class*="aspect-"] img.object-contain')]
+        return imgs.some((img) => {
+          if (!img.complete || img.naturalWidth <= 0) return false
+          const op = parseFloat(getComputedStyle(img).opacity || '0')
+          return op > 0.5 && img.src.includes(part)
+        })
       },
-      [null, beforeSrc],
+      needle,
       { timeout: 15_000 }
     )
     swapMs.push(Date.now() - clickAt)
@@ -71,8 +76,14 @@ async function measure(viewportName, contextOptions) {
     await thumbs.nth(3).click()
     await page.waitForFunction(
       () => {
-        const img = document.querySelector('.aspect-\\[3\\/4\\] img')
-        return img && img.complete && img.naturalWidth > 0
+        const root = document.querySelector('[data-product-gallery-main]')
+        const imgs = root
+          ? [...root.querySelectorAll('img')]
+          : [...document.querySelectorAll('div[class*="aspect-"] img.object-contain')]
+        return imgs.some((img) => {
+          if (!img.complete || img.naturalWidth <= 0) return false
+          return parseFloat(getComputedStyle(img).opacity || '0') > 0.5
+        })
       },
       { timeout: 15_000 }
     )
