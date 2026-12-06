@@ -1,9 +1,7 @@
 # 360° katalógus audit
 
 Forrás: https://www.gulumen.com/api/products
-Generálva: 2026-12-06T13:23:02.436Z
-
-> **Megjegyzés:** Az éles API válaszában jelenleg nincs kitöltött `modelUrl` / `images360` mező; az alábbi 5 terméknél a központi CDN GLB térkép (`product-turntable.ts`) adja a forgatható modellt. Új terméknél adminban `modelUrl` vagy ≥4 kockás `images360` elegendő — kódváltoztatás nélkül.
+Generálva: 2026-12-06T16:23:37.480Z
 
 ## Használható 360° / GLB (5)
 
