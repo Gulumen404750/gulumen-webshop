@@ -24,6 +24,24 @@ const nextConfig = {
       { protocol: 'http', hostname: 'localhost', pathname: '/**' },
     ],
   },
+  async rewrites() {
+    if (process.env.NODE_ENV !== 'production') return []
+    const rawHost =
+      process.env.NEXT_PUBLIC_BUNNY_CDN_HOST?.trim() ||
+      process.env.BUNNY_CDN_HOST?.trim() ||
+      'gulumen.b-cdn.net'
+    const cdnHost = rawHost.replace(/^https?:\/\//i, '').replace(/\/+$/, '')
+    const folder = (process.env.BUNNY_STORAGE_PATH || 'products').replace(/^\/+|\/+$/g, '')
+    if (process.env.LEGACY_UPLOADS_TO_CDN === 'false') return []
+    return {
+      afterFiles: [
+        {
+          source: '/uploads/:path*',
+          destination: `https://${cdnHost}/${folder}/:path*`,
+        },
+      ],
+    }
+  },
   async redirects() {
     return [
       // Angol / generikus termék-URL → hivatalos magyar termékoldal

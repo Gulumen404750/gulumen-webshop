@@ -1,5 +1,6 @@
 import { readFile } from 'fs/promises'
 import path from 'path'
+import { legacyUploadPathToCdnUrl } from '@/lib/cdn'
 import { UPLOAD_DIR } from '@/lib/image-optimize'
 import {
   isVisionFetchableUrl,
@@ -38,6 +39,8 @@ export async function resolveVisionImageForOpenAi(rawUrl: string): Promise<strin
   if (uploadsPath) {
     const dataUrl = await readLocalUploadAsDataUrl(uploadsPath)
     if (dataUrl) return dataUrl
+    const cdnUrl = legacyUploadPathToCdnUrl(uploadsPath)
+    if (cdnUrl && isVisionFetchableUrl(cdnUrl)) return cdnUrl
   }
 
   const accessible = toVisionAccessibleImageUrl(rawUrl)
