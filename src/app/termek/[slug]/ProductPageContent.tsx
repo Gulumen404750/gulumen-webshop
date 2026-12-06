@@ -21,20 +21,10 @@ import { ProductJsonLd } from '@/components/ProductJsonLd'
 import { ProductCard } from '@/components/ProductCard'
 import { ProductStaggerItem } from '@/components/ProductStaggerItem'
 import { Lightbox } from '@/components/Lightbox'
-import dynamic from 'next/dynamic'
-import { Product360Viewer } from '@/components/Product360Viewer'
-import { ProductSpinVideo } from '@/components/ProductSpinVideo'
-import { getProductSpinVideo } from '@/lib/product-turntable'
+import { ProductInteractiveMedia } from '@/components/ProductInteractiveMedia'
+import { productHasInteractiveSpin } from '@/lib/product-interactive-media'
 import { SoldImpactOverlay } from '@/components/SoldImpactOverlay'
 
-import { ModelLoadingPlaceholder } from '@/components/ModelLoadingPlaceholder'
-
-/** 3D model viewer csak kliensen, hogy ne váltsa ki a Node/V8 JIT hibát Windows alatt. */
-const ProductModelViewer = dynamic(
-  () => import('@/components/ProductModelViewer').then((m) => m.ProductModelViewer),
-  { ssr: false, loading: () => <ModelLoadingPlaceholder /> }
-)
-import { productHas3DViewer } from '@/lib/data'
 import {
   getAvailableColorVariants,
   shouldShowStorefrontColorPicker,
@@ -129,8 +119,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
   const [addQty, setAddQty] = useState(1)
   const [mainImageIndex, setMainImageIndex] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
-  const [view360Open, setView360Open] = useState(false)
-  const [show3DViewer, setShow3DViewer] = useState(false)
+  const [spinPaused, setSpinPaused] = useState(false)
   const isColorable = !!product.isColorable
   const availableColors = getAvailableColorVariants(product.colorImages, isColorable)
   const usesColorGalleries = hasAnyColorImages(product.colorImages)
@@ -154,9 +143,8 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
     images[mainImageIndex] || images[0] || (isValidImageUrl(normalizeImageUrl(product.image || '')) ? normalizeImageUrl(product.image) : '')
   )
   const hasMultipleImages = images.length > 1
-  const has360 = product.images360 && product.images360.length > 0
-  const has3DModel = productHas3DViewer(product)
-  const spinVideo = getProductSpinVideo(slug)
+  const hasInteractiveSpin = productHasInteractiveSpin(product)
+  const showSpinHero = hasInteractiveSpin && mainImageIndex === 0
 
   const saleActive = useSaleActive(product)
   const priceHuf = saleActive && product.discountPriceHuf ? product.discountPriceHuf : product.priceHuf
@@ -306,82 +294,32 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
         <div className="space-y-4">
           <div className="space-y-2">
-            {has3DModel && show3DViewer ? (
-              <div className="space-y-3">
-                <div className="relative aspect-[3/4] sm:aspect-square rounded-xl border border-[var(--border)] bg-[var(--card-bg)] overflow-hidden">
-                  <ProductModelViewer
-                    src={product.modelUrl!}
-                    alt={buildProductImageAlt(productName, { context: 'model3d' })}
-                    className="absolute inset-0 w-full h-full"
-                    selectedColorHex={selectedColor?.hex}
-                    enableFullscreen
-                  />
-                </div>
-                <p className="text-center text-sm text-muted">
-                  {t('product.view360Hint')}
-                </p>
-                {showColorPicker && (
-                  <div className="rounded-xl border border-accent/40 bg-accent/5 p-3 lg:hidden">
-                    <p className="text-sm font-medium text-foreground mb-2">
-                      {t('product.color')} * — {t('product.tapColorToTint')}
-                    </p>
-                    <div
-                      role="radiogroup"
-                      aria-label={t('product.color')}
-                      className="flex flex-wrap gap-2"
-                    >
-                      {availableColors.map((color) => {
-                        const colorName = getFilamentColorName(color, locale)
-                        const isSelected = selectedColor?.id === color.id
-                        return (
-                          <button
-                            key={`mobile-3d-${color.id}`}
-                            type="button"
-                            role="radio"
-                            onClick={() => handleSelectColor(color)}
-                            className={`flex items-center gap-2 rounded-lg border-2 px-3 py-1.5 text-sm transition-colors ${
-                              isSelected
-                                ? 'border-accent bg-accent/10 text-foreground'
-                                : 'border-[var(--border)] bg-[var(--card-bg)] text-foreground hover:border-accent/50'
-                            }`}
-                            aria-checked={isSelected}
-                            aria-label={colorName}
-                            title={colorName}
-                          >
-                            <span
-                              className="w-5 h-5 rounded-full shrink-0 border border-[var(--border)] shadow-inner"
-                              style={{ backgroundColor: color.hex }}
-                              aria-hidden
-                            />
-                            <span>{colorName}</span>
-                            {color.isBase && (
-                              <span className="text-[10px] uppercase tracking-wide font-semibold text-accent">
-                                {t('product.baseVariant')}
-                              </span>
-                            )}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShow3DViewer(false)}
-                  className="w-full text-sm text-accent hover:underline"
-                >
-                  ← {t('product.backToImage')}
-                </button>
-              </div>
-            ) : (
-              <div
-                className="w-full aspect-square rounded-xl border border-[var(--border)] bg-[var(--border)] relative overflow-hidden cursor-zoom-in"
-                onClick={() => setLightboxOpen(true)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => e.key === 'Enter' && setLightboxOpen(true)}
-                aria-label={t('product.openGallery')}
-              >
+            <div
+              className={`w-full aspect-[3/4] rounded-xl border border-[var(--border)] bg-[var(--card-bg)] relative overflow-hidden ${
+                showSpinHero ? '' : 'cursor-zoom-in'
+              }`}
+              {...(showSpinHero
+                ? {}
+                : {
+                    onClick: () => setLightboxOpen(true),
+                    role: 'button' as const,
+                    tabIndex: 0,
+                    onKeyDown: (e: React.KeyboardEvent) => e.key === 'Enter' && setLightboxOpen(true),
+                    'aria-label': t('product.openGallery'),
+                  })}
+            >
+              {showSpinHero && !showSoldOverlay ? (
+                <ProductInteractiveMedia
+                  product={product}
+                  productName={productName}
+                  posterUrl={cdnGalleryMainUrl(mainImage)}
+                  mode="page"
+                  paused={spinPaused}
+                  onPauseToggle={() => setSpinPaused((p) => !p)}
+                  selectedColorHex={selectedColor?.hex}
+                  className="absolute inset-0 w-full h-full"
+                />
+              ) : (
                 <SafeProductImage
                   src={cdnGalleryMainUrl(mainImage)}
                   alt={galleryMainAlt}
@@ -391,28 +329,13 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                   priority
                   optimize
                 />
-                {spinVideo && mainImageIndex === 0 && !showSoldOverlay && (
-                  <ProductSpinVideo
-                    webmUrl={spinVideo.webmUrl}
-                    mp4Url={spinVideo.mp4Url}
-                    poster={cdnGalleryMainUrl(mainImage)}
-                    className="absolute inset-0 z-[1]"
-                  />
-                )}
-                {showSoldOverlay && <SoldImpactOverlay className="rounded-xl" label={t('status.expired')} />}
-              </div>
+              )}
+              {showSoldOverlay && <SoldImpactOverlay className="rounded-xl" label={t('status.expired')} />}
+            </div>
+            {showSpinHero && (
+              <p className="text-center text-sm text-muted">{t('product.view360Hint')}</p>
             )}
-            {has3DModel && !show3DViewer && (
-              <button
-                type="button"
-                onClick={() => setShow3DViewer(true)}
-                className="w-full rounded-lg border-2 border-[var(--border)] bg-[var(--card-bg)] py-2.5 text-sm font-medium text-foreground hover:border-accent/50 hover:bg-[var(--border)] transition-colors"
-                aria-label={t('product.view3D')}
-              >
-                {t('product.view3D')}
-              </button>
-            )}
-            {showColorPicker && !show3DViewer && (
+            {showColorPicker && (
               <div className="rounded-xl border border-accent/40 bg-accent/5 p-3 lg:hidden">
                 <p className="text-sm font-medium text-foreground mb-2">
                   {t('product.color')} *
@@ -461,7 +384,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
               </div>
             )}
           </div>
-          {(hasMultipleImages || has360 || has3DModel) && (
+          {(hasMultipleImages || hasInteractiveSpin) && (
             <div className="flex gap-2 overflow-x-auto items-center">
               {images.slice(0, 12).map((img, i) => (
                 <button
@@ -489,26 +412,18 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                   />
                 </button>
               ))}
-              {has360 && (
+              {hasInteractiveSpin && mainImageIndex !== 0 && (
                 <button
                   type="button"
-                  onClick={() => setView360Open(true)}
+                  onClick={() => {
+                    setMainImageIndex(0)
+                    setSpinPaused(false)
+                  }}
                   className="w-20 h-20 shrink-0 rounded-lg border-2 border-[var(--border)] bg-[var(--card-bg)] hover:border-accent/50 flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-foreground"
-                  aria-label={t('product.view360')}
+                  aria-label={t('product.spin360')}
                 >
                   <span className="text-lg leading-none">360°</span>
-                  <span>{t('product.view360')}</span>
-                </button>
-              )}
-              {has3DModel && !show3DViewer && (
-                <button
-                  type="button"
-                  onClick={() => setShow3DViewer(true)}
-                  className="w-20 h-20 shrink-0 rounded-lg border-2 border-[var(--border)] bg-[var(--card-bg)] hover:border-accent/50 flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-foreground"
-                  aria-label={t('product.view3D')}
-                >
-                  <span className="text-lg leading-none">3D</span>
-                  <span>{t('product.view3D')}</span>
+                  <span>{t('product.spin360')}</span>
                 </button>
               )}
             </div>
@@ -520,13 +435,6 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
               currentIndex={mainImageIndex}
               onClose={() => setLightboxOpen(false)}
               onIndexChange={setMainImageIndex}
-            />
-          )}
-          {view360Open && has360 && product.images360 && (
-            <Product360Viewer
-              frames={product.images360}
-              productName={productName}
-              onClose={() => setView360Open(false)}
             />
           )}
         </div>
@@ -646,7 +554,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
               )}
               <p className="mt-2 text-sm text-foreground">
                 <strong>{t('product.inStock')}</strong>
-                {unlimitedStock || has3DModel
+                {unlimitedStock || hasInteractiveSpin
                   ? ` – ${t('product.inStockUnlimited')}`
                   : stockFromSource > 0
                     ? ` – ${t('product.inStockCount', { count: stockFromSource })}`
@@ -678,7 +586,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                         onChange={(e) => setAddQty(Math.min(maxAddable, Math.max(1, parseInt(e.target.value, 10) || 1)))}
                         className="rounded-lg border border-[var(--border)] bg-[var(--card-bg)] px-3 py-2 text-foreground min-w-[4rem]"
                       >
-                        {Array.from({ length: unlimitedStock || has3DModel ? Math.min(maxAddable, 99) : maxAddable }, (_, i) => i + 1).map((n) => (
+                        {Array.from({ length: unlimitedStock || hasInteractiveSpin ? Math.min(maxAddable, 99) : maxAddable }, (_, i) => i + 1).map((n) => (
                           <option key={n} value={n}>
                             {n}
                           </option>

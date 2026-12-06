@@ -29,10 +29,10 @@ const MAPPED = [
 ] as const
 
 describe('product turntable GLB config', () => {
-  it('is off, so no slug mounts a viewer', () => {
-    expect(PRODUCT_SPIN_ENABLED).toBe(false)
-    for (const slug of [...MAPPED, 'geometrikusvaza']) {
-      expect(getProductTurntable(slug)).toBeNull()
+  it('is on for mapped GLB slugs', () => {
+    expect(PRODUCT_SPIN_ENABLED).toBe(true)
+    for (const slug of MAPPED) {
+      expect(getProductTurntable(slug)?.glbUrl).toContain('.glb')
     }
   })
 

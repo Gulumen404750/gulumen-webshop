@@ -10,7 +10,7 @@ export const PRODUCT_GLB_CDN_ORIGIN = 'https://gulumen.b-cdn.net/3d-modellek'
  * A 3D-forgó ki van kapcsolva: a kártya és a termékoldal a stúdiófotót mutatja.
  * A térkép és a néző megmarad; true-ra állítva újra él.
  */
-export const PRODUCT_SPIN_ENABLED = false
+export const PRODUCT_SPIN_ENABLED = true
 
 /**
  * Üresjárati auto-forgás: egy teljes kör a függőleges tengely körül.

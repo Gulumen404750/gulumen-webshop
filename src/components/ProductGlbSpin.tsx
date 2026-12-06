@@ -28,6 +28,8 @@ type Props = {
   className?: string
   /** A nagy nézet saját példánya nem nyit újabb ablakot. */
   enableLightbox?: boolean
+  rotationPaused?: boolean
+  onRotationPauseToggle?: () => void
 }
 
 let modelViewerReady: Promise<void> | null = null
@@ -102,6 +104,8 @@ export function ProductGlbSpin({
   productName,
   className = '',
   enableLightbox = true,
+  rotationPaused = false,
+  onRotationPauseToggle,
 }: Props) {
   const { t } = useLocale()
   const reactId = useId()
@@ -172,7 +176,7 @@ export function ProductGlbSpin({
   }, [mode, inView, reduced, failed, slotId])
 
   const mounted = !reduced && !failed && inView && (mode === 'page' || held) && !lightboxOpen
-  const spinning = mounted && !pageHidden
+  const spinning = mounted && !pageHidden && !rotationPaused
 
   useEffect(() => {
     const el = rootRef.current?.querySelector('model-viewer')
@@ -342,6 +346,18 @@ export function ProductGlbSpin({
           : {})}
     >
       {viewer}
+      {mode === 'page' && onRotationPauseToggle && shown && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onRotationPauseToggle()
+          }}
+          className="absolute bottom-3 right-3 z-10 rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium text-white hover:bg-black/70"
+        >
+          {rotationPaused ? t('product.spinResume') : t('product.spinPause')}
+        </button>
+      )}
       {lightbox}
     </div>
   )
