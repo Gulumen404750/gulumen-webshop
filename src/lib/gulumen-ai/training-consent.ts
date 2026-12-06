@@ -191,6 +191,19 @@ export async function recordAiTrainingConsent(input: {
 /** Visszavonás / törlési kérelem: ne maradjon tanulási jog nélküli aktív anyag. */
 export async function stopConsentBasedTrainingForUser(userId: string) {
   if (!isDbConfigured()) return { entries: 0 }
+  const toArchive = await prisma.gulumenAiKnowledgeEntry.findMany({
+    where: {
+      createdByUserId: userId,
+      kind: { in: [KNOWLEDGE_KIND.visionExample, KNOWLEDGE_KIND.qaFix] },
+      status: { in: [KNOWLEDGE_STATUS.pendingReview, KNOWLEDGE_STATUS.approved] },
+    },
+    select: { id: true },
+  })
+  if (toArchive.length > 0) {
+    await prisma.gulumenAiKnowledgeChunk.deleteMany({
+      where: { entryId: { in: toArchive.map((e) => e.id) } },
+    })
+  }
   const res = await prisma.gulumenAiKnowledgeEntry.updateMany({
     where: {
       createdByUserId: userId,

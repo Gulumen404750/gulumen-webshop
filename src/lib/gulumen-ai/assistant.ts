@@ -97,8 +97,18 @@ export async function buildGulumenVisionPromptAppendix(hints: {
   sellerHint?: string
   brand?: string
   title?: string
+  categoryNodeId?: string
+  imageFingerprint?: string
 }): Promise<string> {
-  const learned = await getApprovedVisionKnowledgeBlock(hints)
-  const parts = [GULUMEN_ASSISTANT_IDENTITY, learned].filter(Boolean)
+  const { getApprovedStructuredFieldRulesText } = await import('@/lib/gulumen-ai/structured-field-learning')
+  const [learned, structured] = await Promise.all([
+    getApprovedVisionKnowledgeBlock(hints),
+    getApprovedStructuredFieldRulesText({
+      brand: hints.brand,
+      categoryNodeId: hints.categoryNodeId,
+      imageFingerprint: hints.imageFingerprint,
+    }),
+  ])
+  const parts = [GULUMEN_ASSISTANT_IDENTITY, structured, learned].filter(Boolean)
   return parts.join('\n\n')
 }
