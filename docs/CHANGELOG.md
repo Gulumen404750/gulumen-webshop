@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-06 (01-es ellenőrzési pont)
+
+- Állapotjelentés: `docs/CHECKPOINT_01_2026_12_06.md`; éles `9a9bae1`; utolsó feladat #193.
+- Ma merge: aukció licit/proxy (#191), CoinGate láthatóság (#192), főoldal dedup (#193), és #180–#190 sorozat.
+
 ## 2026-12-05 (Központi szállítás – ingyenes küszöb + futár előkészítés)
 
 - 25 000 Ft webshop ingyenes szállítás megőrizve; admin ország/futár küszöb; outlet/auction külön szabály.

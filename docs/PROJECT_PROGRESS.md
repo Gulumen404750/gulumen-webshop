@@ -1,15 +1,16 @@
 # Projekt előrehaladás
 
-**Aktuális szakasz:** Nyilvános AUCTION béta + automatikus éles telepítés (2026-12-05)
+**Aktuális szakasz:** Nyilvános AUCTION béta + automatikus éles telepítés
 
 **Éles deploy policy:** kész, tesztelt funkciók folyamatosan `main` → Railway (`gulumen-webshop`) – állandó tulajdonosi engedély.
 
 **Éles feature flag (cél):** `AUCTION_PUBLIC_BETA=true` – nyilvános piactér, szimulált aukciós fizetés. Shop Stripe + `CRYPTO_PAYMENTS_LIVE=false` változatlan.
 
-**Utolsó éles SHA (logo):** `25b2232` – Gulumen logó → `/`
+**01-es ellenőrzési pont (2026-12-06, Europe/Budapest):** utolsó feldolgozott feladat **#193 aukció főoldal dedup**; éles commit **`9a9bae1`** (`https://www.gulumen.com/api/build-info`). Részletes jelentés: `docs/CHECKPOINT_01_2026_12_06.md`. Következő jelentés: ~10–15 új feladat után, onnan folytatni.
 
-**Aktuális fejlesztési ág:** `cursor/public-auction-beta-956c`  
-**Dátum:** 2026-12-05
+**Utolsó éles SHA:** `9a9bae1f0c93b6332cd51cee2bf5c43c8d1d50f8` (Railway `gulumen-webshop`, `main`)
+
+**Dátum:** 2026-12-06
 
 ## Szakaszok
 
