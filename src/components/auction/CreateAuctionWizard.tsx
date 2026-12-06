@@ -119,7 +119,6 @@ export function CreateAuctionWizard() {
         setStep(0)
         draftReadyRef.current = true
         writeWizardStepUrl(0, 'replace')
-        router.replace('/auction/create')
         return
       }
 
