@@ -11,6 +11,7 @@ describe('auction-proxy-quick-picks', () => {
       bidIncrementHuf: null,
     })
     expect(picks).toEqual([1050, 1100, 1150, 1200])
+    expect(formatAuctionListingMoney(1050, 'HUF')).toMatch(/1[\s\u00a0\u202f]050/)
   })
 
   it('skips picks below minimum next bid', () => {

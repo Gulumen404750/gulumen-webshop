@@ -17,7 +17,11 @@ export function formatAuctionListingMoney(amount: number, currencyRaw: string): 
     }).format(major)
   }
   if (currency === 'HUF') {
-    return `${amount.toLocaleString('hu-HU')} Ft`
+    const formatted = new Intl.NumberFormat('hu-HU', {
+      useGrouping: true,
+      maximumFractionDigits: 0,
+    }).format(amount)
+    return `${formatted} Ft`
   }
   return `${amount.toLocaleString('hu-HU')} ${currency}`
 }
