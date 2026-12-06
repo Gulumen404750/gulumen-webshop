@@ -99,7 +99,8 @@
       "customSize": "Custom size",
       "customSizePlaceholder": "E.g. 8 US or M/L",
       "addBrand": "Add brand: {name}",
-      "needTitle": "Enter a listing title."
+      "needTitle": "Enter a listing title.",
+      "needDescription": "Enter a listing description."
     },
     "hero": {
       "title": "Your next great find is waiting!",
