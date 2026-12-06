@@ -102,6 +102,67 @@
       "needTitle": "Enter a listing title.",
       "needDescription": "Enter a listing description."
     },
+    "detail": {
+      "currencyHint": "Display currency is indicative only (bids use the listing’s original currency).",
+      "displayLabel": "Display",
+      "displayAuto": "Automatic",
+      "connectionLost": "Connection lost temporarily — retrying live status.",
+      "statCurrentPrice": "Opening / current price",
+      "statMinBid": "Next minimum bid",
+      "statBidStep": "Bid increment",
+      "statEnds": "Ends",
+      "statBidCount": "Bids",
+      "bidHistoryTitle": "Bid history",
+      "shipping": {
+        "title": "Shipping",
+        "buyerPaysNote": "The buyer pays the chosen shipping fee on top of the item price (shown separately before payment).",
+        "methodsUnavailable": "The seller’s offered methods are not available right now (courier integration missing).",
+        "freeShipping": "The seller offers free shipping.",
+        "shopThresholdNote": "The webshop’s free-shipping threshold does not automatically apply to this private listing."
+      }
+    },
+    "bid": {
+      "ownListing": "This is your listing. You cannot bid on your own items.",
+      "stepIntro": "Bid increment:",
+      "nextAllowed": "Next allowed bid:",
+      "leading": "You are leading this auction.",
+      "outbid": "You have been outbid — you are not leading.",
+      "autoMaxVisible": "Your auto-bid maximum (visible only to you):",
+      "manualBidLabel": "Manual bid ({currency})",
+      "manualBidButton": "Place bid",
+      "proxyLabel": "Auto-bid maximum ({currency})",
+      "proxyButton": "Set auto-bid",
+      "minimumHint": "Minimum: {amount}",
+      "proxyStepHint": "Step: {step} · next bid: {min}",
+      "submitBidHint": "Listing currency: {currency} · bid: {amount}",
+      "submitProxyHint": "Listing currency: {currency} · auto-bid ceiling is saved in listing currency",
+      "incrementPercent": "5%, min. {min}",
+      "currencyWord": {
+        "HUF": "in forints, in the listing’s original currency",
+        "EUR": "in euros, in the listing’s original currency",
+        "RON": "in lei, in the listing’s original currency",
+        "other": "in {currency}, in the listing’s original currency"
+      },
+      "proxyAmountRequired": "Enter the auto-bid maximum ({currencyWord}).",
+      "errors": {
+        "unauthorized": "Please sign in to bid.",
+        "session_user_missing": "Your account was not found. Sign out and in again, or register.",
+        "auction_not_public": "The auction marketplace is not accepting bids (preview mode).",
+        "invalid_json": "Invalid request.",
+        "validation": "Enter the amount in forints.",
+        "not_found": "Listing not found.",
+        "sale_mode_not_auction": "This listing is not an auction.",
+        "self_bid_forbidden": "You cannot bid on your own listing.",
+        "bid_too_low": "Bid too low. Raise it above the stated minimum.",
+        "already_high_bidder": "You are the high bidder — raise your auto-bid max or wait for another bid.",
+        "auction_not_active": "This auction is no longer active.",
+        "auction_ended": "This auction has ended.",
+        "bid_storage_failed": "Could not save your bid due to a technical error. Try again later.",
+        "proxy_failed": "Could not set auto-bid.",
+        "proxy_max_too_low": "Auto-bid maximum too low. Raise it to at least the next allowed bid.",
+        "bid_failed": "Bid failed. Please try again."
+      }
+    },
     "hero": {
       "title": "Your next great find is waiting!",
       "subtitle": "Discover special deals, bid at fair prices, or sell your items with ease."
