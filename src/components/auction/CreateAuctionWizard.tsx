@@ -32,6 +32,10 @@ import {
 import type { MarketplaceShippingCatalog } from '@/lib/shipping/marketplace-shipping-catalog'
 import { computeShippingFeeHuf } from '@/lib/shipping/free-shipping-rules'
 import { deliveryMethodKey } from '@/lib/shipping/marketplace-delivery'
+import {
+  auctionWizardImageDisplaySrc,
+  listAuctionWizardReadyImages,
+} from '@/lib/auction-create-preview-images'
 
 const STEPS = ['Fotók', 'Termék', 'Aukció', 'Szállítás', 'Előnézet'] as const
 
@@ -121,6 +125,7 @@ export function CreateAuctionWizard() {
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [uploadBusy, setUploadBusy] = useState(false)
   const [shippingCatalog, setShippingCatalog] = useState<MarketplaceShippingCatalog | null>(null)
+  const [brokenPreviewImageIds, setBrokenPreviewImageIds] = useState<Set<string>>(() => new Set())
   const draftReadyRef = useRef(false)
   const skipHistoryWriteRef = useRef(false)
   const bootOnceRef = useRef(false)
@@ -213,6 +218,14 @@ export function CreateAuctionWizard() {
   }, [draft, step])
 
   const orderedUrls = draft.images.filter((i) => i.url).map((i) => i.url!)
+  const readyPreviewImages = useMemo(
+    () => listAuctionWizardReadyImages(draft.images),
+    [draft.images]
+  )
+
+  useEffect(() => {
+    setBrokenPreviewImageIds(new Set())
+  }, [draft.images])
 
   function photosStepReady() {
     return (
@@ -536,21 +549,57 @@ export function CreateAuctionWizard() {
       {step === 4 && (
         <section className="rounded-2xl border border-violet-500/20 p-6 space-y-3 text-sm">
           <h3 className="font-bold text-lg">{draft.title || '—'}</h3>
-          {orderedUrls.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {orderedUrls.map((url, i) => (
-                <div
-                  key={url}
-                  className="relative h-20 w-20 shrink-0 rounded-lg overflow-hidden border border-[var(--border)]"
-                >
-                  <Image src={url} alt="" fill className="object-cover" sizes="80px" unoptimized />
-                  {i === 0 && (
-                    <span className="absolute bottom-0 inset-x-0 bg-violet-600/90 text-[9px] text-center text-white py-0.5">
-                      {t('auction.upload.cover')}
-                    </span>
-                  )}
-                </div>
-              ))}
+          {readyPreviewImages.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {readyPreviewImages.map((slot, i) => {
+                  const src = auctionWizardImageDisplaySrc(slot)
+                  const broken = brokenPreviewImageIds.has(slot.id)
+                  return (
+                    <div
+                      key={slot.id}
+                      className="relative h-20 w-20 shrink-0 rounded-lg overflow-hidden border border-[var(--border)]"
+                    >
+                      {src && !broken && (
+                        <Image
+                          src={src}
+                          alt=""
+                          fill
+                          className="object-cover"
+                          sizes="80px"
+                          unoptimized
+                          onError={() =>
+                            setBrokenPreviewImageIds((prev) => new Set(prev).add(slot.id))
+                          }
+                        />
+                      )}
+                      {broken && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-red-950/40 text-[9px] text-center text-red-100 px-1">
+                          Hiányzik
+                        </div>
+                      )}
+                      {i === 0 && (
+                        <span className="absolute bottom-0 inset-x-0 bg-violet-600/90 text-[9px] text-center text-white py-0.5">
+                          {t('auction.upload.cover')}
+                        </span>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+              {brokenPreviewImageIds.size > 0 && (
+                <ul className="text-xs text-red-600 space-y-0.5">
+                  {readyPreviewImages
+                    .map((slot, i) => ({ slot, index: i + 1 }))
+                    .filter(({ slot }) => brokenPreviewImageIds.has(slot.id))
+                    .map(({ slot, index }) => (
+                      <li key={slot.id}>
+                        A {index}. fotó nem tölthető be ({slot.url ?? 'ismeretlen URL'}) – töltsd
+                        fel újra a Fotók lépésen.
+                      </li>
+                    ))}
+                </ul>
+              )}
             </div>
           )}
           <p className="text-muted whitespace-pre-wrap">{draft.description}</p>
@@ -563,7 +612,7 @@ export function CreateAuctionWizard() {
               {draft.bidIncrementHuf ? ` · lépcső: ${draft.bidIncrementHuf} Ft` : ''}
             </p>
           )}
-          <p>{orderedUrls.length} fotó</p>
+          <p>{readyPreviewImages.length} fotó</p>
           {shippingPreview.lines.length > 0 && (
             <div className="rounded-xl border border-[var(--border)] p-3 space-y-1">
               <p className="font-semibold text-foreground">Szállítás (a vevő fizeti, fizetés előtt)</p>
