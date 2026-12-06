@@ -114,7 +114,11 @@ export async function middleware(request: NextRequest) {
 
   // Csak akkor kényszerítsünk HTTPS-t, ha a proxy explicit http-et jelez.
   // nextUrl.protocol fallback TILTOTT: belső probe / localhost mindig http.
-  if (process.env.NODE_ENV === 'production' && !isHealthPath) {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    !isHealthPath &&
+    process.env.QA_LAB_ALLOW_HTTP !== '1'
+  ) {
     const forwarded = request.headers.get('x-forwarded-proto')
     if (forwarded) {
       const proto = forwarded.split(',')[0].trim().toLowerCase()
