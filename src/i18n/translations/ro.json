@@ -1205,6 +1205,7 @@
     "voiceConversationBadge": "Asistent AI",
     "voiceConversationHint": "Conversație vocală bidirecțională în browser. Nu stocăm înregistrări audio.",
     "voiceConversationEnd": "Încheie",
+    "voiceConversationInterrupt": "Întrerupe și vorbește",
     "voiceConversationListening": "Ascult… poți vorbi.",
     "voiceConversationSpeaking": "Răspund…",
     "voiceConversationThinking": "Mă gândesc…",

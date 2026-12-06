@@ -116,7 +116,9 @@ export function AIAssistant() {
   const [voiceSupported, setVoiceSupported] = useState(false)
   const [voiceError, setVoiceError] = useState<string | null>(null)
   const [voiceConversationActive, setVoiceConversationActive] = useState(false)
-  const speakAfterReplyRef = useRef<(text: string) => Promise<void>>(async () => {})
+  const voiceConversationActiveRef = useRef(false)
+  voiceConversationActiveRef.current = voiceConversationActive
+  const speakAfterReplyRef = useRef<(text: string, useHu?: boolean) => Promise<void>>(async () => {})
   const voiceGreetedSessionRef = useRef(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const recognitionRef = useRef<SpeechRecognition | null>(null)
@@ -244,21 +246,26 @@ export function AIAssistant() {
     async (text: string) => {
       const trimmed = text.trim()
       if (!trimmed || loading) return
+      if (!voiceConversationActiveRef.current) return
       const generation = chatGenerationRef.current
       setMessages((m) => [...m, { role: 'user', text: trimmed }])
       setLoading(true)
       const previousMessages = messagesRef.current.map((m) => ({ role: m.role, text: m.text }))
       try {
         const reply = await fetchChatReply(trimmed, previousMessages)
-        if (chatGenerationRef.current !== generation) return
+        if (chatGenerationRef.current !== generation || !voiceConversationActiveRef.current) return
         setMessages((m) => [...m, reply])
+        if (chatGenerationRef.current === generation) setLoading(false)
         const spoken = chatTextToSpeechPlain(reply.text)
+        if (!voiceConversationActiveRef.current) return
         await speakAfterReplyRef.current(spoken)
       } catch {
-        if (chatGenerationRef.current !== generation) return
+        if (chatGenerationRef.current !== generation || !voiceConversationActiveRef.current) return
         const { textKey, escalate } = getResponse(trimmed)
         const fallback = t(textKey)
         setMessages((m) => [...m, { role: 'assistant', text: fallback, escalate }])
+        if (chatGenerationRef.current === generation) setLoading(false)
+        if (!voiceConversationActiveRef.current) return
         await speakAfterReplyRef.current(chatTextToSpeechPlain(fallback))
       } finally {
         if (chatGenerationRef.current === generation) setLoading(false)
@@ -299,7 +306,9 @@ export function AIAssistant() {
   }, [voiceConversation.supported])
 
   const endVoiceConversation = useCallback(() => {
+    chatGenerationRef.current += 1
     voiceGreetedSessionRef.current = false
+    setLoading(false)
     setVoiceConversationActive(false)
     voiceConversation.endSession()
   }, [voiceConversation])
@@ -383,11 +392,14 @@ export function AIAssistant() {
 
   useEffect(() => {
     if (!open) {
+      chatGenerationRef.current += 1
       voiceGreetedSessionRef.current = false
       setVoiceConversationActive(false)
+      setLoading(false)
+      voiceConversation.endSession()
       stopListening()
     }
-  }, [open, stopListening])
+  }, [open, stopListening, voiceConversation])
 
   useEffect(() => {
     return () => {
@@ -477,13 +489,24 @@ export function AIAssistant() {
                       {voiceConversation.phase === 'thinking' && t('ai.voiceConversationThinking')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={endVoiceConversation}
-                    className="shrink-0 px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700"
-                  >
-                    {t('ai.voiceConversationEnd')}
-                  </button>
+                  <div className="flex flex-col items-stretch gap-1.5 shrink-0">
+                    {voiceConversation.phase === 'speaking' && (
+                      <button
+                        type="button"
+                        onClick={voiceConversation.interruptAndListen}
+                        className="px-3 py-1.5 rounded-lg border border-violet-600 text-violet-800 dark:text-violet-200 bg-white/80 dark:bg-[#0c1222] text-sm font-semibold hover:bg-violet-500/10"
+                      >
+                        {t('ai.voiceConversationInterrupt')}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={endVoiceConversation}
+                      className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700"
+                    >
+                      {t('ai.voiceConversationEnd')}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

@@ -1223,6 +1223,7 @@
     "voiceConversationBadge": "AI-asszisztens",
     "voiceConversationHint": "Hangos, kétirányú beszélgetés a böngésződben. Hangfelvételt nem tárolunk.",
     "voiceConversationEnd": "Befejezés",
+    "voiceConversationInterrupt": "Megszakítás és beszéd",
     "voiceConversationListening": "Hallgatlak… beszélhetsz.",
     "voiceConversationSpeaking": "Válaszolok…",
     "voiceConversationThinking": "Gondolkodom…",

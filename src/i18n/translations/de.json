@@ -1220,6 +1220,7 @@
     "voiceConversationBadge": "KI-Assistent",
     "voiceConversationHint": "Zweirichtungs-Sprachgespräch im Browser. Wir speichern keine Audioaufnahmen.",
     "voiceConversationEnd": "Beenden",
+    "voiceConversationInterrupt": "Unterbrechen und sprechen",
     "voiceConversationListening": "Ich höre zu… du kannst sprechen.",
     "voiceConversationSpeaking": "Ich antworte…",
     "voiceConversationThinking": "Einen Moment…",
