@@ -31,6 +31,8 @@ import {
   GULUMEN_CHAT_LOGO_SRC,
   PROFILE_AVATAR_CHANGED_EVENT,
 } from '@/lib/profile-avatars'
+import { chatTextToSpeechPlain, VOICE_GREETING_HU } from '@/lib/chat-speech'
+import { useChatVoiceConversation } from '@/hooks/useChatVoiceConversation'
 
 type ChatProductSnippet = {
   id: string
@@ -113,6 +115,9 @@ export function AIAssistant() {
   const [listening, setListening] = useState(false)
   const [voiceSupported, setVoiceSupported] = useState(false)
   const [voiceError, setVoiceError] = useState<string | null>(null)
+  const [voiceConversationActive, setVoiceConversationActive] = useState(false)
+  const speakAfterReplyRef = useRef<(text: string) => Promise<void>>(async () => {})
+  const voiceGreetedSessionRef = useRef(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const recognitionRef = useRef<SpeechRecognition | null>(null)
   const messagesRef = useRef(messages)
@@ -136,6 +141,7 @@ export function AIAssistant() {
     setMessages([])
     setInput('')
     setLoading(false)
+    setVoiceConversationActive(false)
   }, [locale])
 
   useEffect(() => {
@@ -172,6 +178,43 @@ export function AIAssistant() {
     return () => window.removeEventListener(PROFILE_AVATAR_CHANGED_EVENT, onAvatarChanged)
   }, [])
 
+  const fetchChatReply = useCallback(
+    async (trimmed: string, previousMessages: { role: string; text: string }[]) => {
+      const timezone =
+        typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: trimmed,
+          locale,
+          timezone,
+          messages: previousMessages,
+          ...(productSlug ? { productSlug } : {}),
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && typeof data?.text === 'string') {
+        const productIds = parseProductIds(data.productIds)
+        const products = parseProductSnippets(data.products)
+        return {
+          role: 'assistant' as const,
+          text: data.text,
+          escalate: !!data.escalate,
+          matchKind: typeof data.matchKind === 'string' ? data.matchKind : undefined,
+          missingExactMatch: data.missingExactMatch === true,
+          ...(productIds ? { productIds } : {}),
+          ...(products ? { products } : {}),
+        }
+      }
+      const { textKey, escalate } = getResponse(trimmed)
+      const fallbackText = t(textKey)
+      const errorNote = !res.ok && data?.error ? ` (${t('ai.serviceError')})` : ''
+      return { role: 'assistant' as const, text: fallbackText + errorNote, escalate }
+    },
+    [locale, productSlug, t]
+  )
+
   const sendMessage = useCallback(
     async (text: string) => {
       const trimmed = text.trim()
@@ -182,44 +225,10 @@ export function AIAssistant() {
       setLoading(true)
       const previousMessages = messagesRef.current.map((m) => ({ role: m.role, text: m.text }))
       try {
-        const timezone =
-          typeof Intl !== 'undefined'
-            ? Intl.DateTimeFormat().resolvedOptions().timeZone
-            : undefined
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: trimmed,
-            locale,
-            timezone,
-            messages: previousMessages,
-            ...(productSlug ? { productSlug } : {}),
-          }),
-        })
         if (chatGenerationRef.current !== generation) return
-        const data = await res.json().catch(() => ({}))
-        if (res.ok && typeof data?.text === 'string') {
-          const productIds = parseProductIds(data.productIds)
-          const products = parseProductSnippets(data.products)
-          setMessages((m) => [
-            ...m,
-            {
-              role: 'assistant',
-              text: data.text,
-              escalate: !!data.escalate,
-              matchKind: typeof data.matchKind === 'string' ? data.matchKind : undefined,
-              missingExactMatch: data.missingExactMatch === true,
-              ...(productIds ? { productIds } : {}),
-              ...(products ? { products } : {}),
-            },
-          ])
-        } else {
-          const { textKey, escalate } = getResponse(trimmed)
-          const fallbackText = t(textKey)
-          const errorNote = !res.ok && data?.error ? ` (${t('ai.serviceError')})` : ''
-          setMessages((m) => [...m, { role: 'assistant', text: fallbackText + errorNote, escalate }])
-        }
+        const reply = await fetchChatReply(trimmed, previousMessages)
+        if (chatGenerationRef.current !== generation) return
+        setMessages((m) => [...m, reply])
       } catch {
         if (chatGenerationRef.current !== generation) return
         const { textKey, escalate } = getResponse(trimmed)
@@ -228,8 +237,78 @@ export function AIAssistant() {
         if (chatGenerationRef.current === generation) setLoading(false)
       }
     },
-    [loading, locale, t, productSlug]
+    [fetchChatReply, loading, t]
   )
+
+  const handleVoiceTranscript = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim()
+      if (!trimmed || loading) return
+      const generation = chatGenerationRef.current
+      setMessages((m) => [...m, { role: 'user', text: trimmed }])
+      setLoading(true)
+      const previousMessages = messagesRef.current.map((m) => ({ role: m.role, text: m.text }))
+      try {
+        const reply = await fetchChatReply(trimmed, previousMessages)
+        if (chatGenerationRef.current !== generation) return
+        setMessages((m) => [...m, reply])
+        const spoken = chatTextToSpeechPlain(reply.text)
+        await speakAfterReplyRef.current(spoken)
+      } catch {
+        if (chatGenerationRef.current !== generation) return
+        const { textKey, escalate } = getResponse(trimmed)
+        const fallback = t(textKey)
+        setMessages((m) => [...m, { role: 'assistant', text: fallback, escalate }])
+        await speakAfterReplyRef.current(chatTextToSpeechPlain(fallback))
+      } finally {
+        if (chatGenerationRef.current === generation) setLoading(false)
+      }
+    },
+    [fetchChatReply, loading, t]
+  )
+
+  const voiceConversation = useChatVoiceConversation({
+    locale,
+    active: voiceConversationActive,
+    busy: loading,
+    onUserTranscript: handleVoiceTranscript,
+    onUnsupported: () => {
+      setVoiceError('ai.voiceConversationFallback')
+      setVoiceConversationActive(false)
+    },
+    onMicDenied: () => {
+      setVoiceError('ai.voiceConversationDenied')
+      setVoiceConversationActive(false)
+    },
+  })
+
+  speakAfterReplyRef.current = voiceConversation.speak
+
+  const startVoiceConversation = useCallback(() => {
+    if (!voiceConversation.supported) {
+      setVoiceError('ai.voiceConversationFallback')
+      return
+    }
+    setVoiceError(null)
+    voiceGreetedSessionRef.current = false
+    setMessages((m) => {
+      if (m.some((row) => row.role === 'assistant' && row.text === VOICE_GREETING_HU)) return m
+      return [...m, { role: 'assistant', text: VOICE_GREETING_HU }]
+    })
+    setVoiceConversationActive(true)
+  }, [voiceConversation.supported])
+
+  const endVoiceConversation = useCallback(() => {
+    voiceGreetedSessionRef.current = false
+    setVoiceConversationActive(false)
+    voiceConversation.endSession()
+  }, [voiceConversation])
+
+  useEffect(() => {
+    if (!voiceConversationActive || voiceGreetedSessionRef.current) return
+    voiceGreetedSessionRef.current = true
+    void voiceConversation.speak(VOICE_GREETING_HU, true)
+  }, [voiceConversationActive, voiceConversation.speak])
 
   const send = () => sendMessage(input)
 
@@ -303,7 +382,11 @@ export function AIAssistant() {
   )
 
   useEffect(() => {
-    if (!open) stopListening()
+    if (!open) {
+      voiceGreetedSessionRef.current = false
+      setVoiceConversationActive(false)
+      stopListening()
+    }
   }, [open, stopListening])
 
   useEffect(() => {
@@ -311,12 +394,6 @@ export function AIAssistant() {
       recognitionRef.current?.abort()
     }
   }, [])
-
-  const openCallUs = () => {
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('openCallUsModal'))
-    }
-  }
 
   useBodyScrollLock(open)
 
@@ -366,12 +443,17 @@ export function AIAssistant() {
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={openCallUs}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium text-foreground hover:bg-[var(--border)] transition-colors"
-                  aria-label={t('callUs.title')}
+                  onClick={startVoiceConversation}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                    voiceConversationActive
+                      ? 'bg-accent text-white'
+                      : 'text-foreground hover:bg-[var(--border)]'
+                  }`}
+                  aria-label={t('ai.talkToAi')}
+                  aria-pressed={voiceConversationActive}
                 >
-                  <PhoneIcon className="w-4 h-4 shrink-0" />
-                  <span>{t('callUs.title')}</span>
+                  <WaveIcon className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline">{t('ai.talkToAi')}</span>
                 </button>
                 <button
                   type="button"
@@ -383,8 +465,30 @@ export function AIAssistant() {
                 </button>
               </div>
             </div>
+            {voiceConversationActive && (
+              <div className="px-4 py-3 border-b border-violet-500/30 bg-violet-500/10 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground">{t('ai.voiceConversationBadge')}</p>
+                    <p className="text-xs text-muted mt-0.5">{t('ai.voiceConversationHint')}</p>
+                    <p className="text-xs font-medium text-violet-700 dark:text-violet-300 mt-1" role="status">
+                      {voiceConversation.phase === 'listening' && t('ai.voiceConversationListening')}
+                      {voiceConversation.phase === 'speaking' && t('ai.voiceConversationSpeaking')}
+                      {voiceConversation.phase === 'thinking' && t('ai.voiceConversationThinking')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={endVoiceConversation}
+                    className="shrink-0 px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700"
+                  >
+                    {t('ai.voiceConversationEnd')}
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {messages.length === 0 && (
+              {messages.length === 0 && !voiceConversationActive && (
                 <p className="text-sm text-muted">{t('ai.greeting')}</p>
               )}
               {messages.map((m, i) => (
@@ -447,7 +551,7 @@ export function AIAssistant() {
               <button
                 type="button"
                 onClick={toggleVoice}
-                disabled={loading}
+                disabled={loading || voiceConversationActive}
                 className={`shrink-0 p-2.5 rounded-full border font-medium text-sm transition-colors disabled:opacity-60 ${
                   listening
                     ? 'border-red-500 bg-red-500/20 text-red-500 animate-pulse'
@@ -476,9 +580,9 @@ export function AIAssistant() {
                 {t('ai.send')}
               </button>
             </form>
-            {voiceError ? (
+            {voiceError || voiceConversation.errorKey ? (
               <p className="px-4 pb-3 text-xs text-red-600 dark:text-red-400" role="alert">
-                {t(voiceError)}
+                {t(voiceError ?? voiceConversation.errorKey ?? 'ai.voiceConversationError')}
               </p>
             ) : !voiceSupported ? (
               <p className="px-4 pb-3 text-xs text-muted">{t('ai.voiceUnsupported')}</p>
@@ -820,15 +924,16 @@ function CloseIcon({ className }: { className?: string }) {
   )
 }
 
-function PhoneIcon({ className }: { className?: string }) {
+function WaveIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeWidth={2}
-        d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+        d="M12 4c-1.5 2.5-2 4.5-2 6.5a2 2 0 004 0C14 8.5 13.5 6.5 12 4zm0 8v8m-4-3h8"
       />
     </svg>
   )
 }
+

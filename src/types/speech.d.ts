@@ -19,6 +19,7 @@ interface SpeechRecognitionEvent extends Event {
 interface SpeechRecognition extends EventTarget {
   continuous: boolean
   interimResults: boolean
+  maxAlternatives: number
   lang: string
   onresult: ((this: SpeechRecognition, ev: SpeechRecognitionEvent) => void) | null
   onerror: ((this: SpeechRecognition, ev: SpeechRecognitionErrorEvent) => void) | null
