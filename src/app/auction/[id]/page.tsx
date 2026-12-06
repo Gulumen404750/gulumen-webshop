@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { getAuctionListingPublic } from '@/lib/auction-service'
+import { getServerSession, resolveSessionUserId } from '@/lib/auth'
 import { AuctionBidPanel } from '@/components/AuctionBidPanel'
 import { AuctionFixedPriceBuyPanel } from '@/components/auction/AuctionFixedPriceBuyPanel'
 import { SellerRatingForm } from '@/components/SellerRatingForm'
@@ -14,6 +15,10 @@ type Props = { params: { id: string } }
 export default async function AuctionDetailPage({ params }: Props) {
   const listing = await getAuctionListingPublic(params.id)
   if (!listing) notFound()
+
+  const session = await getServerSession()
+  const viewerUserId = session ? await resolveSessionUserId(session) : null
+  const isOwnListing = Boolean(viewerUserId && viewerUserId === listing.sellerUserId)
 
   const gallery = buildProductGallery(listing.coverImage, listing.images)
   const isFixed = listing.saleMode === 'fixed_price'
@@ -56,7 +61,15 @@ export default async function AuctionDetailPage({ params }: Props) {
             <ButtonStat label="Lejár" value={new Date(listing.endsAt).toLocaleString('hu-HU')} />
             <ButtonStat label="Licitok" value={String(listing.bidCount)} />
           </dl>
-          <AuctionBidPanel listingId={listing.id} currentPriceHuf={listing.currentPriceHuf} />
+          <AuctionBidPanel
+            listingId={listing.id}
+            startPriceHuf={listing.startPriceHuf}
+            currentPriceHuf={listing.currentPriceHuf}
+            bidIncrementHuf={listing.bidIncrementHuf}
+            bidCount={listing.bidCount}
+            currency={listing.currency}
+            isOwnListing={isOwnListing}
+          />
         </>
       )}
       <MarketplaceDisputeForm listingId={listing.id} />
