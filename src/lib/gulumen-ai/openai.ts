@@ -70,7 +70,7 @@ export async function gulumenOpenAiVisionJson(params: {
     { type: 'text', text: params.prompt },
     ...params.imageUrls.map((url) => ({
       type: 'image_url',
-      image_url: { url, detail: 'low' as const },
+      image_url: { url, detail: 'auto' as const },
     })),
   ]
 
