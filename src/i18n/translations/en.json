@@ -77,6 +77,8 @@
       "aiHintPlaceholder": "E.g. never worn, original packaging…",
       "aiNeedPhotos": "Upload product photos first.",
       "aiReview": "Fields to verify",
+      "productDataReviewConfirm": "I have reviewed the product data and it is correct.",
+      "productDataReviewConfirmHint": "Unchanged AI suggestions enter the shared field knowledge base only when this is checked (and you contribute to AI training). Corrected and manually entered fields can still be learned.",
       "aiError": {
         "failed": "AI recognition failed.",
         "vision_unavailable": "Vision is temporarily unavailable.",

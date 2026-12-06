@@ -3,6 +3,8 @@ import {
   buildFieldRuleKey,
   collectStructuredFieldSignals,
   isReliableStructuredSignal,
+  shouldIngestStructuredSignal,
+  structuredFieldLearningKind,
 } from '@/lib/gulumen-ai/structured-field-learning'
 import type { ListingVisionSuggestion } from '@/lib/auction-listing-vision'
 
@@ -40,7 +42,7 @@ describe('structured field learning signals', () => {
     expect(isReliableStructuredSignal(brand!)).toBe(true)
   })
 
-  it('includes unchanged accepted fields as training signal', () => {
+  it('unchanged AI fields ingest only after product data review confirmation', () => {
     const ai: ListingVisionSuggestion = {
       provider: 't',
       brand: 'Nike',
@@ -58,8 +60,20 @@ describe('structured field learning signals', () => {
     const signals = collectStructuredFieldSignals(ai, final)
     const brand = signals.find((s) => s.field === 'brand')
     expect(brand?.acceptedAsIs).toBe(true)
-    expect(brand?.finalValue).toBe('Nike')
-    expect(signals.some((s) => s.field === 'brand' && s.acceptedAsIs)).toBe(true)
+    expect(structuredFieldLearningKind(brand!, false)).toBe(null)
+    expect(shouldIngestStructuredSignal(brand!, false)).toBe(false)
+    expect(structuredFieldLearningKind(brand!, true)).toBe('confirmed_ai')
+    expect(shouldIngestStructuredSignal(brand!, true)).toBe(true)
+  })
+
+  it('corrections and manual fill ingest without review checkbox', () => {
+    const ai: ListingVisionSuggestion = { provider: 't', brand: 'X', size: '' }
+    const final = { title: 't', brand: 'Y', size: 'M' }
+    const signals = collectStructuredFieldSignals(ai, final)
+    const brand = signals.find((s) => s.field === 'brand')!
+    const size = signals.find((s) => s.field === 'size')!
+    expect(structuredFieldLearningKind(brand, false)).toBe('corrected')
+    expect(structuredFieldLearningKind(size, false)).toBe('manual')
   })
 
   it('learns correction from final value only when AI differed', () => {

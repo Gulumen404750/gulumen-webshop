@@ -77,6 +77,8 @@
       "aiHintPlaceholder": "z. B. ungetragen, Originalverpackung…",
       "aiNeedPhotos": "Lade zuerst Produktfotos hoch.",
       "aiReview": "Zu prüfende Felder",
+      "productDataReviewConfirm": "Ich habe die Produktdaten geprüft; sie sind korrekt.",
+      "productDataReviewConfirmHint": "Unveränderte KI-Vorschläge landen nur mit diesem Häkchen in der gemeinsamen Felder-Wissensbasis (bei KI-Trainingszustimmung). Korrigierte und manuell ausgefüllte Felder können weiterhin gelernt werden.",
       "aiError": {
         "failed": "KI-Erkennung fehlgeschlagen.",
         "vision_unavailable": "Bilderkennung vorübergehend nicht verfügbar.",

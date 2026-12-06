@@ -77,6 +77,8 @@
       "aiHintPlaceholder": "ex. niciodată purtat, ambalaj original…",
       "aiNeedPhotos": "Încarcă mai întâi fotografii ale produsului.",
       "aiReview": "Câmpuri de verificat",
+      "productDataReviewConfirm": "Am verificat datele produsului; sunt corecte.",
+      "productDataReviewConfirmHint": "Sugestiile AI lăsate neschimbate intră în baza de cunoștințe comună doar cu această bifă (dacă contribui la antrenarea AI). Câmpurile corectate sau completate manual pot fi învățate oricum.",
       "aiError": {
         "failed": "Recunoașterea AI a eșuat.",
         "vision_unavailable": "Recunoașterea imaginilor este temporar indisponibilă.",

@@ -5,12 +5,15 @@ import {
   LEARNING_LAB_SCENARIOS,
   type LabScenarioId,
 } from '@/lib/gulumen-ai/learning-lab-scenarios'
-import { collectStructuredFieldSignals } from '@/lib/gulumen-ai/structured-field-learning'
+import {
+  collectStructuredFieldSignals,
+  structuredFieldLearningKind,
+} from '@/lib/gulumen-ai/structured-field-learning'
 
 export const dynamic = 'force-dynamic'
 
 const OWN_MODEL_NOTE =
-  'Nincs futtatható saját kép-értelmező vagy chatmodell a stackben – az összehasonlítás az OpenAI + jóváhagyott szabály appendix sebességére / lefedettségére korlátozódik; leválthatóság nem állított.'
+  'Nincs futtatható saját kép-értelmező modell – a fotófelismeréshez továbbra is OpenAI vision kell; a strukturált tudástár önmagában nem helyettesíti. Chat/webshop RAG és aukciós mező-appendix mérhető; teljes leválthatóság nem állított.'
 
 export async function GET() {
   if (!isGulumenAiLearningLabEnabled()) {
@@ -34,6 +37,7 @@ export async function GET() {
 type PostBody = {
   action?: string
   scenario?: LabScenarioId
+  productDataReviewConfirmed?: boolean
 }
 
 /** POST – csak próbalabor; éles gyűjtés továbbra is env-flaghez kötött. */
@@ -55,13 +59,21 @@ export async function POST(request: Request) {
   const action = body.action ?? 'preview_signals'
   const scenarioId = body.scenario ?? 'corrected'
   const scenario = LEARNING_LAB_SCENARIOS[scenarioId] ?? LEARNING_LAB_SCENARIOS.corrected
+  const productDataReviewConfirmed =
+    body.productDataReviewConfirmed ?? scenario.defaultProductDataReviewConfirmed
 
   if (action === 'preview_signals') {
-    const signals = collectStructuredFieldSignals(scenario.ai, scenario.final)
+    const signals = collectStructuredFieldSignals(scenario.ai, scenario.final).map((s) => ({
+      ...s,
+      learningKind: structuredFieldLearningKind(s, productDataReviewConfirmed),
+    }))
+    const ingestable = signals.filter((s) => s.learningKind != null)
     return NextResponse.json({
       ok: true,
       scenario: scenarioId,
+      productDataReviewConfirmed,
       signals,
+      ingestableCount: ingestable.length,
       learnsNoTitleOrDescription: !signals.some((s) => s.field === 'title'),
     })
   }
@@ -73,8 +85,9 @@ export async function POST(request: Request) {
       aiSuggestion: scenario.ai,
       finalFields: scenario.final,
       imageFingerprint: scenario.imageFingerprint,
+      productDataReviewConfirmed,
     })
-    return NextResponse.json({ ok: true, scenario: scenarioId, ...out })
+    return NextResponse.json({ ok: true, scenario: scenarioId, productDataReviewConfirmed, ...out })
   }
 
   if (action === 'appendix') {
@@ -116,14 +129,30 @@ export async function POST(request: Request) {
     await getApprovedKnowledgeForAssistant({ locale: 'hu', query: 'teszt termék ár' })
     const webshopKnowledgeMs = Math.round(performance.now() - chatStart)
 
+    const rawSignals = collectStructuredFieldSignals(scenario.ai, scenario.final)
+    const withReview = rawSignals.filter(
+      (s) => structuredFieldLearningKind(s, true) != null
+    ).length
+    const withoutReview = rawSignals.filter(
+      (s) => structuredFieldLearningKind(s, false) != null
+    ).length
+
     return NextResponse.json({
       ok: true,
       scenario: scenarioId,
       ownVisionModelRunnable: false,
       ownChatModelRunnable: false,
+      structuredKbReplacesPhotoVision: false,
+      openAiStillRequiredFor: ['auction_photo_recognition'],
       openAiReplaceableClaimed: false,
       note: OWN_MODEL_NOTE,
       samplesNotPreloaded: 'Lab fixtúrák nem szerepelnek előre a tudástárban, ingest után mérhető az appendix.',
+      fieldEvaluation: {
+        structuredFieldsInFixture: rawSignals.length,
+        ingestableIfReviewConfirmed: withReview,
+        ingestableWithoutReview: withoutReview,
+        uncertainWithoutIngest: withRules.length === 0,
+      },
       metrics: {
         auctionVisionRulesAppendixMs: visionRulesMs,
         auctionVisionRulesChars: withRules.length,

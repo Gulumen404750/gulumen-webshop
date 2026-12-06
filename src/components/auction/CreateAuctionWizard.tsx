@@ -137,6 +137,10 @@ export function CreateAuctionWizard() {
   const [productFieldErrors, setProductFieldErrors] = useState<AuctionListingProductFieldErrors>({})
   const [productFocusField, setProductFocusField] = useState<AuctionListingProductField | null>(null)
   const [publishing, setPublishing] = useState(false)
+  const [productDataReviewConfirmed, setProductDataReviewConfirmed] = useState(false)
+  useEffect(() => {
+    setProductDataReviewConfirmed(false)
+  }, [draft.aiVisionCache?.fingerprint])
   const publishInFlightRef = useRef(false)
   const draftReadyRef = useRef(false)
   const skipHistoryWriteRef = useRef(false)
@@ -345,6 +349,7 @@ export function CreateAuctionWizard() {
           ? {
               imageFingerprint: draft.aiVisionCache.fingerprint,
               suggestion: draft.aiVisionCache.suggestion,
+              productDataReviewConfirmed,
               final: {
                 title: draft.title,
                 description: draft.description,
@@ -736,6 +741,22 @@ export function CreateAuctionWizard() {
             </div>
           )}
           {error && <p className="text-red-600">{error}</p>}
+          {draft.aiVisionCache && (
+            <label className="flex items-start gap-3 mt-4 p-3 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] cursor-pointer">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 shrink-0 accent-violet-600"
+                checked={productDataReviewConfirmed}
+                onChange={(e) => setProductDataReviewConfirmed(e.target.checked)}
+              />
+              <span className="text-sm text-foreground">
+                <span className="font-medium block">{t('auction.listing.productDataReviewConfirm')}</span>
+                <span className="text-muted text-xs mt-1 block">
+                  {t('auction.listing.productDataReviewConfirmHint')}
+                </span>
+              </span>
+            </label>
+          )}
         </section>
       )}
 

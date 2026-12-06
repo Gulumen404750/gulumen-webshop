@@ -80,6 +80,8 @@
       "aiHintPlaceholder": "Pl. soha nem viselt, eredeti csomagolás…",
       "aiNeedPhotos": "Előbb tölts fel termékfotókat.",
       "aiReview": "Ellenőrizendő mezők",
+      "productDataReviewConfirm": "Átnéztem, a termékadatok helyesek.",
+      "productDataReviewConfirmHint": "A változatlanul hagyott AI-javaslatok csak ezzel kerülhetnek a közös mezőtudástárba (ha az AI-tanításhoz hozzájárulsz). A javított és kézzel kitöltött mezők ettől függetlenül tanulhatók.",
       "aiError": {
         "failed": "Az AI felismerés nem sikerült.",
         "vision_unavailable": "A képfelismerés átmenetileg nem elérhető.",

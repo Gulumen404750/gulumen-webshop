@@ -69,6 +69,7 @@ export async function captureAuctionListingAiCorrections(input: {
   aiSuggestion: ListingVisionSuggestion
   finalFields: FinalListingAiFields
   imageUrls?: string[]
+  productDataReviewConfirmed?: boolean
 }) {
   void input.imageUrls
   const { ingestStructuredFieldLearning } = await import('@/lib/gulumen-ai/structured-field-learning')
@@ -77,5 +78,6 @@ export async function captureAuctionListingAiCorrections(input: {
     aiSuggestion: input.aiSuggestion,
     finalFields: input.finalFields,
     imageFingerprint: input.imageFingerprint,
+    productDataReviewConfirmed: input.productDataReviewConfirmed,
   })
 }
