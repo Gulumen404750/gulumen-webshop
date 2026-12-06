@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server'
 import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { createAuctionListing, getAuctionListingsPublic } from '@/lib/auction-service'
 import { normalizeAuctionListingCreatePricing } from '@/lib/auction-listing-sale-mode'
+import { parseAuctionShippingOptions } from '@/lib/shipping/auction-shipping-options'
+import { validateMarketplaceShippingOffers } from '@/lib/shipping/marketplace-shipping-catalog'
+import { getFreeShippingRulesFromDb } from '@/lib/shipping/free-shipping-settings-db'
+import { mergeFreeShippingRules } from '@/lib/shipping/free-shipping-settings'
 import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 import { auctionExperienceOpenForRequest } from '@/lib/auction-access'
 import { ensureAuctionListingTranslations } from '@/lib/auction-listing-translate'
@@ -48,6 +52,17 @@ export async function POST(request: Request) {
   })
   if (!pricing.ok) {
     return NextResponse.json({ error: pricing.error }, { status: 400 })
+  }
+
+  const parsedShipping = parseAuctionShippingOptions(data.shippingOptions)
+  const offered = parsedShipping.offeredDeliveryMethods
+  if (!offered?.length) {
+    return NextResponse.json({ error: 'shipping_methods_required' }, { status: 400 })
+  }
+  const shippingRules = mergeFreeShippingRules(await getFreeShippingRulesFromDb())
+  const shippingCheck = validateMarketplaceShippingOffers(offered, shippingRules)
+  if (!shippingCheck.ok) {
+    return NextResponse.json({ error: shippingCheck.error }, { status: 400 })
   }
 
   const displayName = session?.email?.split('@')[0] ?? 'Eladó'

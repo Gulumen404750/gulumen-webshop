@@ -1,5 +1,6 @@
 import type { ShippingCarrierId } from '@/lib/shipping/carriers'
 import type { ShippingChannel } from '@/lib/shipping/channels'
+import type { MarketplaceDeliveryKind } from '@/lib/shipping/marketplace-delivery'
 export const FREE_SHIPPING_THRESHOLD_HUF_DEFAULT = 25_000
 export const STANDARD_SHIPPING_FEE_HUF_DEFAULT = 1_990
 
@@ -15,6 +16,13 @@ export type ChannelFreeShippingRule = {
   byCarrier?: Partial<Record<ShippingCarrierId, Record<string, number>>>
   /** Aukció: platform saját hirdetésre alkalmazható globális küszöb (opcionális). */
   platformListingFreeShippingThresholdHuf?: number | null
+  /**
+   * Piactér: futár + szállítási mód díjai (HU, Ft). Ha hiányzik, sandbox módban BÉTA alapértelmezés;
+   * disabled módban nem jelenik meg aktív ajánlatként.
+   */
+  deliveryFeesByCarrier?: Partial<
+    Record<ShippingCarrierId, Partial<Record<MarketplaceDeliveryKind, number>>>
+  >
 }
 
 export type FreeShippingRulesConfig = Record<ShippingChannel, ChannelFreeShippingRule>
@@ -45,6 +53,13 @@ export const DEFAULT_FREE_SHIPPING_RULES: FreeShippingRulesConfig = {
     platformListingFreeShippingThresholdHuf: null,
     byCountry: {},
     byCarrier: {},
+    deliveryFeesByCarrier: {
+      foxpost: { parcel_locker: 1_790 },
+      gls: { parcel_locker: 1_990, home_delivery: 2_490 },
+      mpl: { parcel_locker: 1_890, home_delivery: 2_390 },
+      dpd: { parcel_locker: 1_990, home_delivery: 2_590 },
+      packeta: { parcel_locker: 1_690 },
+    },
   },
 }
 
@@ -90,6 +105,19 @@ export function mergeFreeShippingRules(partial: unknown): FreeShippingRulesConfi
       typeof raw.platformListingFreeShippingThresholdHuf === 'number'
     ) {
       base.platformListingFreeShippingThresholdHuf = raw.platformListingFreeShippingThresholdHuf as number | null
+    }
+    if (isObject(raw.deliveryFeesByCarrier)) {
+      base.deliveryFeesByCarrier = { ...(base.deliveryFeesByCarrier ?? {}) }
+      for (const [carrier, kinds] of Object.entries(raw.deliveryFeesByCarrier)) {
+        if (!isObject(kinds)) continue
+        const prev = { ...(base.deliveryFeesByCarrier[carrier as ShippingCarrierId] ?? {}) }
+        for (const kind of ['parcel_locker', 'home_delivery'] as const) {
+          if (typeof kinds[kind] === 'number' && kinds[kind]! >= 0) {
+            prev[kind] = kinds[kind] as number
+          }
+        }
+        base.deliveryFeesByCarrier[carrier as ShippingCarrierId] = prev
+      }
     }
   }
   return out
