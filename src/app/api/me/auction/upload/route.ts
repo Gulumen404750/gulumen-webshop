@@ -46,10 +46,24 @@ export async function POST(request: Request) {
     formData.get('clientOptimized') === '1' || formData.get('clientOptimized') === 'true'
 
   try {
-    const stored = await uploadOptimizedImageFile(file, baseName, { clientOptimized })
+    const stored = await uploadOptimizedImageFile(file, baseName, {
+      clientOptimized,
+      persistentOnly: true,
+    })
     return NextResponse.json({ ok: true, url: stored.url, storage: stored.storage })
   } catch (err) {
     console.error('auction upload error', err)
+    const msg = err instanceof Error ? err.message : ''
+    if (msg.includes('Bunny Storage nincs beállítva')) {
+      return NextResponse.json(
+        {
+          error: 'storage_not_configured',
+          message:
+            'Az aukciós fotók tartós tárolása nincs beállítva élesben (Bunny Storage). Kérjük az üzemeltetőt.',
+        },
+        { status: 503 }
+      )
+    }
     return NextResponse.json(
       { error: 'upload_failed', message: 'upload_failed' },
       { status: 500 }

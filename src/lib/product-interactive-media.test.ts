@@ -9,6 +9,7 @@ import {
 describe('product-interactive-media', () => {
   it('prefers GLB over sparse frames', () => {
     const r = resolveProductInteractiveMedia({
+      slug: 'x',
       modelUrl: 'https://cdn/x.glb',
       images360: ['/a.png'],
     })
@@ -17,8 +18,8 @@ describe('product-interactive-media', () => {
 
   it('requires minimum frame count', () => {
     const frames = Array.from({ length: MIN_USABLE_360_FRAMES }, (_, i) => `/f${i}.png`)
-    expect(resolveProductInteractiveMedia({ images360: frames }).kind).toBe('frames360')
-    expect(productHasInteractiveSpin({ images360: ['/one.png'] })).toBe(false)
+    expect(resolveProductInteractiveMedia({ slug: 'y', images360: frames }).kind).toBe('frames360')
+    expect(productHasInteractiveSpin({ slug: 'z', images360: ['/one.png'] })).toBe(false)
   })
 
   it('audits stock products', () => {

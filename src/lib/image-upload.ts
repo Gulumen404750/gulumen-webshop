@@ -9,7 +9,7 @@ export { isAllowedImageFile } from '@/lib/image-file-validation'
 export async function uploadOptimizedImageFile(
   file: File,
   filenameBase: string,
-  options: { clientOptimized?: boolean } = {}
+  options: { clientOptimized?: boolean; persistentOnly?: boolean } = {}
 ): Promise<{ url: string; storage: 'bunny' | 'local' }> {
   if (file.size > MAX_IMAGE_INPUT_SIZE) {
     throw new Error(`max_size:${MAX_IMAGE_INPUT_SIZE}`)
@@ -21,14 +21,18 @@ export async function uploadOptimizedImageFile(
   const bytes = await file.arrayBuffer()
   const buffer = Buffer.from(bytes)
   const filename = `${filenameBase}.webp`
+  /** Aukció: élesben csak Bunny – ne kerüljön ephemeral diskre. Dev-ben maradhat lokális. */
+  const allowLocalFallback = options.persistentOnly
+    ? process.env.NODE_ENV !== 'production'
+    : true
   /** Kliens WebP ≤ ~600 KB: CDN-re közvetlenül, Sharp nélkül (CPU/Railway timeout csökkentése). */
   if (
     options.clientOptimized &&
     file.type === 'image/webp' &&
     file.size <= 650_000
   ) {
-    return persistOptimizedWebp(filename, buffer, { allowLocalFallback: true })
+    return persistOptimizedWebp(filename, buffer, { allowLocalFallback })
   }
   const optimized = await optimizeImageToWebp(buffer)
-  return persistOptimizedWebp(filename, optimized, { allowLocalFallback: true })
+  return persistOptimizedWebp(filename, optimized, { allowLocalFallback })
 }

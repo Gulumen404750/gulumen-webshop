@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isBunnyUploadConfigured } from '@/lib/cdn'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +16,7 @@ export async function GET() {
       process.env.VERCEL_GIT_COMMIT_REF ??
       null,
     service: process.env.RAILWAY_SERVICE_NAME ?? null,
+    bunnyStorageConfigured: isBunnyUploadConfigured(),
     ts: Date.now(),
   })
 }

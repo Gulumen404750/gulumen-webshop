@@ -12,6 +12,30 @@ const DOUBLE_SLASH_RE = /([^:]\/)\/+/g
 const HOST_WITHOUT_PROTOCOL_RE =
   /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?:[/:?#]|$)/i
 
+/** Storage almappa a pull zone-on (pl. products). */
+export function getBunnyStorageFolder(): string {
+  return (process.env.BUNNY_STORAGE_PATH || 'products').replace(/^\/+|\/+$/g, '')
+}
+
+/**
+ * Élesben a régi, nem perzisztens `/uploads/…` linkek ugyanarra a Bunny objektumra mutassanak,
+ * mint a `products/{fájlnév}` elérési út (ha a fájl ott van).
+ */
+export function shouldMapLegacyUploadsToCdn(): boolean {
+  if (process.env.LEGACY_UPLOADS_TO_CDN === 'false') return false
+  return process.env.NODE_ENV === 'production'
+}
+
+export function legacyUploadPathToCdnUrl(pathname: string): string | null {
+  if (!shouldMapLegacyUploadsToCdn()) return null
+  const path = pathname.trim()
+  if (!path.startsWith('/uploads/')) return null
+  const rest = path.slice('/uploads/'.length).replace(/^\/+/, '')
+  if (!rest || rest.includes('..')) return null
+  const folder = getBunnyStorageFolder()
+  return `${getCdnBaseUrl()}/${folder}/${encodePathPreservingSlashes(rest)}`
+}
+
 /** Pull Zone host az env-ből (pl. gulumen.b-cdn.net). */
 export function getCdnHost(): string {
   const raw =
@@ -117,7 +141,8 @@ export function cleanCdnUrl(input: string | null | undefined): string {
       path = url.slice(0, hIndex)
     }
     const encoded = encodePathPreservingSlashes(path)
-    return encoded + suffix
+    const legacyCdn = legacyUploadPathToCdnUrl(encoded)
+    return (legacyCdn ?? encoded) + suffix
   }
 
   // Protocol-relative //host/...
