@@ -36,6 +36,12 @@ import {
   auctionWizardImageDisplaySrc,
   listAuctionWizardReadyImages,
 } from '@/lib/auction-create-preview-images'
+import {
+  auctionListingCreateErrorTarget,
+  validateAuctionListingProductFields,
+  type AuctionListingProductField,
+  type AuctionListingProductFieldErrors,
+} from '@/lib/auction-listing-product-validation'
 
 const STEPS = ['Fotók', 'Termék', 'Aukció', 'Szállítás', 'Előnézet'] as const
 
@@ -126,6 +132,8 @@ export function CreateAuctionWizard() {
   const [uploadBusy, setUploadBusy] = useState(false)
   const [shippingCatalog, setShippingCatalog] = useState<MarketplaceShippingCatalog | null>(null)
   const [brokenPreviewImageIds, setBrokenPreviewImageIds] = useState<Set<string>>(() => new Set())
+  const [productFieldErrors, setProductFieldErrors] = useState<AuctionListingProductFieldErrors>({})
+  const [productFocusField, setProductFocusField] = useState<AuctionListingProductField | null>(null)
   const draftReadyRef = useRef(false)
   const skipHistoryWriteRef = useRef(false)
   const bootOnceRef = useRef(false)
@@ -235,6 +243,29 @@ export function CreateAuctionWizard() {
     )
   }
 
+  function productValidationMessages() {
+    return {
+      titleRequired: t('auction.listing.needTitle'),
+      descriptionRequired: t('auction.listing.needDescription'),
+    }
+  }
+
+  function runProductStepValidation(): boolean {
+    const result = validateAuctionListingProductFields({
+      title: draft.title,
+      description: draft.description,
+      messages: productValidationMessages(),
+    })
+    if (result.ok) {
+      setProductFieldErrors({})
+      setProductFocusField(null)
+      return true
+    }
+    setProductFieldErrors(result.fieldErrors)
+    setProductFocusField(result.firstInvalidField)
+    return false
+  }
+
   function resolvedSize(): string | undefined {
     if (!draft.size) return undefined
     if (draft.size === '_custom') return draft.customSize.trim() || undefined
@@ -249,9 +280,9 @@ export function CreateAuctionWizard() {
       setStep(0)
       return
     }
-    if (!draft.title.trim()) {
-      setError(t('auction.listing.needTitle'))
+    if (!runProductStepValidation()) {
       setStep(1)
+      writeWizardStepUrl(1, 'replace')
       return
     }
     if (draft.shippingMethodKeys.length === 0) {
@@ -269,8 +300,8 @@ export function CreateAuctionWizard() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        title: draft.title,
-        description: draft.description,
+        title: draft.title.trim(),
+        description: draft.description.trim(),
         saleMode: draft.saleMode,
         ...(draft.saleMode === 'fixed_price'
           ? { fixedPriceHuf: draft.fixedPriceHuf }
@@ -318,13 +349,38 @@ export function CreateAuctionWizard() {
           : undefined,
       }),
     })
-    const data = await res.json()
+    const data: {
+      error?: string
+      wizardStep?: number
+      field?: AuctionListingProductField
+      listing?: { id: string }
+    } = await res.json()
     if (!res.ok) {
-      setError(data.error ?? 'publish_failed')
+      const code = data.error ?? 'publish_failed'
+      const target =
+        typeof data.wizardStep === 'number'
+          ? { wizardStep: data.wizardStep, field: data.field }
+          : auctionListingCreateErrorTarget(code)
+      if (target) {
+        setStep(target.wizardStep)
+        writeWizardStepUrl(target.wizardStep, 'replace')
+        if (target.field) {
+          const msgs = productValidationMessages()
+          setProductFieldErrors({
+            [target.field]:
+              target.field === 'title' ? msgs.titleRequired : msgs.descriptionRequired,
+          })
+          setProductFocusField(target.field)
+        }
+      }
+      if (code === 'listing_title_required') setError(t('auction.listing.needTitle'))
+      else if (code === 'listing_description_required') setError(t('auction.listing.needDescription'))
+      else if (code === 'shipping_methods_required') setError('Válassz legalább egy szállítási módot.')
+      else setError(code)
       return
     }
     localStorage.removeItem(AUCTION_CREATE_DRAFT_KEY)
-    router.push(`/auction/${data.listing.id}`)
+    router.push(`/auction/${data.listing?.id ?? ''}`)
   }
 
   function normalizeImagesForDisplay(images: AuctionImageSlot[]): AuctionImageSlot[] {
@@ -348,6 +404,13 @@ export function CreateAuctionWizard() {
           setError(t('auction.upload.stepBlocked'))
           return
         }
+        if (s === 1 && !runProductStepValidation()) {
+          if (target !== 1) {
+            setStep(1)
+            writeWizardStepUrl(1, history === 'push' ? 'push' : 'replace')
+          }
+          return
+        }
       }
     }
     setError('')
@@ -360,6 +423,7 @@ export function CreateAuctionWizard() {
   }
 
   function nextStep() {
+    if (step === 1 && !runProductStepValidation()) return
     if (step === 3 && draft.shippingMethodKeys.length === 0) {
       setError('Válassz legalább egy szállítási módot.')
       return
@@ -485,6 +549,16 @@ export function CreateAuctionWizard() {
             }))
           }
           imageUrls={orderedUrls}
+          fieldErrors={productFieldErrors}
+          focusField={productFocusField}
+          onClearFieldError={(field) => {
+            setProductFieldErrors((prev) => {
+              if (!prev[field]) return prev
+              const next = { ...prev }
+              delete next[field]
+              return next
+            })
+          }}
         />
       )}
 

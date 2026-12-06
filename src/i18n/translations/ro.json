@@ -99,7 +99,8 @@
       "customSize": "Mărime personalizată",
       "customSizePlaceholder": "ex. 38/40 sau M/L",
       "addBrand": "Marcă nouă: {name}",
-      "needTitle": "Introdu un titlu pentru anunț."
+      "needTitle": "Introdu un titlu pentru anunț.",
+      "needDescription": "Introdu o descriere pentru anunț."
     },
     "hero": {
       "title": "Următoarea ta captură te așteaptă!",

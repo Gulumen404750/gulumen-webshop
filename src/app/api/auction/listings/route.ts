@@ -38,7 +38,16 @@ export async function POST(request: Request) {
   const title = String(data.title ?? '').trim()
   const description = String(data.description ?? '').trim()
   if (!title) {
-    return NextResponse.json({ error: 'validation' }, { status: 400 })
+    return NextResponse.json(
+      { error: 'listing_title_required', wizardStep: 1, field: 'title' },
+      { status: 400 }
+    )
+  }
+  if (!description) {
+    return NextResponse.json(
+      { error: 'listing_description_required', wizardStep: 1, field: 'description' },
+      { status: 400 }
+    )
   }
 
   const pricing = normalizeAuctionListingCreatePricing({
@@ -57,12 +66,15 @@ export async function POST(request: Request) {
   const parsedShipping = parseAuctionShippingOptions(data.shippingOptions)
   const offered = parsedShipping.offeredDeliveryMethods
   if (!offered?.length) {
-    return NextResponse.json({ error: 'shipping_methods_required' }, { status: 400 })
+    return NextResponse.json({ error: 'shipping_methods_required', wizardStep: 3 }, { status: 400 })
   }
   const shippingRules = mergeFreeShippingRules(await getFreeShippingRulesFromDb())
   const shippingCheck = validateMarketplaceShippingOffers(offered, shippingRules)
   if (!shippingCheck.ok) {
-    return NextResponse.json({ error: shippingCheck.error }, { status: 400 })
+    return NextResponse.json(
+      { error: shippingCheck.error, wizardStep: 3 },
+      { status: 400 }
+    )
   }
 
   const displayName = session?.email?.split('@')[0] ?? 'Eladó'

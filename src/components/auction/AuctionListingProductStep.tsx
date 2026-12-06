@@ -1,6 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import type {
+  AuctionListingProductField,
+  AuctionListingProductFieldErrors,
+} from '@/lib/auction-listing-product-validation'
 import { Sparkles, ChevronRight, AlertCircle } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { AuctionPickerSheet, PickerRowButton } from '@/components/auction/AuctionPickerSheet'
@@ -90,10 +94,16 @@ export function AuctionListingProductStep({
   draft,
   setDraft,
   imageUrls,
+  fieldErrors,
+  focusField,
+  onClearFieldError,
 }: {
   draft: ListingProductDraft
   setDraft: React.Dispatch<React.SetStateAction<ListingProductDraft>>
   imageUrls: string[]
+  fieldErrors?: AuctionListingProductFieldErrors
+  focusField?: AuctionListingProductField | null
+  onClearFieldError?: (field: AuctionListingProductField) => void
 }) {
   const { t, locale } = useLocale()
   const [taxonomy, setTaxonomy] = useState<TaxonomyPayload | null>(null)
@@ -101,6 +111,13 @@ export function AuctionListingProductStep({
   const [pickerSearch, setPickerSearch] = useState('')
   const [aiBusy, setAiBusy] = useState(false)
   const [aiError, setAiError] = useState('')
+  const titleInputRef = useRef<HTMLInputElement>(null)
+  const descriptionInputRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (focusField === 'title') titleInputRef.current?.focus()
+    if (focusField === 'description') descriptionInputRef.current?.focus()
+  }, [focusField])
 
   const loadTaxonomy = useCallback(async () => {
     const res = await fetch(`/api/auction/taxonomy?locale=${locale}`)
@@ -247,8 +264,11 @@ export function AuctionListingProductStep({
       <TextField
         label={t('auction.listing.title')}
         value={draft.title}
+        error={fieldErrors?.title}
+        inputRef={titleInputRef}
         onChange={(v) => {
           markTouched('title')
+          onClearFieldError?.('title')
           setDraft((d) => ({ ...d, title: v }))
         }}
         multiline={false}
@@ -256,8 +276,11 @@ export function AuctionListingProductStep({
       <TextField
         label={t('auction.listing.description')}
         value={draft.description}
+        error={fieldErrors?.description}
+        inputRef={descriptionInputRef}
         onChange={(v) => {
           markTouched('description')
+          onClearFieldError?.('description')
           setDraft((d) => ({ ...d, description: v }))
         }}
         multiline
@@ -533,27 +556,43 @@ function TextField({
   value,
   onChange,
   multiline,
+  error,
+  inputRef,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   multiline?: boolean
+  error?: string
+  inputRef?: RefObject<HTMLInputElement | HTMLTextAreaElement | null>
 }) {
+  const borderClass = error ? 'border-red-500 ring-1 ring-red-500/40' : 'border-[var(--border)]'
   return (
     <label className="block text-sm">
       {label}
       {multiline ? (
         <textarea
-          className="mt-1 min-h-[96px] w-full rounded-lg border bg-background px-2 py-1"
+          ref={inputRef as RefObject<HTMLTextAreaElement>}
+          className={`mt-1 min-h-[96px] w-full rounded-lg border bg-background px-2 py-1 ${borderClass}`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${label}-error` : undefined}
         />
       ) : (
         <input
-          className="mt-1 w-full rounded-lg border bg-background px-2 py-1"
+          ref={inputRef as RefObject<HTMLInputElement>}
+          className={`mt-1 w-full rounded-lg border bg-background px-2 py-1 ${borderClass}`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${label}-error` : undefined}
         />
+      )}
+      {error && (
+        <p id={`${label}-error`} className="mt-1 text-xs text-red-600" role="alert">
+          {error}
+        </p>
       )}
     </label>
   )
