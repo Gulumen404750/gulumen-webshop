@@ -7,10 +7,10 @@ describe('ProductGlbSpin wiring', () => {
   const card = readFileSync(join(process.cwd(), 'src/components/ProductCard.tsx'), 'utf8')
   const page = readFileSync(join(process.cwd(), 'src/app/termek/[slug]/ProductPageContent.tsx'), 'utf8')
 
-  it('card and page use unified interactive media', () => {
-    expect(card).toContain('ProductInteractiveMedia')
-    expect(card).toContain('productHasInteractiveSpin')
+  it('cards stay static cover; product page loads unified 360° media', () => {
     expect(card).toContain('aspect-[3/4]')
+    expect(card).toContain('cdnCardUrl')
+    expect(card).not.toContain('ProductInteractiveMedia')
     expect(card).not.toContain('ProductSpinVideo')
     expect(page).toContain('ProductInteractiveMedia')
     expect(page).toContain('productHasInteractiveSpin')
