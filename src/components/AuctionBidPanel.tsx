@@ -6,6 +6,7 @@ import { AuctionBetaActionNotice } from '@/components/auction/AuctionBetaActionN
 import { formatAuctionListingMoney, normalizeAuctionListingCurrency } from '@/lib/auction-bid-currency'
 import { computeProxyQuickPickAmounts } from '@/lib/auction-proxy-quick-picks'
 import { minimumNextBidHuf } from '@/lib/auction-increment'
+import { auctionBidUserMessage } from '@/lib/auction-bid-user-message'
 
 type Props = {
   listingId: string
@@ -75,7 +76,7 @@ export function AuctionBidPanel({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data.code ?? 'bid_failed')
+        setError(auctionBidUserMessage(data))
         return
       }
       router.refresh()
@@ -95,7 +96,7 @@ export function AuctionBidPanel({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data.code ?? 'proxy_failed')
+        setError(auctionBidUserMessage(data))
         return
       }
       router.refresh()

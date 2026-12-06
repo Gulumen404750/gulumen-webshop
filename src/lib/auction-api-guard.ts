@@ -7,7 +7,11 @@ export async function blockAuctionWritesWhenClosed(
 ): Promise<NextResponse | null> {
   if (await auctionExperienceOpenForRequest(request)) return null
   return NextResponse.json(
-    { error: 'auction_not_public', message: 'Az aukciós piactér hamarosan indul.' },
+    {
+      code: 'auction_not_public',
+      error: 'auction_not_public',
+      message: 'Az aukciós piactér jelenleg nem fogad licitet (előnézeti mód).',
+    },
     { status: 503 }
   )
 }
