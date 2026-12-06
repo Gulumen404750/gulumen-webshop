@@ -140,6 +140,7 @@
     "auction": "Auction",
     "products": "Products",
     "allProducts": "All products",
+    "saleProducts": "Sale products",
     "new": "New",
     "deals": "Deals",
     "sourcing": "Order for sourcing",
@@ -584,6 +585,9 @@
     "tabShop": "Webshop",
     "tabAuction": "Auction",
     "auctionEmpty": "No auction watchlist items yet."
+  },
+  "shop": {
+    "noActiveDeals": "There are no active sales right now."
   },
   "search": {
     "noResultsTitle": "We couldn't find any results for your search.",

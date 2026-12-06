@@ -14,7 +14,9 @@ import {
   Target,
   TreePine,
   Wrench,
+  Percent,
 } from 'lucide-react'
+import { SHOP_DEALS_KATEGORIA_QUERY } from '@/lib/shop-deals-category'
 import type { ThreeDSubcategorySlug } from '@/lib/data'
 
 export const SHOP_ALL_CATEGORY = '' as const
@@ -37,5 +39,6 @@ const ICON_BY_SLUG: Record<ThreeDSubcategorySlug, LucideIcon> = {
 
 export function getShopCategoryIcon(slug: string): LucideIcon {
   if (!slug) return LayoutGrid
+  if (slug === SHOP_DEALS_KATEGORIA_QUERY) return Percent
   return ICON_BY_SLUG[slug as ThreeDSubcategorySlug] ?? LayoutGrid
 }

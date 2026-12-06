@@ -13,6 +13,7 @@ import { SaleCountdown } from '@/components/SaleCountdown'
 import { useSaleActive } from '@/hooks/useSaleActive'
 import { getSaleDiscountPercent } from '@/lib/storefront-config'
 import type { Product } from '@/lib/data'
+import { shopDealsListHref } from '@/lib/shop-deals-category'
 
 const STORAGE_KEY = 'gulumen-deal-popup-closed'
 
@@ -119,7 +120,7 @@ export function DealPopup() {
           </div>
           <div className="mt-6 text-center">
             <Link
-              href="/akciok"
+              href={shopDealsListHref('/shop')}
               onClick={close}
               className="inline-block px-6 py-2 bg-accent text-white font-heading font-semibold rounded-lg hover:opacity-90 transition-opacity text-sm"
             >

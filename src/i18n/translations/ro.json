@@ -140,6 +140,7 @@
     "auction": "Licitație",
     "products": "Produse",
     "allProducts": "Toate produsele",
+    "saleProducts": "Produse la reducere",
     "new": "Noutăți",
     "deals": "Oferte",
     "sourcing": "Comandă pentru aprovizionare",
@@ -569,6 +570,9 @@
     "tabShop": "Webshop",
     "tabAuction": "Licitație",
     "auctionEmpty": "Încă nu ai licitații urmărite."
+  },
+  "shop": {
+    "noActiveDeals": "Momentan nu există promoții active."
   },
   "search": {
     "noResultsTitle": "Nu am găsit rezultate pentru căutare.",

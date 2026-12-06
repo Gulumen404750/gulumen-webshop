@@ -7,6 +7,12 @@ import { mockProducts, is3DProduct, getMaxQty } from '@/lib/data'
 import { ShopCategoryDropdown } from '@/components/ShopCategoryDropdown'
 import type { Product } from '@/lib/data'
 import { AUTO_HIDE_FILTERS_BELOW_COUNT, isSaleActive } from '@/lib/storefront-config'
+import { isEligibleForDealPopup } from '@/lib/shop-deals-eligibility'
+import {
+  isShopDealsKategoria,
+  SHOP_DEALS_KATEGORIA_QUERY,
+  SHOP_DEALS_VIEW_ID,
+} from '@/lib/shop-deals-category'
 import { SlidersHorizontal } from 'lucide-react'
 import { ProductCard } from '@/components/ProductCard'
 import { ProductStaggerItem } from '@/components/ProductStaggerItem'
@@ -47,10 +53,11 @@ export function ShopContent({ initialProducts, shopSegment, listBasePath }: Shop
 
   const rawKategoria = categoryFromSegment || (searchParams.get('kategoria') ?? '')
   const legacySub = searchParams.get('sub') ?? ''
-  const selectedCategorySlug =
-    legacySub ||
-    (rawKategoria && rawKategoria !== '3d-nyomtatott' ? rawKategoria : '') ||
-    ''
+  const selectedCategorySlug = isShopDealsKategoria(rawKategoria)
+    ? SHOP_DEALS_VIEW_ID
+    : legacySub ||
+      (rawKategoria && rawKategoria !== '3d-nyomtatott' ? rawKategoria : '') ||
+      ''
   const searchQuery = searchParams.get('kereses') ?? ''
   const sizeFilter = searchParams.get('size') ?? ''
   const priceMin = searchParams.get('priceMin') ?? ''
@@ -85,6 +92,9 @@ export function ShopContent({ initialProducts, shopSegment, listBasePath }: Shop
     if (searchQuery) return catalogProducts
     if (selectedCategorySlug === '__outlet__') {
       return catalogProducts.filter((p) => !is3DProduct(p))
+    }
+    if (selectedCategorySlug === SHOP_DEALS_VIEW_ID) {
+      return catalogProducts.filter((p) => isEligibleForDealPopup(p))
     }
     if (!selectedCategorySlug) return catalogProducts
     return catalogProducts.filter((p) => p.category === selectedCategorySlug)
@@ -153,7 +163,13 @@ export function ShopContent({ initialProducts, shopSegment, listBasePath }: Shop
         <h1 className="font-heading text-xl sm:text-2xl font-bold text-foreground">{pageTitle}</h1>
         {!searchQuery && (
           <ShopCategoryDropdown
-            selectedSlug={selectedCategorySlug === '__outlet__' ? '' : selectedCategorySlug}
+            selectedSlug={
+              selectedCategorySlug === '__outlet__'
+                ? ''
+                : selectedCategorySlug === SHOP_DEALS_VIEW_ID
+                  ? SHOP_DEALS_KATEGORIA_QUERY
+                  : selectedCategorySlug
+            }
             onSelect={setCategory}
             className="sm:max-w-xs"
           />
@@ -262,6 +278,8 @@ export function ShopContent({ initialProducts, shopSegment, listBasePath }: Shop
                   </section>
                 )}
               </>
+            ) : selectedCategorySlug === SHOP_DEALS_VIEW_ID ? (
+              <p className="text-muted text-center py-12">{t('shop.noActiveDeals')}</p>
             ) : (
               <p className="text-muted text-center py-12">{t('common.noResults')}</p>
             )

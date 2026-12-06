@@ -7,7 +7,9 @@
 
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import type { Product } from '@/lib/data'
-import { isSaleActive } from '@/lib/storefront-config'
+import { filterEligibleDealProducts, isEligibleForDealPopup } from '@/lib/shop-deals-eligibility'
+
+export { isEligibleForDealPopup }
 
 const SETTING_KEY = 'deal_popup_config'
 
@@ -28,22 +30,9 @@ const DEFAULT_CONFIG: DealPopupConfig = {
 
 export { DEFAULT_CONFIG }
 
-/** Megfelelő akciós termék a popupba: akciós, aktív, megjeleníthető, van képe, neve, ára. */
-export function isEligibleForDealPopup(p: Product): boolean {
-  if (!isSaleActive(p)) return false
-  if (p.type === 'sourcing_deal') return false
-  const hasImage = Boolean(p.image && String(p.image).trim())
-  const hasName = Boolean(
-    (p.name && String(p.name).trim()) ||
-    (p.nameEn && String(p.nameEn).trim())
-  )
-  const hasPrice = Number(p.discountPriceHuf ?? p.priceHuf) > 0
-  return hasImage && hasName && hasPrice
-}
-
 /** Összes megfelelő akciós termék (DB vagy mock). */
 export async function getEligibleDealProducts(products: Product[]): Promise<Product[]> {
-  return products.filter(isEligibleForDealPopup)
+  return filterEligibleDealProducts(products)
 }
 
 /** Beállítás lekérése a DB-ből. */

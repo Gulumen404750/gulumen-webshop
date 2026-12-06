@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
+import { shopDealsListHref } from '@/lib/shop-deals-category'
 
-/** Időkorlátos akciók kikapcsolva – átirányítás a terméklistára. */
+/** Régi útvonal – akciós termékek szűrt nézet a webshopon. */
 export default function DealsPage() {
-  redirect('/termekek')
+  redirect(shopDealsListHref('/shop'))
 }
