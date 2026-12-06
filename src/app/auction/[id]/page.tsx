@@ -4,6 +4,7 @@ import { AuctionBidPanel } from '@/components/AuctionBidPanel'
 import { SellerRatingForm } from '@/components/SellerRatingForm'
 import { MarketplaceDisputeForm } from '@/components/MarketplaceDisputeForm'
 import { ProductImageGallery } from '@/components/ProductImageGallery'
+import { AuctionListingShippingSummary } from '@/components/auction/AuctionListingShippingSummary'
 import { buildProductGallery } from '@/lib/product-images'
 
 type Props = { params: { id: string } }
@@ -19,6 +20,7 @@ export default async function AuctionDetailPage({ params }: Props) {
       {gallery.length > 0 && <ProductImageGallery images={gallery} alt={listing.title} />}
       <h1 className="font-heading text-2xl font-bold text-foreground">{listing.title}</h1>
       <p className="text-muted whitespace-pre-wrap">{listing.description || '—'}</p>
+      <AuctionListingShippingSummary shippingOptions={listing.shippingOptions} />
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <ButtonStat label="Aktuális ár" value={`${listing.currentPriceHuf.toLocaleString('hu-HU')} Ft`} />
         <ButtonStat label="Licitlépcső" value={`${listing.bidIncrementHuf ?? 'auto'} Ft`} />

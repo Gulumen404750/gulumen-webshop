@@ -31,6 +31,23 @@ Utolsó frissítés: 2026-12-05
 | Panasz / értékelés | PARTIAL | `MarketplaceDispute`, `SellerRating` |
 | Stripe Connect éles | MISSING | teszt Checkout előkészítve |
 
+## SZÁLLÍTÁS (központi – fejlesztés alatt)
+
+| Funkció | Státusz | Hivatkozás |
+|---------|---------|------------|
+| Webshop ingyenes küszöb (25 000 Ft HU) | COMPLETE | `src/lib/shipping/free-shipping-rules.ts`, kosár, pénztár |
+| Admin ingyenes küszöb ország/futár | COMPLETE | `/admin/dashboard/shipping` |
+| Futár interfész (FOXPOST, Packeta, GLS, MPL, DPD) | PARTIAL | szimulált adapter; `live` csak szerződés után |
+| Központi UserAddress címjegyzék | MISSING | — |
+| Lazy cím modal (checkout/licit/hirdetés) | MISSING | — |
+| Aukció: shippingOptions a részletezőn | COMPLETE | `AuctionListingShippingSummary` |
+| Aukció checkout szállítási cím | MISSING | `AuctionOrder` nincs cím mező |
+| Összevont szállítás bundle cím/ready | PARTIAL | `AuctionShipmentBundle` séma, create/list API |
+| Carrier címke / tracking DB | MISSING | admin belső QR label csak shop `Order` |
+| Eladó–vásárló tranzakciós hub | MISSING | — |
+
+Részletes gap lista: `docs/SZALLITAS_INGYENES_ES_INTEGRACIO_HU.md`, `docs/SHIPPING_GAP_MAP.md`.
+
 ## KÖZÖS
 
 | Funkió | Státusz | Hivatkozás |

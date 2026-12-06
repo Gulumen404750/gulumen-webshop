@@ -24,6 +24,8 @@ export type PublicAuctionListing = {
   endsAt: Date
   status: string
   bidCount: number
+  /** Nyilvános szállítási összegzés (megjegyzés + eladói ingyenes szállítás). */
+  shippingOptions: unknown | null
 }
 
 const memoryLocks: InventoryLockStore = new Map()
@@ -38,6 +40,7 @@ function mapListing(row: {
   startPriceHuf: number
   endsAt: Date
   status: string
+  shippingOptions?: unknown
   _count?: { bids: number }
 }): PublicAuctionListing {
   const gallery = buildAuctionListingGallery(row.coverImage, row.images)
@@ -52,6 +55,7 @@ function mapListing(row: {
     endsAt: row.endsAt,
     status: row.status,
     bidCount: row._count?.bids ?? 0,
+    shippingOptions: row.shippingOptions ?? null,
   }
 }
 
