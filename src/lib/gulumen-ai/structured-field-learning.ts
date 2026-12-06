@@ -21,7 +21,9 @@ export const STRUCTURED_LEARN_FIELDS = new Set([
 ])
 
 /** Szolgáltatófüggetlen export séma (saját AI / RAG betöltéshez). */
-export const STRUCTURED_FIELD_EXPORT_SCHEMA = 'gulumen-structured-field-rules/1.0'
+export const STRUCTURED_FIELD_EXPORT_SCHEMA = 'gulumen-structured-field-rules/1.1'
+
+export type StructuredFieldLearningKind = 'manual' | 'corrected' | 'confirmed_ai'
 
 export type StructuredFieldSignal = {
   field: string
@@ -29,8 +31,27 @@ export type StructuredFieldSignal = {
   finalValue: string
   /** AI üresen hagyta, eladó kitöltötte közzétételkor. */
   manualOnly: boolean
-  /** AI és végleges mező megegyezik – változatlanul elfogadott minta. */
+  /** AI és végleges mező megegyezik (tanulás csak megerősítéssel). */
   acceptedAsIs: boolean
+}
+
+/** Tanulásba kerül-e a jel; változatlan AI mező csak „Átnéztem…” jelöléssel. */
+export function structuredFieldLearningKind(
+  signal: StructuredFieldSignal,
+  productDataReviewConfirmed: boolean
+): StructuredFieldLearningKind | null {
+  if (signal.manualOnly) return 'manual'
+  if (signal.acceptedAsIs) {
+    return productDataReviewConfirmed ? 'confirmed_ai' : null
+  }
+  return 'corrected'
+}
+
+export function shouldIngestStructuredSignal(
+  signal: StructuredFieldSignal,
+  productDataReviewConfirmed: boolean
+): boolean {
+  return structuredFieldLearningKind(signal, productDataReviewConfirmed) !== null
 }
 
 function norm(v: string | undefined | null): string {
@@ -114,13 +135,17 @@ export function buildFieldRuleKey(input: {
   return ctx
 }
 
-function ruleSourceTag(signal: StructuredFieldSignal): string {
-  if (signal.acceptedAsIs) return 'source=accepted_unchanged'
-  if (signal.manualOnly) return 'source=manual_final'
+function ruleSourceTag(kind: StructuredFieldLearningKind): string {
+  if (kind === 'confirmed_ai') return 'source=confirmed_ai_unchanged'
+  if (kind === 'manual') return 'source=manual_final'
   return 'source=confirmed_correction'
 }
 
-function ruleBody(signal: StructuredFieldSignal, context: { categoryNodeId?: string; brand?: string }) {
+function ruleBody(
+  signal: StructuredFieldSignal,
+  kind: StructuredFieldLearningKind,
+  context: { categoryNodeId?: string; brand?: string }
+) {
   return [
     'STRUCTURED_FIELD_RULE',
     `field=${signal.field}`,
@@ -128,7 +153,8 @@ function ruleBody(signal: StructuredFieldSignal, context: { categoryNodeId?: str
     `brand_ctx=${context.brand ?? ''}`,
     `ai=${signal.aiValue}`,
     `correct=${signal.finalValue}`,
-    ruleSourceTag(signal),
+    `learningKind=${kind}`,
+    ruleSourceTag(kind),
   ].join('|')
 }
 
@@ -182,11 +208,14 @@ export async function ingestStructuredFieldLearning(input: {
   aiSuggestion: ListingVisionSuggestion
   finalFields: FinalListingAiFields
   imageFingerprint?: string
+  /** „Átnéztem, a termékadatok helyesek” – változatlan AI mezőkhöz kötelező. */
+  productDataReviewConfirmed?: boolean
 }): Promise<{ ingested: number; skipped: number }> {
   if (!(await userMayContributeToAiTraining(input.userId))) {
     return { ingested: 0, skipped: 0 }
   }
 
+  const productDataReviewConfirmed = input.productDataReviewConfirmed === true
   const signals = collectStructuredFieldSignals(input.aiSuggestion, input.finalFields)
   let ingested = 0
   let skipped = 0
@@ -194,7 +223,8 @@ export async function ingestStructuredFieldLearning(input: {
   const categoryNodeId = input.finalFields.categoryNodeId ?? input.aiSuggestion.categoryNodeId
 
   for (const signal of signals) {
-    if (!isReliableStructuredSignal(signal)) {
+    const kind = structuredFieldLearningKind(signal, productDataReviewConfirmed)
+    if (!kind || !isReliableStructuredSignal(signal)) {
       skipped += 1
       continue
     }
@@ -213,7 +243,7 @@ export async function ingestStructuredFieldLearning(input: {
       continue
     }
 
-    const body = ruleBody(signal, { categoryNodeId, brand: brandHint })
+    const body = ruleBody(signal, kind, { categoryNodeId, brand: brandHint })
     const title = `Mezőszabály: ${signal.field} → ${signal.finalValue.slice(0, 60)}`
     const entry = await createKnowledgeEntry({
       kind: KNOWLEDGE_KIND.visionExample,
@@ -229,8 +259,10 @@ export async function ingestStructuredFieldLearning(input: {
         field: signal.field,
         aiValue: signal.aiValue,
         finalValue: signal.finalValue,
+        learningKind: kind,
         manualOnly: signal.manualOnly,
         acceptedAsIs: signal.acceptedAsIs,
+        productDataReviewConfirmed,
         imageFingerprint: input.imageFingerprint,
         categoryNodeId,
         brandHint,
@@ -296,8 +328,10 @@ export async function exportApprovedStructuredFieldRules() {
         field: m.field,
         finalValue: m.finalValue,
         aiValue: m.aiValue,
+        learningKind: m.learningKind,
         manualOnly: m.manualOnly === true,
         acceptedAsIs: m.acceptedAsIs === true,
+        productDataReviewConfirmed: m.productDataReviewConfirmed === true,
         ruleKey: m.ruleKey,
         categoryNodeId: m.categoryNodeId,
         brandHint: m.brandHint,

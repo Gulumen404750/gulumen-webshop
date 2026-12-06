@@ -17,6 +17,7 @@ type LabState = {
 export default function AiTanitasProbaPage() {
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [scenario, setScenario] = useState('corrected')
+  const [reviewOverride, setReviewOverride] = useState<'default' | 'true' | 'false'>('default')
   const [state, setState] = useState<LabState>({
     collectionLive: false,
     ownModelsAvailable: false,
@@ -56,7 +57,13 @@ export default function AiTanitasProbaPage() {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, scenario }),
+      body: JSON.stringify({
+        action,
+        scenario,
+        ...(reviewOverride !== 'default'
+          ? { productDataReviewConfirmed: reviewOverride === 'true' }
+          : {}),
+      }),
     })
     const j = await res.json().catch(() => ({}))
     push(`${action} [${scenario}]: ${res.status} ${JSON.stringify(j)}`)
@@ -89,8 +96,11 @@ export default function AiTanitasProbaPage() {
       </div>
       <h1 className="text-2xl font-bold">AI mezőtanulás – próba (#210 bővítés)</h1>
       <p className="text-sm text-muted">
-        Teszteld: változatlan / javított / kézi mező, hozzájárulás nélküli ingest (0), appendix más fiók
-        számára, export, benchmark, visszavonás. Új jelölőnégyzet nincs – a meglévő hozzájárulás számít.
+        Teszteld: javított mező, megerősített vs átnézés nélküli változatlan AI, kézi kitöltés, ingest 0
+        hozzájárulás nélkül, appendix, export ({' '}
+        <code className="text-xs">gulumen-structured-field-rules/1.1</code>), benchmark (mezők + ms),
+        hozzájárulás visszavonása. Az éles varázslóban az „Átnéztem, a termékadatok helyesek.” jelölőnégyzet
+        szükséges a változatlan AI tanításához.
       </p>
       <p className="text-sm">
         Gyűjtés aktív env szerint: <strong>{state.collectionLive ? 'igen' : 'nem'}</strong>
@@ -110,6 +120,18 @@ export default function AiTanitasProbaPage() {
               {s.label}
             </option>
           ))}
+        </select>
+      </label>
+      <label className="block text-sm">
+        <span className="font-medium">„Átnéztem…” (labor felülírás)</span>
+        <select
+          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--card-bg)] px-3 py-2"
+          value={reviewOverride}
+          onChange={(e) => setReviewOverride(e.target.value as 'default' | 'true' | 'false')}
+        >
+          <option value="default">Forgatókönyv alapértelmezett</option>
+          <option value="true">Igen – termékadatok helyesek</option>
+          <option value="false">Nem – nincs megerősítés</option>
         </select>
       </label>
       <div className="flex flex-wrap gap-2">

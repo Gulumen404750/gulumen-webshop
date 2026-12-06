@@ -130,6 +130,7 @@ export async function POST(request: Request) {
         aiSuggestion: suggestion,
         finalFields,
         imageUrls: Array.isArray(aiLearning.imageUrls) ? (aiLearning.imageUrls as string[]) : undefined,
+        productDataReviewConfirmed: aiLearning.productDataReviewConfirmed === true,
       }).catch(() => null)
     } catch {
       // tanulási napló hiba ne akadályozza a közzétételt
