@@ -41,6 +41,7 @@ import {
   buildChatVisitorNameBlock,
   resolveChatVisitorDisplayName,
 } from '@/lib/chat-visitor-name'
+import { checkVoiceSessionToken } from '@/lib/chat-voice-session'
 
 export async function POST(request: Request) {
   const settings = await getChatSettingsFromDb()
@@ -55,6 +56,21 @@ export async function POST(request: Request) {
   try {
     const body = await request.json()
     const message = typeof body?.message === 'string' ? body.message.trim() : ''
+    const voiceSessionToken =
+      typeof body?.voiceSessionToken === 'string' ? body.voiceSessionToken.trim() : ''
+    if (voiceSessionToken) {
+      const voiceCheck = await checkVoiceSessionToken(voiceSessionToken)
+      if (!voiceCheck.ok) {
+        return NextResponse.json(
+          {
+            error: 'voice_session_ended',
+            voiceSessionEnd: true,
+            reason: voiceCheck.reason,
+          },
+          { status: 403 }
+        )
+      }
+    }
     const locale = resolveChatLocale(body?.locale, request)
     const timezone = typeof body?.timezone === 'string' ? body.timezone.trim() : ''
     const productId = typeof body?.productId === 'string' ? body.productId.trim() : ''

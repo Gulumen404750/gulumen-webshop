@@ -32,7 +32,10 @@ import {
   PROFILE_AVATAR_CHANGED_EVENT,
 } from '@/lib/profile-avatars'
 import { chatTextToSpeechPlain, VOICE_GREETING_HU } from '@/lib/chat-speech'
-import { useChatVoiceConversation } from '@/hooks/useChatVoiceConversation'
+import {
+  useChatVoiceConversation,
+  type VoiceAutoEndReason,
+} from '@/hooks/useChatVoiceConversation'
 
 type ChatProductSnippet = {
   id: string
@@ -118,6 +121,14 @@ export function AIAssistant() {
   const [voiceConversationActive, setVoiceConversationActive] = useState(false)
   const voiceConversationActiveRef = useRef(false)
   voiceConversationActiveRef.current = voiceConversationActive
+  const [voiceCostLimits, setVoiceCostLimits] = useState<{
+    maxDurationMs: number
+    silenceMs: number
+  } | null>(null)
+  const [voiceEndNotice, setVoiceEndNotice] = useState<VoiceAutoEndReason | null>(null)
+  const voiceSessionTokenRef = useRef<string | null>(null)
+  const voiceFetchAbortRef = useRef<AbortController | null>(null)
+  const endVoiceConversationRef = useRef<(opts?: { skipNotice?: boolean }) => void>(() => {})
   const speakAfterReplyRef = useRef<(text: string, useHu?: boolean) => Promise<void>>(async () => {})
   const voiceGreetedSessionRef = useRef(false)
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -180,22 +191,50 @@ export function AIAssistant() {
     return () => window.removeEventListener(PROFILE_AVATAR_CHANGED_EVENT, onAvatarChanged)
   }, [])
 
+  const revokeVoiceSessionToken = useCallback(async () => {
+    const token = voiceSessionTokenRef.current
+    voiceSessionTokenRef.current = null
+    if (!token) return
+    try {
+      await fetch('/api/chat/voice-session', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      })
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
   const fetchChatReply = useCallback(
-    async (trimmed: string, previousMessages: { role: string; text: string }[]) => {
+    async (
+      trimmed: string,
+      previousMessages: { role: string; text: string }[],
+      opts?: { forVoice?: boolean }
+    ) => {
       const timezone =
         typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined
+      const voiceSessionToken =
+        opts?.forVoice && voiceSessionTokenRef.current ? voiceSessionTokenRef.current : undefined
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: opts?.forVoice ? voiceFetchAbortRef.current?.signal : undefined,
         body: JSON.stringify({
           message: trimmed,
           locale,
           timezone,
           messages: previousMessages,
           ...(productSlug ? { productSlug } : {}),
+          ...(voiceSessionToken ? { voiceSessionToken } : {}),
         }),
       })
       const data = await res.json().catch(() => ({}))
+      if (res.status === 403 && data?.voiceSessionEnd) {
+        const err = new Error('voice_session_ended') as Error & { reason?: string }
+        err.reason = typeof data.reason === 'string' ? data.reason : 'expired'
+        throw err
+      }
       if (res.ok && typeof data?.text === 'string') {
         const productIds = parseProductIds(data.productIds)
         const products = parseProductSnippets(data.products)
@@ -242,24 +281,37 @@ export function AIAssistant() {
     [fetchChatReply, loading, t]
   )
 
+  const onVoiceAutoEnd = useCallback((reason: VoiceAutoEndReason) => {
+    setVoiceEndNotice(reason)
+    endVoiceConversationRef.current({ skipNotice: true })
+  }, [])
+
   const handleVoiceTranscript = useCallback(
     async (text: string) => {
       const trimmed = text.trim()
-      if (!trimmed || loading) return
-      if (!voiceConversationActiveRef.current) return
+      if (!trimmed || trimmed.length < 2 || loading) return
+      if (!voiceConversationActiveRef.current || !voiceSessionTokenRef.current) return
       const generation = chatGenerationRef.current
+      voiceFetchAbortRef.current?.abort()
+      voiceFetchAbortRef.current = new AbortController()
       setMessages((m) => [...m, { role: 'user', text: trimmed }])
       setLoading(true)
       const previousMessages = messagesRef.current.map((m) => ({ role: m.role, text: m.text }))
       try {
-        const reply = await fetchChatReply(trimmed, previousMessages)
+        const reply = await fetchChatReply(trimmed, previousMessages, { forVoice: true })
         if (chatGenerationRef.current !== generation || !voiceConversationActiveRef.current) return
         setMessages((m) => [...m, reply])
         if (chatGenerationRef.current === generation) setLoading(false)
         const spoken = chatTextToSpeechPlain(reply.text)
-        if (!voiceConversationActiveRef.current) return
+        if (!spoken || !voiceConversationActiveRef.current) return
         await speakAfterReplyRef.current(spoken)
-      } catch {
+      } catch (e) {
+        if (e instanceof Error && e.name === 'AbortError') return
+        if (e instanceof Error && e.message === 'voice_session_ended') {
+          setVoiceEndNotice('max_duration')
+          endVoiceConversationRef.current({ skipNotice: true })
+          return
+        }
         if (chatGenerationRef.current !== generation || !voiceConversationActiveRef.current) return
         const { textKey, escalate } = getResponse(trimmed)
         const fallback = t(textKey)
@@ -269,6 +321,9 @@ export function AIAssistant() {
         await speakAfterReplyRef.current(chatTextToSpeechPlain(fallback))
       } finally {
         if (chatGenerationRef.current === generation) setLoading(false)
+        if (voiceFetchAbortRef.current?.signal.aborted) {
+          voiceFetchAbortRef.current = null
+        }
       }
     },
     [fetchChatReply, loading, t]
@@ -287,31 +342,64 @@ export function AIAssistant() {
       setVoiceError('ai.voiceConversationDenied')
       setVoiceConversationActive(false)
     },
+    costLimits:
+      voiceConversationActive && voiceCostLimits
+        ? { ...voiceCostLimits, onAutoEnd: onVoiceAutoEnd }
+        : undefined,
   })
 
   speakAfterReplyRef.current = voiceConversation.speak
 
-  const startVoiceConversation = useCallback(() => {
+  const endVoiceConversation = useCallback(
+    (opts?: { skipNotice?: boolean }) => {
+      chatGenerationRef.current += 1
+      voiceGreetedSessionRef.current = false
+      voiceFetchAbortRef.current?.abort()
+      voiceFetchAbortRef.current = null
+      setLoading(false)
+      setVoiceConversationActive(false)
+      setVoiceCostLimits(null)
+      void revokeVoiceSessionToken()
+      voiceConversation.endSession()
+      if (!opts?.skipNotice) setVoiceEndNotice(null)
+    },
+    [revokeVoiceSessionToken, voiceConversation]
+  )
+
+  useEffect(() => {
+    endVoiceConversationRef.current = endVoiceConversation
+  }, [endVoiceConversation])
+
+  const startVoiceConversation = useCallback(async () => {
     if (!voiceConversation.supported) {
       setVoiceError('ai.voiceConversationFallback')
       return
     }
     setVoiceError(null)
+    setVoiceEndNotice(null)
     voiceGreetedSessionRef.current = false
+    try {
+      const res = await fetch('/api/chat/voice-session', { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || typeof data?.token !== 'string') {
+        setVoiceError('ai.voiceConversationError')
+        return
+      }
+      voiceSessionTokenRef.current = data.token
+      setVoiceCostLimits({
+        maxDurationMs: Number(data.maxDurationMs) || 5 * 60_000,
+        silenceMs: Number(data.silenceMs) || 45_000,
+      })
+    } catch {
+      setVoiceError('ai.voiceConversationError')
+      return
+    }
     setMessages((m) => {
       if (m.some((row) => row.role === 'assistant' && row.text === VOICE_GREETING_HU)) return m
       return [...m, { role: 'assistant', text: VOICE_GREETING_HU }]
     })
     setVoiceConversationActive(true)
   }, [voiceConversation.supported])
-
-  const endVoiceConversation = useCallback(() => {
-    chatGenerationRef.current += 1
-    voiceGreetedSessionRef.current = false
-    setLoading(false)
-    setVoiceConversationActive(false)
-    voiceConversation.endSession()
-  }, [voiceConversation])
 
   useEffect(() => {
     if (!voiceConversationActive || voiceGreetedSessionRef.current) return
@@ -394,12 +482,16 @@ export function AIAssistant() {
     if (!open) {
       chatGenerationRef.current += 1
       voiceGreetedSessionRef.current = false
+      voiceFetchAbortRef.current?.abort()
+      voiceFetchAbortRef.current = null
       setVoiceConversationActive(false)
+      setVoiceCostLimits(null)
+      void revokeVoiceSessionToken()
       setLoading(false)
       voiceConversation.endSession()
       stopListening()
     }
-  }, [open, stopListening, voiceConversation])
+  }, [open, revokeVoiceSessionToken, stopListening, voiceConversation])
 
   useEffect(() => {
     return () => {
@@ -477,6 +569,18 @@ export function AIAssistant() {
                 </button>
               </div>
             </div>
+            {voiceEndNotice && !voiceConversationActive && (
+              <div
+                className="px-4 py-3 border-b border-amber-500/40 bg-amber-500/10"
+                role="status"
+              >
+                <p className="text-sm font-medium text-foreground">
+                  {voiceEndNotice === 'max_duration'
+                    ? t('ai.voiceConversationEndedMaxDuration')
+                    : t('ai.voiceConversationEndedSilence')}
+                </p>
+              </div>
+            )}
             {voiceConversationActive && (
               <div className="px-4 py-3 border-b border-violet-500/30 bg-violet-500/10 space-y-2">
                 <div className="flex items-start justify-between gap-2">
@@ -501,7 +605,7 @@ export function AIAssistant() {
                     )}
                     <button
                       type="button"
-                      onClick={endVoiceConversation}
+                      onClick={() => endVoiceConversation()}
                       className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700"
                     >
                       {t('ai.voiceConversationEnd')}

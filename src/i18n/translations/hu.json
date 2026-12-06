@@ -1224,6 +1224,8 @@
     "voiceConversationHint": "Hangos, kétirányú beszélgetés a böngésződben. Hangfelvételt nem tárolunk.",
     "voiceConversationEnd": "Befejezés",
     "voiceConversationInterrupt": "Megszakítás és beszéd",
+    "voiceConversationEndedMaxDuration": "A hangbeszélgetés elérte az 5 perces limitet, ezért leállt. Indíts újat, ha tovább szeretnél kérdezni.",
+    "voiceConversationEndedSilence": "45 másodperce nem érkezett hang, ezért leállt a hangbeszélgetés. Indíts újat, ha tovább szeretnél kérdezni.",
     "voiceConversationListening": "Hallgatlak… beszélhetsz.",
     "voiceConversationSpeaking": "Válaszolok…",
     "voiceConversationThinking": "Gondolkodom…",

@@ -1221,6 +1221,8 @@
     "voiceConversationHint": "Two-way voice conversation in your browser. We do not store audio recordings.",
     "voiceConversationEnd": "End",
     "voiceConversationInterrupt": "Interrupt and speak",
+    "voiceConversationEndedMaxDuration": "Voice chat reached the 5-minute limit and ended. Start again if you need more help.",
+    "voiceConversationEndedSilence": "No speech was detected for 45 seconds, so voice chat ended. Start again if you need more help.",
     "voiceConversationListening": "Listening… you can speak.",
     "voiceConversationSpeaking": "Speaking…",
     "voiceConversationThinking": "Thinking…",
