@@ -3,7 +3,12 @@ import { isSaleActive } from '@/lib/storefront-config'
 
 export type AdminSalePhase = 'none' | 'scheduled' | 'running' | 'ended'
 
-type SaleFields = Pick<Product, 'onSale' | 'discountPriceHuf' | 'saleStartAt' | 'saleEndAt'>
+type SaleFields = {
+  onSale: boolean
+  discountPriceHuf?: number | null
+  saleStartAt?: string | null
+  saleEndAt?: string | null
+}
 
 /** Admin lista: akció jelölés a webshop futó szabályával (isSaleActive). */
 export function getAdminSalePhase(product: SaleFields, now: Date = new Date()): AdminSalePhase {
