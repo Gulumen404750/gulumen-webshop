@@ -328,11 +328,16 @@ export function CreateAuctionWizard() {
   }
 
   function normalizeImagesForDisplay(images: AuctionImageSlot[]): AuctionImageSlot[] {
-    return images.map((s) =>
-      s.url
-        ? { ...s, localPreview: s.url, status: 'done' as const, progress: 100 }
-        : s
-    )
+    return images.map((s) => {
+      if (!s.url) return s
+      const keepBlobPreview = s.localPreview?.startsWith('blob:')
+      return {
+        ...s,
+        localPreview: keepBlobPreview ? s.localPreview : s.url,
+        status: 'done' as const,
+        progress: 100,
+      }
+    })
   }
 
   function goToStep(target: number, history: 'push' | 'none' = 'push') {
