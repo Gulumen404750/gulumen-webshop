@@ -22,4 +22,12 @@ describe('shop category dropdown wiring', () => {
     expect(dropdown).toContain('getShopCategoryIcon')
     expect(dropdown).not.toMatch(/sub\.icon/)
   })
+
+  it('offers sale products filter and deal-popup links to same view', () => {
+    expect(dropdown).toContain('nav.saleProducts')
+    expect(dropdown).toContain('SHOP_DEALS_KATEGORIA_QUERY')
+    expect(shop).toContain('shop-deals-eligibility')
+    const dealPopup = readFileSync(join(process.cwd(), 'src/components/DealPopup.tsx'), 'utf-8')
+    expect(dealPopup).toContain('shopDealsListHref')
+  })
 })

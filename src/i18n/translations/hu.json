@@ -143,6 +143,7 @@
     "auction": "Aukció",
     "products": "Termékek",
     "allProducts": "Összes termék",
+    "saleProducts": "Akciós termékek",
     "new": "Újdonságok",
     "deals": "Akciók",
     "sourcing": "Beszerzésre rendelhető",
@@ -924,6 +925,9 @@
     "tabShop": "Webshop",
     "tabAuction": "Aukció",
     "auctionEmpty": "Még nincs aukciós megfigyelésed."
+  },
+  "shop": {
+    "noActiveDeals": "Jelenleg nincs aktív akció."
   },
   "search": {
     "noResultsTitle": "Nem találtunk találatot a keresésre.",

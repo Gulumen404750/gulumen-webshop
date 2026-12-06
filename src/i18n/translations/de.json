@@ -140,6 +140,7 @@
     "auction": "Auktion",
     "products": "Produkte",
     "allProducts": "Alle Produkte",
+    "saleProducts": "Sale-Produkte",
     "new": "Neu",
     "deals": "Angebote",
     "sourcing": "Zur Beschaffung bestellbar",
@@ -584,6 +585,9 @@
     "tabShop": "Webshop",
     "tabAuction": "Auktion",
     "auctionEmpty": "Noch keine Auktions-Beobachtungen."
+  },
+  "shop": {
+    "noActiveDeals": "Derzeit gibt es keine aktiven Aktionen."
   },
   "search": {
     "noResultsTitle": "Wir haben keine Treffer zu deiner Suche gefunden.",

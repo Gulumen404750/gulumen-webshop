@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { getCategoryName, threeDSubcategories } from '@/lib/data'
 import { getShopCategoryIcon } from '@/lib/shop-category-icons'
+import { SHOP_DEALS_KATEGORIA_QUERY } from '@/lib/shop-deals-category'
 import { useLocale } from '@/context/LocaleContext'
 
 type ShopCategoryDropdownProps = {
@@ -18,9 +19,14 @@ export function ShopCategoryDropdown({ selectedSlug, onSelect, className = '' }:
   const rootRef = useRef<HTMLDivElement>(null)
   const listId = useId()
 
+  const isDeals = selectedSlug === SHOP_DEALS_KATEGORIA_QUERY
   const selectedCat = threeDSubcategories.find((c) => c.slug === selectedSlug)
   const SelectedIcon = getShopCategoryIcon(selectedSlug)
-  const label = selectedCat ? getCategoryName(selectedCat, locale) : t('nav.allProducts')
+  const label = isDeals
+    ? t('nav.saleProducts')
+    : selectedCat
+      ? getCategoryName(selectedCat, locale)
+      : t('nav.allProducts')
 
   useEffect(() => {
     if (!open) return
@@ -75,6 +81,23 @@ export function ShopCategoryDropdown({ selectedSlug, onSelect, className = '' }:
             >
               <LayoutGridIcon className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
               {t('nav.allProducts')}
+            </button>
+          </li>
+          <li role="option" aria-selected={isDeals}>
+            <button
+              type="button"
+              className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors ${
+                isDeals ? 'bg-[var(--border)] font-semibold text-accent' : 'hover:bg-[var(--border)]/60'
+              }`}
+              onClick={() => pick(SHOP_DEALS_KATEGORIA_QUERY)}
+            >
+              {(() => {
+                const DealsIcon = getShopCategoryIcon(SHOP_DEALS_KATEGORIA_QUERY)
+                return (
+                  <DealsIcon className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" aria-hidden />
+                )
+              })()}
+              {t('nav.saleProducts')}
             </button>
           </li>
           {threeDSubcategories.map((cat) => {
