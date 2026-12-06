@@ -36,7 +36,39 @@ describe('structured field learning signals', () => {
     const signals = collectStructuredFieldSignals(ai, final)
     const brand = signals.find((s) => s.field === 'brand')
     expect(brand?.manualOnly).toBe(true)
+    expect(brand?.acceptedAsIs).toBe(false)
     expect(isReliableStructuredSignal(brand!)).toBe(true)
+  })
+
+  it('includes unchanged accepted fields as training signal', () => {
+    const ai: ListingVisionSuggestion = {
+      provider: 't',
+      brand: 'Nike',
+      size: '42',
+      conditionId: 'good',
+      categoryNodeId: 'shoes',
+    }
+    const final = {
+      title: 'cím',
+      brand: 'Nike',
+      size: '42',
+      conditionId: 'good',
+      categoryNodeId: 'shoes',
+    }
+    const signals = collectStructuredFieldSignals(ai, final)
+    const brand = signals.find((s) => s.field === 'brand')
+    expect(brand?.acceptedAsIs).toBe(true)
+    expect(brand?.finalValue).toBe('Nike')
+    expect(signals.some((s) => s.field === 'brand' && s.acceptedAsIs)).toBe(true)
+  })
+
+  it('learns correction from final value only when AI differed', () => {
+    const ai: ListingVisionSuggestion = { provider: 't', brand: 'Ismeretlen', size: 'S' }
+    const final = { title: 'x', brand: 'Acme', size: 'M' }
+    const brand = collectStructuredFieldSignals(ai, final).find((s) => s.field === 'brand')
+    expect(brand?.acceptedAsIs).toBe(false)
+    expect(brand?.finalValue).toBe('Acme')
+    expect(brand?.aiValue).toBe('Ismeretlen')
   })
 
   it('builds stable rule keys per field context', () => {

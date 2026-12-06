@@ -1,6 +1,5 @@
 import type { ListingVisionSuggestion } from '@/lib/auction-listing-vision'
 import type { FinalListingAiFields } from '@/lib/gulumen-ai/learning-capture'
-import { diffAiSuggestionVsFinal } from '@/lib/gulumen-ai/learning-capture'
 import {
   createKnowledgeEntry,
   KNOWLEDGE_KIND,
@@ -21,33 +20,81 @@ export const STRUCTURED_LEARN_FIELDS = new Set([
   'materials',
 ])
 
+/** Szolgáltatófüggetlen export séma (saját AI / RAG betöltéshez). */
+export const STRUCTURED_FIELD_EXPORT_SCHEMA = 'gulumen-structured-field-rules/1.0'
+
 export type StructuredFieldSignal = {
   field: string
   aiValue: string
   finalValue: string
+  /** AI üresen hagyta, eladó kitöltötte közzétételkor. */
   manualOnly: boolean
+  /** AI és végleges mező megegyezik – változatlanul elfogadott minta. */
+  acceptedAsIs: boolean
 }
 
 function norm(v: string | undefined | null): string {
   return (v ?? '').trim().toLowerCase()
 }
 
-/** Csak strukturált mezők: AI-javítás vagy kézi kitöltés (AI üres). */
+function aiFieldString(ai: ListingVisionSuggestion, field: string): string {
+  switch (field) {
+    case 'brand':
+      return ai.brand ?? ''
+    case 'productModel':
+      return ai.productModel ?? ''
+    case 'size':
+      return ai.size ?? ''
+    case 'conditionId':
+      return ai.conditionId ?? ''
+    case 'categoryNodeId':
+      return ai.categoryNodeId ?? ''
+    case 'colors':
+      return (ai.colorIds ?? []).join(', ')
+    case 'materials':
+      return (ai.materials ?? []).join(', ')
+    default:
+      return ''
+  }
+}
+
+function finalFieldString(final: FinalListingAiFields, field: string): string {
+  switch (field) {
+    case 'brand':
+      return final.brand ?? ''
+    case 'productModel':
+      return final.productModel ?? ''
+    case 'size':
+      return final.size ?? ''
+    case 'conditionId':
+      return final.conditionId ?? ''
+    case 'categoryNodeId':
+      return final.categoryNodeId ?? ''
+    case 'colors':
+      return (final.colorIds ?? []).join(', ')
+    case 'materials':
+      return (final.materials ?? []).join(', ')
+    default:
+      return ''
+  }
+}
+
+/**
+ * Közzététel után mezőnként: javított végleges érték, kézi kitöltés, vagy változatlan elfogadás.
+ * Piszkozat / üres végleges mező nem kerül be.
+ */
 export function collectStructuredFieldSignals(
   ai: ListingVisionSuggestion,
   final: FinalListingAiFields
 ): StructuredFieldSignal[] {
-  const all = diffAiSuggestionVsFinal(ai, final)
   const signals: StructuredFieldSignal[] = []
-  for (const d of all) {
-    if (!STRUCTURED_LEARN_FIELDS.has(d.field)) continue
-    if (!norm(d.finalValue)) continue
-    signals.push({
-      field: d.field,
-      aiValue: d.aiValue,
-      finalValue: d.finalValue,
-      manualOnly: !norm(d.aiValue),
-    })
+  for (const field of STRUCTURED_LEARN_FIELDS) {
+    const finalValue = finalFieldString(final, field).trim()
+    if (!finalValue) continue
+    const aiValue = aiFieldString(ai, field).trim()
+    const manualOnly = !norm(aiValue)
+    const acceptedAsIs = Boolean(norm(aiValue) && norm(aiValue) === norm(finalValue))
+    signals.push({ field, aiValue, finalValue, manualOnly, acceptedAsIs })
   }
   return signals
 }
@@ -67,6 +114,12 @@ export function buildFieldRuleKey(input: {
   return ctx
 }
 
+function ruleSourceTag(signal: StructuredFieldSignal): string {
+  if (signal.acceptedAsIs) return 'source=accepted_unchanged'
+  if (signal.manualOnly) return 'source=manual_final'
+  return 'source=confirmed_correction'
+}
+
 function ruleBody(signal: StructuredFieldSignal, context: { categoryNodeId?: string; brand?: string }) {
   return [
     'STRUCTURED_FIELD_RULE',
@@ -75,7 +128,7 @@ function ruleBody(signal: StructuredFieldSignal, context: { categoryNodeId?: str
     `brand_ctx=${context.brand ?? ''}`,
     `ai=${signal.aiValue}`,
     `correct=${signal.finalValue}`,
-    signal.manualOnly ? 'source=manual_final' : 'source=confirmed_correction',
+    ruleSourceTag(signal),
   ].join('|')
 }
 
@@ -86,7 +139,7 @@ async function listStructuredFieldRuleEntries() {
       status: KNOWLEDGE_STATUS.approved,
       kind: KNOWLEDGE_KIND.visionExample,
     },
-    select: { metadata: true, body: true },
+    select: { id: true, metadata: true, body: true, updatedAt: true },
     orderBy: { updatedAt: 'desc' },
     take: 400,
   })
@@ -177,6 +230,7 @@ export async function ingestStructuredFieldLearning(input: {
         aiValue: signal.aiValue,
         finalValue: signal.finalValue,
         manualOnly: signal.manualOnly,
+        acceptedAsIs: signal.acceptedAsIs,
         imageFingerprint: input.imageFingerprint,
         categoryNodeId,
         brandHint,
@@ -224,4 +278,32 @@ export async function getApprovedStructuredFieldRulesText(hints: {
     'JÓVÁHAGYOTT STRUKTURÁLT MEZŐSZABÁLYOK (kötelezően használd, ha illik a képhez – ne ellentmondj):',
     ...lines,
   ].join('\n')
+}
+
+export async function exportApprovedStructuredFieldRules() {
+  const rows = await listStructuredFieldRuleEntries()
+  return {
+    schema: STRUCTURED_FIELD_EXPORT_SCHEMA,
+    policyVersion: AI_TRAINING_POLICY_VERSION,
+    exportedAt: new Date().toISOString(),
+    providerAgnostic: true,
+    excludesPersonalData: true,
+    fields: ['brand', 'productModel', 'size', 'conditionId', 'categoryNodeId', 'colors', 'materials'],
+    rules: rows.map((row) => {
+      const m = (row.metadata ?? {}) as Record<string, unknown>
+      return {
+        id: row.id,
+        field: m.field,
+        finalValue: m.finalValue,
+        aiValue: m.aiValue,
+        manualOnly: m.manualOnly === true,
+        acceptedAsIs: m.acceptedAsIs === true,
+        ruleKey: m.ruleKey,
+        categoryNodeId: m.categoryNodeId,
+        brandHint: m.brandHint,
+        body: row.body,
+        updatedAt: row.updatedAt.toISOString(),
+      }
+    }),
+  }
 }

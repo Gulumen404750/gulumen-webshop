@@ -3,14 +3,28 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 
+type Scenario = { id: string; label: string }
+
 type LabState = {
   collectionLive: boolean
+  ownModelsAvailable: boolean
+  benchmarkNote: string
+  exportSchema: string
+  scenarios: Scenario[]
   log: string[]
 }
 
 export default function AiTanitasProbaPage() {
   const [enabled, setEnabled] = useState<boolean | null>(null)
-  const [state, setState] = useState<LabState>({ collectionLive: false, log: [] })
+  const [scenario, setScenario] = useState('corrected')
+  const [state, setState] = useState<LabState>({
+    collectionLive: false,
+    ownModelsAvailable: false,
+    benchmarkNote: '',
+    exportSchema: '',
+    scenarios: [],
+    log: [],
+  })
 
   const push = useCallback((line: string) => {
     setState((s) => ({ ...s, log: [...s.log, `${new Date().toLocaleTimeString('hu-HU')}: ${line}`] }))
@@ -23,7 +37,16 @@ export default function AiTanitasProbaPage() {
         return r.ok ? r.json() : null
       })
       .then((j) => {
-        if (j) setState((s) => ({ ...s, collectionLive: Boolean(j.collectionLive) }))
+        if (!j) return
+        setState((s) => ({
+          ...s,
+          collectionLive: Boolean(j.collectionLive),
+          ownModelsAvailable: Boolean(j.ownModelsAvailable),
+          benchmarkNote: typeof j.benchmarkNote === 'string' ? j.benchmarkNote : '',
+          exportSchema: typeof j.exportSchema === 'string' ? j.exportSchema : '',
+          scenarios: Array.isArray(j.scenarios) ? j.scenarios : [],
+        }))
+        if (j.scenarios?.[0]?.id) setScenario(j.scenarios[0].id)
       })
       .catch(() => setEnabled(false))
   }, [])
@@ -33,10 +56,10 @@ export default function AiTanitasProbaPage() {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, scenario }),
     })
     const j = await res.json().catch(() => ({}))
-    push(`${action}: ${res.status} ${JSON.stringify(j)}`)
+    push(`${action} [${scenario}]: ${res.status} ${JSON.stringify(j)}`)
   }
 
   if (enabled === false) {
@@ -61,41 +84,79 @@ export default function AiTanitasProbaPage() {
         <p className="text-sm mt-1">
           Gyűjtés csak hozzájárulással és{' '}
           <code className="text-xs">GULUMEN_AI_TRAINING_COLLECTION_LIVE=true</code> mellett. Élesen alapból
-          kikapcsolva marad.
+          kikapcsolva marad – itt csak a próbalabor fut.
         </p>
       </div>
-      <h1 className="text-2xl font-bold">AI mezőtanulás – próba</h1>
+      <h1 className="text-2xl font-bold">AI mezőtanulás – próba (#210 bővítés)</h1>
       <p className="text-sm text-muted">
-        1) Fogadd el az AI-hozzájárulást a profil/felugró ablakban. 2) Injektálj mintát. 3) Másik fiókkal nézd az
-        appendixet. 4) Visszavonás után ellenőrizd, hogy a szabályok kiesnek.
+        Teszteld: változatlan / javított / kézi mező, hozzájárulás nélküli ingest (0), appendix más fiók
+        számára, export, benchmark, visszavonás. Új jelölőnégyzet nincs – a meglévő hozzájárulás számít.
       </p>
       <p className="text-sm">
         Gyűjtés aktív env szerint: <strong>{state.collectionLive ? 'igen' : 'nem'}</strong>
       </p>
+      {state.benchmarkNote ? (
+        <p className="text-xs text-muted border border-[var(--border)] rounded-lg p-3">{state.benchmarkNote}</p>
+      ) : null}
+      <label className="block text-sm">
+        <span className="font-medium">Forgatókönyv</span>
+        <select
+          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--card-bg)] px-3 py-2"
+          value={scenario}
+          onChange={(e) => setScenario(e.target.value)}
+        >
+          {state.scenarios.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="px-4 py-2 rounded-lg border border-[var(--border)] text-sm"
+          onClick={() => void run('preview_signals')}
+        >
+          Jelzések előnézete
+        </button>
         <button
           type="button"
           className="px-4 py-2 rounded-lg bg-violet-600 text-white text-sm font-medium"
           onClick={() => void run('ingest')}
         >
-          Minta betöltése (Higgins javítás)
+          Betöltés tudástárba
         </button>
         <button
           type="button"
           className="px-4 py-2 rounded-lg border border-[var(--border)] text-sm"
           onClick={() => void run('appendix')}
         >
-          Vision appendix lekérése
+          Vision appendix (más fiók is látja)
+        </button>
+        <button
+          type="button"
+          className="px-4 py-2 rounded-lg border border-[var(--border)] text-sm"
+          onClick={() => void run('export_structured')}
+        >
+          Export ({state.exportSchema || '…'})
+        </button>
+        <button
+          type="button"
+          className="px-4 py-2 rounded-lg border border-[var(--border)] text-sm"
+          onClick={() => void run('benchmark')}
+        >
+          Benchmark (ms)
         </button>
         <button
           type="button"
           className="px-4 py-2 rounded-lg border border-red-500/50 text-red-700 text-sm"
           onClick={() => void run('revoke')}
         >
-          Hozzájárulás visszavonása (teszt)
+          Hozzájárulás visszavonása
         </button>
       </div>
-      <pre className="text-xs bg-black/5 dark:bg-white/5 p-4 rounded-xl overflow-auto max-h-80">
+      <pre className="text-xs bg-black/5 dark:bg-white/5 p-4 rounded-xl overflow-auto max-h-96">
         {state.log.join('\n') || 'Még nincs esemény.'}
       </pre>
       <Link href="/ai-tanitas" className="text-violet-600 underline text-sm">
