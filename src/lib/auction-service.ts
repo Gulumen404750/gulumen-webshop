@@ -18,6 +18,12 @@ import {
   type AuctionSaleMode,
 } from '@/lib/auction-listing-sale-mode'
 import { planAutoBidSave } from '@/lib/auction-auto-bid-save'
+import {
+  buildAuctionListingLivePublic,
+  buildAuctionListingLiveViewer,
+  type AuctionListingLivePayload,
+} from '@/lib/auction-listing-live'
+import { getSession, resolveSessionUserId } from '@/lib/auth'
 
 export type PublicAuctionListing = {
   id: string
@@ -90,6 +96,7 @@ export async function getAuctionListingPublic(id: string): Promise<
       bidIncrementHuf: number | null
       reservePriceHuf: number | null
       listingCreatedAt: Date
+      version: number
       bids: { amountHuf: number; createdAt: Date; bidderUserId: string }[]
     })
   | null
@@ -111,6 +118,7 @@ export async function getAuctionListingPublic(id: string): Promise<
     bidIncrementHuf: row.bidIncrementHuf,
     reservePriceHuf: row.reservePriceHuf,
     listingCreatedAt: row.createdAt,
+    version: row.version,
     bids: row.bids.map((b) => ({
       amountHuf: b.amountHuf,
       createdAt: b.createdAt,
@@ -353,6 +361,64 @@ export async function placeAuctionBid(input: {
 
     return { ok: true as const, bidId: lastBid?.id ?? '', duplicate: false }
   })
+}
+
+export async function getAuctionListingLive(
+  listingId: string,
+  request?: Request
+): Promise<AuctionListingLivePayload | null> {
+  if (!isDbConfigured()) return null
+  const row = await prisma.auctionListing.findUnique({
+    where: { id: listingId },
+    include: {
+      seller: { select: { userId: true } },
+      bids: { orderBy: { amountHuf: 'desc' }, take: 1 },
+      _count: { select: { bids: true } },
+    },
+  })
+  if (!row) return null
+
+  const publicPart = buildAuctionListingLivePublic({
+    listingId: row.id,
+    version: row.version,
+    status: row.status,
+    startPriceHuf: row.startPriceHuf,
+    currentPriceHuf: row.currentPriceHuf,
+    bidCount: row._count.bids,
+    bidIncrementHuf: row.bidIncrementHuf,
+    listingCreatedAt: row.createdAt,
+    currency: row.currency ?? 'HUF',
+    endsAt: row.endsAt,
+  })
+
+  let viewer: AuctionListingLivePayload['viewer'] = null
+  if (request) {
+    const session = await getSession(request)
+    const viewerUserId = session ? await resolveSessionUserId(session) : null
+    if (viewerUserId && viewerUserId !== row.seller.userId) {
+      const highBidderUserId = row.bids[0]?.bidderUserId ?? null
+      const [viewerBid, viewerAuto] = await Promise.all([
+        prisma.auctionBid.findFirst({
+          where: { listingId: row.id, bidderUserId: viewerUserId },
+          select: { id: true },
+        }),
+        prisma.auctionAutoBid.findUnique({
+          where: { listingId_userId: { listingId: row.id, userId: viewerUserId } },
+          select: { maxAmountHuf: true },
+        }),
+      ])
+      viewer = buildAuctionListingLiveViewer({
+        viewerUserId,
+        highBidderUserId,
+        bidCount: row._count.bids,
+        viewerHasBid: Boolean(viewerBid),
+        viewerHasAutoBid: Boolean(viewerAuto),
+        viewerAutoBidMaxHuf: viewerAuto?.maxAmountHuf ?? null,
+      })
+    }
+  }
+
+  return { ...publicPart, viewer }
 }
 
 export async function getViewerAutoBidMax(

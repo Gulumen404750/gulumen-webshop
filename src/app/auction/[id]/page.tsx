@@ -1,18 +1,17 @@
 import { notFound } from 'next/navigation'
 import { getAuctionListingPublic, getViewerAutoBidMax } from '@/lib/auction-service'
 import { getServerSession, resolveSessionUserId } from '@/lib/auth'
-import { AuctionBidPanel } from '@/components/AuctionBidPanel'
 import { AuctionFixedPriceBuyPanel } from '@/components/auction/AuctionFixedPriceBuyPanel'
+import { AuctionListingBidLive } from '@/components/auction/AuctionListingBidLive'
 import { SellerRatingForm } from '@/components/SellerRatingForm'
 import { MarketplaceDisputeForm } from '@/components/MarketplaceDisputeForm'
 import { ProductImageGallery } from '@/components/ProductImageGallery'
 import { AuctionListingShippingSummary } from '@/components/auction/AuctionListingShippingSummary'
 import { buildProductGallery } from '@/lib/product-images'
 import {
-  formatBidIncrementLabelHuf,
-  snapshotAuctionBidRules,
-} from '@/lib/auction-increment'
-
+  buildAuctionListingLivePublic,
+  buildAuctionListingLiveViewer,
+} from '@/lib/auction-listing-live'
 type Props = { params: { id: string } }
 
 export default async function AuctionDetailPage({ params }: Props) {
@@ -28,19 +27,32 @@ export default async function AuctionDetailPage({ params }: Props) {
 
   const gallery = buildProductGallery(listing.coverImage, listing.images)
   const isFixed = listing.saleMode === 'fixed_price'
-  const hasBids = listing.bidCount > 0
-  const bidRules = snapshotAuctionBidRules({
-    startPriceHuf: listing.startPriceHuf,
-    currentPriceHuf: listing.currentPriceHuf,
-    hasBids,
-    bidIncrementHuf: listing.bidIncrementHuf,
-    listingCreatedAt: listing.listingCreatedAt,
-  })
-  const displayPrice = isFixed
-    ? listing.startPriceHuf
-    : hasBids
-      ? listing.currentPriceHuf
-      : listing.startPriceHuf
+
+  const initialLive = {
+    ...buildAuctionListingLivePublic({
+      listingId: listing.id,
+      version: listing.version,
+      status: listing.status,
+      startPriceHuf: listing.startPriceHuf,
+      currentPriceHuf: listing.currentPriceHuf,
+      bidCount: listing.bidCount,
+      bidIncrementHuf: listing.bidIncrementHuf,
+      listingCreatedAt: listing.listingCreatedAt,
+      currency: listing.currency,
+      endsAt: listing.endsAt,
+    }),
+    viewer:
+      viewerUserId && !isOwnListing
+        ? buildAuctionListingLiveViewer({
+            viewerUserId,
+            highBidderUserId,
+            bidCount: listing.bidCount,
+            viewerHasBid: listing.bids.some((b) => b.bidderUserId === viewerUserId),
+            viewerHasAutoBid: viewerAutoBidMaxHuf != null,
+            viewerAutoBidMaxHuf: viewerAutoBidMaxHuf,
+          })
+        : null,
+  }
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -55,37 +67,12 @@ export default async function AuctionDetailPage({ params }: Props) {
           status={listing.status}
         />
       ) : (
-        <>
-          <dl className="grid grid-cols-2 gap-3 text-sm">
-            <ButtonStat
-              label="Kikiáltási / aktuális ár"
-              value={`${displayPrice.toLocaleString('hu-HU')} Ft`}
-            />
-            <ButtonStat
-              label="Következő licit minimum"
-              value={`${bidRules.minimumNextBidHuf.toLocaleString('hu-HU')} Ft`}
-            />
-            <ButtonStat
-              label="Licitlépcső"
-              value={formatBidIncrementLabelHuf(bidRules, listing.bidIncrementHuf)}
-            />
-            <ButtonStat label="Lejár" value={new Date(listing.endsAt).toLocaleString('hu-HU')} />
-            <ButtonStat label="Licitok" value={String(listing.bidCount)} />
-          </dl>
-          <AuctionBidPanel
-            listingId={listing.id}
-            startPriceHuf={listing.startPriceHuf}
-            currentPriceHuf={listing.currentPriceHuf}
-            bidIncrementHuf={listing.bidIncrementHuf}
-            listingCreatedAt={listing.listingCreatedAt.toISOString()}
-            bidCount={listing.bidCount}
-            currency={listing.currency}
-            isOwnListing={isOwnListing}
-            viewerUserId={viewerUserId}
-            highBidderUserId={highBidderUserId}
-            viewerAutoBidMaxHuf={viewerAutoBidMaxHuf}
-          />
-        </>
+        <AuctionListingBidLive
+          listingId={listing.id}
+          initialLive={initialLive}
+          isOwnListing={isOwnListing}
+          viewerUserId={viewerUserId}
+        />
       )}
       <MarketplaceDisputeForm listingId={listing.id} />
       <SellerRatingForm listingId={listing.id} />
@@ -102,14 +89,5 @@ export default async function AuctionDetailPage({ params }: Props) {
         </section>
       )}
     </div>
-  )
-}
-
-function ButtonStat({ label, value }: { label: string; value: string }) {
-  return (
-    <>
-      <dt className="text-muted">{label}</dt>
-      <dd className="font-medium text-foreground">{value}</dd>
-    </>
   )
 }
