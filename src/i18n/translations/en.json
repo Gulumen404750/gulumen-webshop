@@ -1220,6 +1220,7 @@
     "voiceConversationBadge": "AI assistant",
     "voiceConversationHint": "Two-way voice conversation in your browser. We do not store audio recordings.",
     "voiceConversationEnd": "End",
+    "voiceConversationInterrupt": "Interrupt and speak",
     "voiceConversationListening": "Listening… you can speak.",
     "voiceConversationSpeaking": "Speaking…",
     "voiceConversationThinking": "Thinking…",

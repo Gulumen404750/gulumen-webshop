@@ -36,15 +36,32 @@ export function chatTextToSpeechPlain(text: string, maxLen = 900): string {
   return `${plain.slice(0, maxLen - 1).trim()}…`
 }
 
+export type SpeakResult = { cancelled: boolean }
+
+let activeSpeakCancel: (() => void) | null = null
+
 export function stopAllSpeechSynthesis(): void {
+  activeSpeakCancel?.()
+  activeSpeakCancel = null
   if (typeof window === 'undefined' || !window.speechSynthesis) return
   window.speechSynthesis.cancel()
 }
 
-export function speakChatText(text: string, locale: Locale): Promise<void> {
+/** True when transcript likely echoes TTS of the given spoken line (not a user barge-in). */
+export function speechTranscriptLikelyEcho(transcript: string, spokenText: string, charIndex: number): boolean {
+  const t = transcript.trim().toLowerCase()
+  if (t.length < 2) return true
+  const full = spokenText.toLowerCase()
+  if (!full.includes(t)) return false
+  const from = Math.max(0, charIndex - 30)
+  const windowText = spokenText.slice(from, Math.min(spokenText.length, charIndex + 120)).toLowerCase()
+  return windowText.includes(t)
+}
+
+export function speakChatText(text: string, locale: Locale): Promise<SpeakResult> {
   return new Promise((resolve) => {
     if (typeof window === 'undefined' || !window.speechSynthesis) {
-      resolve()
+      resolve({ cancelled: false })
       return
     }
     const utterance = new SpeechSynthesisUtterance(text)
@@ -59,14 +76,62 @@ export function speakChatText(text: string, locale: Locale): Promise<void> {
     if (preferred) utterance.voice = preferred
 
     let settled = false
-    const finish = () => {
+    const finish = (cancelled: boolean) => {
       if (settled) return
       settled = true
-      resolve()
+      if (activeSpeakCancel === cancel) activeSpeakCancel = null
+      resolve({ cancelled })
     }
-    utterance.onend = finish
-    utterance.onerror = finish
+    const cancel = () => finish(true)
+    activeSpeakCancel = cancel
 
+    utterance.onend = () => finish(false)
+    utterance.onerror = () => finish(true)
+
+    window.speechSynthesis.cancel()
+    window.speechSynthesis.speak(utterance)
+  })
+}
+
+export function speakChatTextWithProgress(
+  text: string,
+  locale: Locale,
+  onCharIndex: (index: number) => void
+): Promise<SpeakResult> {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) {
+      resolve({ cancelled: false })
+      return
+    }
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = SPEECH_LANG[locale] ?? 'hu-HU'
+    utterance.rate = 1
+    utterance.pitch = 1
+
+    const voices = window.speechSynthesis.getVoices()
+    const preferred = voices.find(
+      (v) => v.lang.startsWith(locale === 'hu' ? 'hu' : locale) && !v.localService
+    )
+    if (preferred) utterance.voice = preferred
+
+    utterance.onboundary = (event) => {
+      if (typeof event.charIndex === 'number') onCharIndex(event.charIndex)
+    }
+
+    let settled = false
+    const finish = (cancelled: boolean) => {
+      if (settled) return
+      settled = true
+      if (activeSpeakCancel === cancel) activeSpeakCancel = null
+      resolve({ cancelled })
+    }
+    const cancel = () => finish(true)
+    activeSpeakCancel = cancel
+
+    utterance.onend = () => finish(false)
+    utterance.onerror = () => finish(true)
+
+    onCharIndex(0)
     window.speechSynthesis.cancel()
     window.speechSynthesis.speak(utterance)
   })
