@@ -2,10 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AuctionBetaActionNotice } from '@/components/auction/AuctionBetaActionNotice'
-import { formatAuctionListingMoney, normalizeAuctionListingCurrency } from '@/lib/auction-bid-currency'
+import { normalizeAuctionListingCurrency } from '@/lib/auction-bid-currency'
 import { computeProxyQuickPickAmounts } from '@/lib/auction-proxy-quick-picks'
 import type { AuctionListingLivePayload } from '@/lib/auction-listing-live'
 import { auctionBidUserMessage } from '@/lib/auction-bid-user-message'
+import { stepAuctionBidAmount } from '@/lib/auction-bid-step'
+import {
+  formatAuctionDualMoney,
+  joinDualMoney,
+  type AuctionDisplayCurrency,
+} from '@/lib/auction-display-currency'
+import type { AuctionFxRates } from '@/lib/auction-fx-rates'
+import { useLocale } from '@/context/LocaleContext'
 
 type Props = {
   listingId: string
@@ -13,24 +21,39 @@ type Props = {
   isOwnListing: boolean
   viewerUserId: string | null
   onAfterMutation: () => void
+  displayCurrency: AuctionDisplayCurrency
+  fx: AuctionFxRates
 }
 
 export function AuctionBidPanel({
   listingId,
   live,
   isOwnListing,
-  viewerUserId,
   onAfterMutation,
+  displayCurrency,
+  fx,
 }: Props) {
+  const { locale } = useLocale()
   const listingCurrency = normalizeAuctionListingCurrency(live.currency)
   const createdAt = useMemo(() => new Date(live.listingCreatedAt), [live.listingCreatedAt])
   const minBid = live.minimumNextBidHuf
+  const bidStep = live.bidIncrementStepHuf
   const stepLabel = live.bidIncrementLabel
 
   const viewer = live.viewer
   const savedAutoMax = viewer?.autoBidMaxHuf ?? null
 
+  const money = useMemo(
+    () => (amountMinor: number) =>
+      formatAuctionDualMoney(amountMinor, live.currency, displayCurrency, fx, locale),
+    [live.currency, displayCurrency, fx, locale]
+  )
+
+  const minBidLabels = useMemo(() => money(minBid), [money, minBid])
+  const stepDual = useMemo(() => money(bidStep), [money, bidStep])
+
   const [amount, setAmount] = useState(minBid)
+  const amountLabels = useMemo(() => money(Math.floor(amount)), [money, amount])
   const [proxyInput, setProxyInput] = useState(() => defaultProxyText(minBid, savedAutoMax))
   const proxyDraftActiveRef = useRef(false)
   const lastLiveVersionRef = useRef(live.version)
@@ -77,6 +100,8 @@ export function AuctionBidPanel({
     }
   }, [savedAutoMax])
 
+  const currencyWord = listingCurrencyWord(listingCurrency)
+
   async function placeBid() {
     setLoading(true)
     setError('')
@@ -108,12 +133,12 @@ export function AuctionBidPanel({
     try {
       const normalized = proxyInput.replace(/\s/g, '').replace(',', '.')
       if (!normalized) {
-        setError('Add meg az automatikus maximum összegét forintban.')
+        setError(`Add meg az automatikus maximum összegét (${currencyWord}).`)
         return
       }
       const maxAmountHuf = Math.floor(Number(normalized))
       if (!Number.isFinite(maxAmountHuf) || maxAmountHuf < 1) {
-        setError('Add meg az automatikus maximum összegét forintban.')
+        setError(`Add meg az automatikus maximum összegét (${currencyWord}).`)
         return
       }
 
@@ -138,6 +163,10 @@ export function AuctionBidPanel({
     }
   }
 
+  function applyBidStep(direction: 1 | -1) {
+    setAmount((prev) => stepAuctionBidAmount(prev, direction, minBid, bidStep))
+  }
+
   if (isOwnListing) {
     return (
       <div className="rounded-xl border border-[var(--border)] p-4">
@@ -150,10 +179,14 @@ export function AuctionBidPanel({
     <div className="rounded-xl border border-[var(--border)] p-4 space-y-4">
       <AuctionBetaActionNotice />
       <p className="text-sm text-muted">
-        Licitlépcső: <span className="font-medium text-foreground">{stepLabel}</span>
+        Licitlépcső:{' '}
+        <span className="font-medium text-foreground">
+          {stepLabel}
+          {stepDual.informative ? ` · ≈ ${stepDual.informative}` : ''}
+        </span>
         {' · '}
         Következő megengedett licit:{' '}
-        <span className="font-medium text-foreground">{minBid.toLocaleString('hu-HU')} Ft</span>
+        <span className="font-medium text-foreground">{joinDualMoney(minBidLabels)}</span>
       </p>
       {viewer?.isLeading && (
         <p className="text-sm text-emerald-700 dark:text-emerald-400">Te vezetsz ezen az aukción.</p>
@@ -164,22 +197,27 @@ export function AuctionBidPanel({
       {savedAutoMax != null && (
         <p className="text-sm text-foreground">
           Automatikus maximumod (csak neked látszik):{' '}
-          <span className="font-semibold">{savedAutoMax.toLocaleString('hu-HU')} Ft</span>
+          <span className="font-semibold">{joinDualMoney(money(savedAutoMax))}</span>
         </p>
       )}
       <BidField
-        label="Kézi licit (Ft)"
-        hint={`Minimum: ${minBid.toLocaleString('hu-HU')} Ft`}
+        label={`Kézi licit (${listingCurrency})`}
+        hint={`Minimum: ${joinDualMoney(minBidLabels)}`}
         inputMode="numeric"
+        numeric
+        min={minBid}
+        step={bidStep}
         value={String(amount)}
         onChange={(text) => {
           const n = Number(text.replace(/\s/g, ''))
           if (text === '' || !Number.isFinite(n)) setAmount(minBid)
           else setAmount(n)
         }}
+        onStep={(direction) => applyBidStep(direction)}
         onSubmit={placeBid}
         loading={loading}
         button="Licitálok"
+        submitHint={`Aukció pénzneme: ${listingCurrency} · licit: ${amountLabels.listing}`}
       />
       <div className="space-y-2">
         {quickPickAmounts.length > 0 && (
@@ -195,14 +233,14 @@ export function AuctionBidPanel({
                   setProxyInput(String(pick))
                 }}
               >
-                {formatAuctionListingMoney(pick, listingCurrency)}
+                {joinDualMoney(money(pick))}
               </button>
             ))}
           </div>
         )}
         <BidField
-          label="Automatikus maximum (Ft)"
-          hint={`Lépés: ${live.bidIncrementStepHuf.toLocaleString('hu-HU')} Ft · következő licit: ${minBid.toLocaleString('hu-HU')} Ft`}
+          label={`Automatikus maximum (${listingCurrency})`}
+          hint={`Lépés: ${joinDualMoney(stepDual)} · következő licit: ${joinDualMoney(minBidLabels)}`}
           inputMode="numeric"
           value={proxyInput}
           onFocus={() => {
@@ -215,12 +253,20 @@ export function AuctionBidPanel({
           onSubmit={saveProxy}
           loading={loading}
           button="Robot beállítása"
+          submitHint={`Aukció pénzneme: ${listingCurrency} · robotplafon az eredeti összeg szerint mentődik`}
         />
       </div>
       {success && <p className="text-sm text-emerald-700 dark:text-emerald-400">{success}</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
     </div>
   )
+}
+
+function listingCurrencyWord(currency: string): string {
+  if (currency === 'HUF') return 'forintban, aukció eredeti pénznemében'
+  if (currency === 'EUR') return 'euróban, aukció eredeti pénznemében'
+  if (currency === 'RON') return 'lejben, aukció eredeti pénznemében'
+  return `${currency}, aukció eredeti pénznemében`
 }
 
 function defaultProxyText(minBid: number, savedAutoMax: number | null): string {
@@ -241,9 +287,14 @@ function BidField({
   onChange,
   onFocus,
   onSubmit,
+  onStep,
   loading,
   button,
+  submitHint,
   inputMode,
+  numeric,
+  min,
+  step,
 }: {
   label: string
   hint?: string
@@ -251,33 +302,59 @@ function BidField({
   onChange: (text: string) => void
   onFocus?: () => void
   onSubmit: () => void
+  onStep?: (direction: 1 | -1) => void
   loading: boolean
   button: string
+  submitHint?: string
   inputMode?: 'numeric' | 'text'
+  numeric?: boolean
+  min?: number
+  step?: number
 }) {
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <label className="flex flex-col text-sm gap-1">
-        {label}
-        {hint ? <span className="text-xs text-muted font-normal">{hint}</span> : null}
-        <input
-          type="text"
-          inputMode={inputMode ?? 'text'}
-          autoComplete="off"
-          className="rounded-lg border border-[var(--border)] px-3 py-2 bg-background"
-          value={value}
-          onFocus={onFocus}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      </label>
-      <button
-        type="button"
-        disabled={loading}
-        onClick={onSubmit}
-        className="px-4 py-2 rounded-lg bg-accent text-white font-medium disabled:opacity-50"
-      >
-        {button}
-      </button>
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col text-sm gap-1">
+          {label}
+          {hint ? <span className="text-xs text-muted font-normal">{hint}</span> : null}
+          <input
+            type={numeric ? 'number' : 'text'}
+            inputMode={inputMode ?? 'text'}
+            autoComplete="off"
+            className="rounded-lg border border-[var(--border)] px-3 py-2 bg-background"
+            value={value}
+            min={numeric ? min : undefined}
+            step={numeric ? step : undefined}
+            onFocus={onFocus}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (!onStep) return
+              if (e.key === 'ArrowUp') {
+                e.preventDefault()
+                onStep(1)
+              } else if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                onStep(-1)
+              }
+            }}
+            onWheel={(e) => {
+              if (!numeric || !onStep) return
+              if (document.activeElement !== e.currentTarget) return
+              e.preventDefault()
+              onStep(e.deltaY < 0 ? 1 : -1)
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={onSubmit}
+          className="px-4 py-2 rounded-lg bg-accent text-white font-medium disabled:opacity-50"
+        >
+          {button}
+        </button>
+      </div>
+      {submitHint ? <p className="text-xs text-muted">{submitHint}</p> : null}
     </div>
   )
 }
