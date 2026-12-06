@@ -27,19 +27,27 @@ type Props = {
 
 export function AuctionListingCard({ listing }: Props) {
   const [countdown, setCountdown] = useState(() => formatCountdown(listing.endsAt))
+  const isFixed = listing.saleMode === 'fixed_price'
   const hasBids = listing.bidCount > 0
-  const current = hasBids ? listing.currentPriceHuf : listing.startPriceHuf
-  const nextBid = minimumNextBidHuf(
-    listing.currentPriceHuf,
-    listing.startPriceHuf,
-    hasBids,
-    listing.bidIncrementHuf
-  )
+  const current = isFixed
+    ? listing.startPriceHuf
+    : hasBids
+      ? listing.currentPriceHuf
+      : listing.startPriceHuf
+  const nextBid = isFixed
+    ? 0
+    : minimumNextBidHuf(
+        listing.currentPriceHuf,
+        listing.startPriceHuf,
+        hasBids,
+        listing.bidIncrementHuf
+      )
 
   useEffect(() => {
+    if (isFixed) return
     const id = setInterval(() => setCountdown(formatCountdown(listing.endsAt)), 1000)
     return () => clearInterval(id)
-  }, [listing.endsAt])
+  }, [listing.endsAt, isFixed])
 
   const gallery = buildAuctionListingGallery(listing.coverImage, listing.images)
   const official = listing.listingKind === 'official'
@@ -114,9 +122,15 @@ export function AuctionListingCard({ listing }: Props) {
         >
           <Heart className={`w-4 h-4 ${watched ? 'fill-red-500 text-red-500' : ''}`} />
         </button>
-        <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-2 py-1 text-xs font-mono text-white tabular-nums">
-          {countdown}
-        </span>
+        {!isFixed ? (
+          <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-2 py-1 text-xs font-mono text-white tabular-nums">
+            {countdown}
+          </span>
+        ) : (
+          <span className="absolute bottom-2 left-2 rounded-md bg-violet-600/90 px-2 py-1 text-[10px] font-semibold text-white">
+            Fix ár
+          </span>
+        )}
       </div>
       <div className="p-2.5 sm:p-4 space-y-1.5 sm:space-y-2 flex-1 flex flex-col">
         <Link href={`/auction/${listing.id}`} className="font-semibold text-sm sm:text-base text-foreground line-clamp-2 group-hover:text-violet-500 dark:group-hover:text-violet-300">
@@ -131,9 +145,11 @@ export function AuctionListingCard({ listing }: Props) {
         <div className="flex justify-between items-end pt-1">
           <div>
             <p className="text-lg font-bold text-foreground">{current.toLocaleString('hu-HU')} Ft</p>
-            <p className="text-xs text-muted">Következő: {nextBid.toLocaleString('hu-HU')} Ft</p>
+            {!isFixed && (
+              <p className="text-xs text-muted">Következő: {nextBid.toLocaleString('hu-HU')} Ft</p>
+            )}
           </div>
-          <p className="text-xs text-muted">{listing.bidCount} licit</p>
+          {!isFixed && <p className="text-xs text-muted">{listing.bidCount} licit</p>}
         </div>
         <p className="text-xs text-muted truncate">
           {listing.sellerName}
@@ -144,13 +160,8 @@ export function AuctionListingCard({ listing }: Props) {
             href={`/auction/${listing.id}`}
             className="flex-1 text-center rounded-xl bg-violet-600 text-white text-sm font-semibold py-2"
           >
-            Licitálás
+            {isFixed ? 'Megveszem' : 'Licitálás'}
           </Link>
-          {listing.buyNowPriceHuf != null && listing.buyNowPriceHuf > 0 && (
-            <span className="text-xs self-center text-muted whitespace-nowrap">
-              Azonnal: {listing.buyNowPriceHuf.toLocaleString('hu-HU')} Ft
-            </span>
-          )}
         </div>
       </div>
     </article>

@@ -24,15 +24,16 @@ import {
   readAuctionCreateWizardStep,
 } from '@/lib/auction-create-local-draft'
 import { wizardStepFromSearch, writeWizardStepUrl } from '@/lib/auction-create-wizard-history'
+import type { AuctionSaleMode } from '@/lib/auction-listing-sale-mode'
 
 const STEPS = ['Fotók', 'Termék', 'Aukció', 'Szállítás', 'Előnézet'] as const
 
 type Draft = ListingProductDraft & {
   images: AuctionImageSlot[]
+  saleMode: AuctionSaleMode
   startPriceHuf: number
-  reservePriceHuf: string
+  fixedPriceHuf: number
   bidIncrementHuf: string
-  buyNowPriceHuf: string
   durationDays: number
   shippingNote: string
   sellerOffersFreeShipping: boolean
@@ -59,10 +60,10 @@ const emptyProduct = (): ListingProductDraft => ({
 const emptyDraft = (): Draft => ({
   ...emptyProduct(),
   images: [],
+  saleMode: 'auction',
   startPriceHuf: 1000,
-  reservePriceHuf: '',
+  fixedPriceHuf: 1000,
   bidIncrementHuf: '',
-  buyNowPriceHuf: '',
   durationDays: 7,
   shippingNote: '',
   sellerOffersFreeShipping: false,
@@ -87,6 +88,13 @@ function migrateDraft(raw: Record<string, unknown>): Draft {
     customSize: typeof raw.customSize === 'string' ? raw.customSize : '',
     productModel: typeof raw.productModel === 'string' ? raw.productModel : '',
     aiSellerHint: typeof raw.aiSellerHint === 'string' ? raw.aiSellerHint : '',
+    saleMode: raw.saleMode === 'fixed_price' ? 'fixed_price' : 'auction',
+    fixedPriceHuf:
+      typeof raw.fixedPriceHuf === 'number'
+        ? raw.fixedPriceHuf
+        : typeof raw.startPriceHuf === 'number' && raw.saleMode === 'fixed_price'
+          ? (raw.startPriceHuf as number)
+          : 1000,
     aiVisionCache:
       raw.aiVisionCache && typeof raw.aiVisionCache === 'object'
         ? (raw.aiVisionCache as Draft['aiVisionCache'])
@@ -216,11 +224,14 @@ export function CreateAuctionWizard() {
       body: JSON.stringify({
         title: draft.title,
         description: draft.description,
-        startPriceHuf: draft.startPriceHuf,
-        durationDays: draft.durationDays,
-        bidIncrementHuf: draft.bidIncrementHuf ? Number(draft.bidIncrementHuf) : undefined,
-        reservePriceHuf: draft.reservePriceHuf ? Number(draft.reservePriceHuf) : undefined,
-        buyNowPriceHuf: draft.buyNowPriceHuf ? Number(draft.buyNowPriceHuf) : undefined,
+        saleMode: draft.saleMode,
+        ...(draft.saleMode === 'fixed_price'
+          ? { fixedPriceHuf: draft.fixedPriceHuf }
+          : {
+              startPriceHuf: draft.startPriceHuf,
+              durationDays: draft.durationDays,
+              bidIncrementHuf: draft.bidIncrementHuf ? Number(draft.bidIncrementHuf) : undefined,
+            }),
         brand: draft.brand || undefined,
         productModel: draft.productModel || undefined,
         size: resolvedSize(),
@@ -300,6 +311,28 @@ export function CreateAuctionWizard() {
     goToStep(step + 1, 'push')
   }
 
+  function switchSaleMode(mode: AuctionSaleMode) {
+    setDraft((d) => {
+      if (d.saleMode === mode) return d
+      if (mode === 'auction') {
+        return {
+          ...d,
+          saleMode: 'auction',
+          fixedPriceHuf: 0,
+          startPriceHuf:
+            d.fixedPriceHuf > 0 ? d.fixedPriceHuf : d.startPriceHuf > 0 ? d.startPriceHuf : 1000,
+        }
+      }
+      return {
+        ...d,
+        saleMode: 'fixed_price',
+        bidIncrementHuf: '',
+        startPriceHuf: d.fixedPriceHuf > 0 ? d.fixedPriceHuf : d.startPriceHuf,
+        fixedPriceHuf: d.fixedPriceHuf > 0 ? d.fixedPriceHuf : d.startPriceHuf,
+      }
+    })
+  }
+
   function backStep() {
     if (step <= 0) return
     if (window.history.length > 1) {
@@ -368,12 +401,53 @@ export function CreateAuctionWizard() {
       )}
 
       {step === 2 && (
-        <section className="space-y-3">
-          <Field label="Kikiáltási ár (Ft)" value={String(draft.startPriceHuf)} onChange={(v) => setDraft((d) => ({ ...d, startPriceHuf: Number(v) }))} />
-          <Field label="Min. eladási ár (Ft)" value={draft.reservePriceHuf} onChange={(v) => setDraft((d) => ({ ...d, reservePriceHuf: v }))} />
-          <Field label="Licitlépcső (Ft)" value={draft.bidIncrementHuf} onChange={(v) => setDraft((d) => ({ ...d, bidIncrementHuf: v }))} />
-          <Field label="Azonnali vétel (Ft)" value={draft.buyNowPriceHuf} onChange={(v) => setDraft((d) => ({ ...d, buyNowPriceHuf: v }))} />
-          <Field label="Időtartam (nap)" value={String(draft.durationDays)} onChange={(v) => setDraft((d) => ({ ...d, durationDays: Number(v) }))} />
+        <section className="space-y-4">
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold">Eladás típusa</legend>
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input
+                type="radio"
+                name="saleMode"
+                checked={draft.saleMode === 'auction'}
+                onChange={() => switchSaleMode('auction')}
+              />
+              Aukció (licitkör)
+            </label>
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input
+                type="radio"
+                name="saleMode"
+                checked={draft.saleMode === 'fixed_price'}
+                onChange={() => switchSaleMode('fixed_price')}
+              />
+              Fix áras eladás
+            </label>
+          </fieldset>
+          {draft.saleMode === 'auction' ? (
+            <>
+              <Field
+                label="Kikiáltási ár (Ft) – legalacsonyabb érvényes licit"
+                value={String(draft.startPriceHuf)}
+                onChange={(v) => setDraft((d) => ({ ...d, startPriceHuf: Number(v) }))}
+              />
+              <Field
+                label="Licitlépcső (Ft, opcionális)"
+                value={draft.bidIncrementHuf}
+                onChange={(v) => setDraft((d) => ({ ...d, bidIncrementHuf: v }))}
+              />
+              <Field
+                label="Időtartam (nap)"
+                value={String(draft.durationDays)}
+                onChange={(v) => setDraft((d) => ({ ...d, durationDays: Number(v) }))}
+              />
+            </>
+          ) : (
+            <Field
+              label="Eladási ár (Ft)"
+              value={String(draft.fixedPriceHuf)}
+              onChange={(v) => setDraft((d) => ({ ...d, fixedPriceHuf: Number(v) }))}
+            />
+          )}
         </section>
       )}
 
@@ -413,7 +487,15 @@ export function CreateAuctionWizard() {
             </div>
           )}
           <p className="text-muted whitespace-pre-wrap">{draft.description}</p>
-          <p>Kikiáltás: {draft.startPriceHuf.toLocaleString('hu-HU')} Ft · {draft.durationDays} nap</p>
+          {draft.saleMode === 'fixed_price' ? (
+            <p>Fix ár: {draft.fixedPriceHuf.toLocaleString('hu-HU')} Ft</p>
+          ) : (
+            <p>
+              Aukció · Kikiáltás: {draft.startPriceHuf.toLocaleString('hu-HU')} Ft ·{' '}
+              {draft.durationDays} nap
+              {draft.bidIncrementHuf ? ` · lépcső: ${draft.bidIncrementHuf} Ft` : ''}
+            </p>
+          )}
           <p>{orderedUrls.length} fotó</p>
           {error && <p className="text-red-600">{error}</p>}
         </section>

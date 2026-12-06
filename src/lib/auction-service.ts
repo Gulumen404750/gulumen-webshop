@@ -12,6 +12,11 @@ import {
   buildAuctionListingGallery,
   normalizeAuctionListingImagesForPersist,
 } from '@/lib/auction-listing-images'
+import {
+  isAuctionSaleMode,
+  isFixedPriceSaleMode,
+  type AuctionSaleMode,
+} from '@/lib/auction-listing-sale-mode'
 
 export type PublicAuctionListing = {
   id: string
@@ -24,6 +29,7 @@ export type PublicAuctionListing = {
   endsAt: Date
   status: string
   bidCount: number
+  saleMode: AuctionSaleMode
   /** Nyilvános szállítási összegzés (megjegyzés + eladói ingyenes szállítás). */
   shippingOptions: unknown | null
 }
@@ -40,6 +46,7 @@ function mapListing(row: {
   startPriceHuf: number
   endsAt: Date
   status: string
+  saleMode?: string
   shippingOptions?: unknown
   _count?: { bids: number }
 }): PublicAuctionListing {
@@ -55,6 +62,7 @@ function mapListing(row: {
     endsAt: row.endsAt,
     status: row.status,
     bidCount: row._count?.bids ?? 0,
+    saleMode: isFixedPriceSaleMode(row.saleMode) ? 'fixed_price' : 'auction',
     shippingOptions: row.shippingOptions ?? null,
   }
 }
@@ -116,11 +124,12 @@ export async function createAuctionListing(input: {
   displayName: string
   title: string
   description: string
+  saleMode?: AuctionSaleMode
   startPriceHuf: number
   durationDays: number
-  bidIncrementHuf?: number
-  reservePriceHuf?: number
-  buyNowPriceHuf?: number
+  bidIncrementHuf?: number | null
+  reservePriceHuf?: number | null
+  buyNowPriceHuf?: number | null
   shopProductId?: string
   shopSku?: string
   brand?: string
@@ -141,7 +150,8 @@ export async function createAuctionListing(input: {
   listingKind?: string
 }) {
   const seller = await ensureSellerProfile(input.userId, input.displayName)
-  const days = Math.min(30, Math.max(1, input.durationDays))
+  const saleMode: AuctionSaleMode = input.saleMode ?? 'auction'
+  const days = Math.min(365, Math.max(1, input.durationDays))
   const endsAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000)
 
   const persistedImages = normalizeAuctionListingImagesForPersist({
@@ -153,11 +163,12 @@ export async function createAuctionListing(input: {
     sellerProfileId: seller.id,
     title: input.title,
     description: input.description,
+    saleMode,
     startPriceHuf: input.startPriceHuf,
-    currentPriceHuf: 0,
-    bidIncrementHuf: input.bidIncrementHuf ?? null,
-    reservePriceHuf: input.reservePriceHuf ?? null,
-    buyNowPriceHuf: input.buyNowPriceHuf ?? null,
+    currentPriceHuf: saleMode === 'fixed_price' ? input.startPriceHuf : 0,
+    bidIncrementHuf: saleMode === 'auction' ? (input.bidIncrementHuf ?? null) : null,
+    reservePriceHuf: null,
+    buyNowPriceHuf: null,
     status: 'active' as const,
     endsAt,
     shopProductId: input.shopProductId ?? null,
@@ -239,6 +250,9 @@ export async function placeAuctionBid(input: {
       },
     })
     if (!listing) return { ok: false as const, code: 'not_found' }
+    if (!isAuctionSaleMode(listing.saleMode)) {
+      return { ok: false as const, code: 'sale_mode_not_auction' }
+    }
 
     const previousHighBidderId = listing.bids[0]?.bidderUserId ?? null
 
@@ -406,10 +420,67 @@ export async function createSellerRating(input: {
   return prisma.sellerRating.create({ data: input })
 }
 
+export async function purchaseFixedPriceListing(input: {
+  listingId: string
+  buyerUserId: string
+  idempotencyKey?: string
+}) {
+  if (!isDbConfigured()) return { ok: false as const, code: 'db_not_configured' }
+
+  return prisma.$transaction(async (tx) => {
+    const listing = await tx.auctionListing.findUnique({
+      where: { id: input.listingId },
+      include: { seller: true, order: true },
+    })
+    if (!listing || listing.status !== 'active') {
+      return { ok: false as const, code: 'not_available' }
+    }
+    if (!isFixedPriceSaleMode(listing.saleMode)) {
+      return { ok: false as const, code: 'sale_mode_not_fixed' }
+    }
+    if (listing.seller.userId === input.buyerUserId) {
+      return { ok: false as const, code: 'self_purchase_forbidden' }
+    }
+    if (listing.order) {
+      return { ok: false as const, code: 'already_sold' }
+    }
+
+    const feeConfig = await getMarketplaceFeeConfig()
+    const fees = computeMarketplaceFees(listing.startPriceHuf, feeConfig)
+
+    await tx.auctionListing.update({
+      where: { id: listing.id },
+      data: { status: 'sold', currentPriceHuf: listing.startPriceHuf },
+    })
+
+    const order = await tx.auctionOrder.create({
+      data: {
+        listingId: listing.id,
+        buyerUserId: input.buyerUserId,
+        finalPriceHuf: listing.startPriceHuf,
+        sellerFeeHuf: fees.sellerFeeHuf,
+        buyerFeeHuf: fees.buyerFeeHuf,
+        status: 'pending_payment',
+        isBetaTest: listing.isBetaTest || shouldMarkAuctionRecordsAsBetaTest(),
+      },
+    })
+
+    await notifyAuctionWonAndPayment({
+      listingId: listing.id,
+      listingTitle: listing.title,
+      winnerUserId: input.buyerUserId,
+      sellerUserId: listing.seller.userId,
+      finalPriceHuf: listing.startPriceHuf,
+    })
+
+    return { ok: true as const, orderId: order.id, finalPriceHuf: listing.startPriceHuf }
+  })
+}
+
 export async function closeExpiredAuctions(now = new Date()) {
   if (!isDbConfigured()) return { closed: 0 }
   const expired = await prisma.auctionListing.findMany({
-    where: { status: 'active', endsAt: { lte: now } },
+    where: { status: 'active', saleMode: 'auction', endsAt: { lte: now } },
     include: {
       bids: { orderBy: { amountHuf: 'desc' }, take: 1 },
       seller: { select: { userId: true } },

@@ -311,6 +311,8 @@ model AuctionListing {
   defects           String?  @db.Text
   /// user | official (Gulumen saját)
   listingKind       String   @default("user")
+  /// auction | fixed_price – meglévő hirdetések: auction
+  saleMode          String   @default("auction")
   shippingOptions   Json?
   startPriceHuf     Int
   currentPriceHuf   Int      @default(0)

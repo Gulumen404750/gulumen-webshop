@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { createAuctionListing, getAuctionListingsPublic } from '@/lib/auction-service'
+import { normalizeAuctionListingCreatePricing } from '@/lib/auction-listing-sale-mode'
 import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 import { auctionExperienceOpenForRequest } from '@/lib/auction-access'
 import { ensureAuctionListingTranslations } from '@/lib/auction-listing-translate'
@@ -32,10 +33,21 @@ export async function POST(request: Request) {
   const data = body as Record<string, unknown>
   const title = String(data.title ?? '').trim()
   const description = String(data.description ?? '').trim()
-  const startPriceHuf = Number(data.startPriceHuf)
-  const durationDays = Number(data.durationDays ?? 7)
-  if (!title || !Number.isFinite(startPriceHuf) || startPriceHuf < 1) {
+  if (!title) {
     return NextResponse.json({ error: 'validation' }, { status: 400 })
+  }
+
+  const pricing = normalizeAuctionListingCreatePricing({
+    saleMode: data.saleMode,
+    startPriceHuf: data.startPriceHuf,
+    fixedPriceHuf: data.fixedPriceHuf,
+    durationDays: data.durationDays,
+    bidIncrementHuf: data.bidIncrementHuf,
+    reservePriceHuf: data.reservePriceHuf,
+    buyNowPriceHuf: data.buyNowPriceHuf,
+  })
+  if (!pricing.ok) {
+    return NextResponse.json({ error: pricing.error }, { status: 400 })
   }
 
   const displayName = session?.email?.split('@')[0] ?? 'Eladó'
@@ -44,13 +56,14 @@ export async function POST(request: Request) {
     displayName,
     title,
     description,
-    startPriceHuf,
-    durationDays,
-    bidIncrementHuf: data.bidIncrementHuf != null ? Number(data.bidIncrementHuf) : undefined,
-    reservePriceHuf: data.reservePriceHuf != null ? Number(data.reservePriceHuf) : undefined,
+    saleMode: pricing.saleMode,
+    startPriceHuf: pricing.startPriceHuf,
+    durationDays: pricing.durationDays,
+    bidIncrementHuf: pricing.bidIncrementHuf,
+    reservePriceHuf: pricing.reservePriceHuf,
+    buyNowPriceHuf: pricing.buyNowPriceHuf,
     shopProductId: data.shopProductId != null ? String(data.shopProductId) : undefined,
     shopSku: data.shopSku != null ? String(data.shopSku) : undefined,
-    buyNowPriceHuf: data.buyNowPriceHuf != null ? Number(data.buyNowPriceHuf) : undefined,
     brand: data.brand != null ? String(data.brand) : undefined,
     productModel: data.productModel != null ? String(data.productModel) : undefined,
     size: data.size != null ? String(data.size) : undefined,
