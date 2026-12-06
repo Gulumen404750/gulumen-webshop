@@ -4,6 +4,9 @@ import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AdminProductsListSkeleton } from '@/components/AdminTableSkeleton'
+import { AdminBudapestDateTimeFields } from '@/components/admin/AdminBudapestDateTimeFields'
+import { adminSalePhaseLabel, getAdminSalePhase } from '@/lib/admin-sale-phase'
+import { computeSaleDiscountPriceHuf } from '@/lib/admin-bulk-sale'
 
 type Product = {
   id: string
@@ -16,14 +19,16 @@ type Product = {
   archived: boolean
   onSale: boolean
   priceHuf: number
+  discountPriceHuf: number | null
   stock: number
   viewsCount?: number
   sourcingEnabled: boolean
   dealEndAt: string | null
+  saleStartAt: string | null
   saleEndAt: string | null
 }
 
-type StatusTab = 'active' | 'inactive' | 'archived' | 'all'
+type StatusTab = 'active' | 'inactive' | 'archived' | 'onsale' | 'all'
 type SortMode = 'updated' | 'popular'
 type PriceMode = 'fixed' | 'percent'
 
@@ -161,6 +166,145 @@ function BulkPriceModal({
   )
 }
 
+type BulkSaleModalProps = {
+  items: { id: string; name: string; priceHuf: number }[]
+  percentOff: string
+  saleStartIso: string | null
+  saleEndIso: string | null
+  saving: boolean
+  formError: string | null
+  fieldError: string | null
+  onPercentChange: (v: string) => void
+  onSaleStartChange: (iso: string | null) => void
+  onSaleEndChange: (iso: string | null) => void
+  onFieldError: (msg: string | null) => void
+  onClose: () => void
+  onSubmit: () => void
+}
+
+function BulkSaleModal({
+  items,
+  percentOff,
+  saleStartIso,
+  saleEndIso,
+  saving,
+  formError,
+  fieldError,
+  onPercentChange,
+  onSaleStartChange,
+  onSaleEndChange,
+  onFieldError,
+  onClose,
+  onSubmit,
+}: BulkSaleModalProps) {
+  const pct = Number.parseFloat(percentOff)
+  const validPct = Number.isFinite(pct) && pct >= 1 && pct <= 99
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+      onClick={onClose}
+      role="presentation"
+    >
+      <div
+        className="w-full max-w-lg rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-xl max-h-[90vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="bulk-sale-modal-title"
+      >
+        <h2 id="bulk-sale-modal-title" className="text-lg font-semibold text-foreground mb-1">
+          Akció beállítása
+        </h2>
+        <p className="text-sm text-muted mb-4">{items.length} kijelölt termék</p>
+
+        {(formError || fieldError) && (
+          <div className="mb-4 rounded-lg border border-red-500/50 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-400">
+            {formError || fieldError}
+          </div>
+        )}
+
+        <div className="space-y-4">
+          <label className="block">
+            <span className="text-sm font-medium text-foreground">Kedvezmény (%) *</span>
+            <input
+              type="number"
+              min={1}
+              max={99}
+              step={1}
+              value={percentOff}
+              onChange={(e) => onPercentChange(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-[var(--border)] bg-background px-3 py-2 text-foreground"
+              placeholder="pl. 15"
+            />
+          </label>
+
+          <AdminBudapestDateTimeFields
+            idPrefix="bulk-sale-start"
+            label="Akció kezdete *"
+            valueIso={saleStartIso}
+            onChangeIso={onSaleStartChange}
+            onFieldError={onFieldError}
+            disabled={saving}
+          />
+          <AdminBudapestDateTimeFields
+            idPrefix="bulk-sale-end"
+            label="Akció vége *"
+            valueIso={saleEndIso}
+            onChangeIso={onSaleEndChange}
+            onFieldError={onFieldError}
+            disabled={saving}
+          />
+
+          <div className="rounded-lg border border-[var(--border)] overflow-hidden">
+            <p className="text-xs font-medium text-muted px-3 py-2 bg-[var(--border)]/20">
+              Előnézet mentés előtt
+            </p>
+            <ul className="divide-y divide-[var(--border)] text-sm max-h-48 overflow-y-auto">
+              {items.map((p) => {
+                const sale =
+                  validPct && p.priceHuf > 0
+                    ? computeSaleDiscountPriceHuf(p.priceHuf, pct)
+                    : null
+                return (
+                  <li key={p.id} className="px-3 py-2 flex flex-wrap justify-between gap-2">
+                    <span className="font-medium text-foreground">{p.name}</span>
+                    <span className="text-muted tabular-nums">
+                      {p.priceHuf.toLocaleString('hu-HU')} Ft
+                      {sale != null && sale < p.priceHuf
+                        ? ` → ${sale.toLocaleString('hu-HU')} Ft`
+                        : ' → —'}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium text-foreground hover:bg-[var(--border)]/30 disabled:opacity-60"
+          >
+            Mégse
+          </button>
+          <button
+            type="button"
+            onClick={onSubmit}
+            disabled={saving}
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
+          >
+            {saving ? 'Mentés…' : 'Akció mentése'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function AdminProductsPage() {
   const router = useRouter()
   const [products, setProducts] = useState<Product[]>([])
@@ -180,6 +324,13 @@ export default function AdminProductsPage() {
   const [bulkSaving, setBulkSaving] = useState(false)
   const [bulkFormError, setBulkFormError] = useState<string | null>(null)
   const [bulkDeleteMsg, setBulkDeleteMsg] = useState<string | null>(null)
+  const [saleModalOpen, setSaleModalOpen] = useState(false)
+  const [salePercent, setSalePercent] = useState('')
+  const [saleStartIso, setSaleStartIso] = useState<string | null>(null)
+  const [saleEndIso, setSaleEndIso] = useState<string | null>(null)
+  const [saleFieldError, setSaleFieldError] = useState<string | null>(null)
+  const [bulkSaleFormError, setBulkSaleFormError] = useState<string | null>(null)
+  const [bulkSuccessMsg, setBulkSuccessMsg] = useState<string | null>(null)
 
   const loadProducts = useCallback(() => {
     setError(null)
@@ -257,6 +408,85 @@ export default function AdminProductsPage() {
     setFixedPrice('')
     setPercentChange('')
     setPriceModalOpen(true)
+  }
+
+  const openSaleModal = () => {
+    setBulkSaleFormError(null)
+    setSaleFieldError(null)
+    setSalePercent('')
+    setSaleStartIso(null)
+    setSaleEndIso(null)
+    setSaleModalOpen(true)
+  }
+
+  const closeSaleModal = () => {
+    if (!bulkSaving) setSaleModalOpen(false)
+  }
+
+  const selectedSaleItems = products
+    .filter((p) => selectedIds.has(p.id))
+    .map((p) => ({ id: p.id, name: p.name, priceHuf: p.priceHuf }))
+
+  const handleBulkSale = async () => {
+    setBulkSaleFormError(null)
+    const pct = Number.parseFloat(salePercent)
+    if (!Number.isFinite(pct) || pct < 1 || pct > 99) {
+      setBulkSaleFormError('A kedvezmény 1 és 99% között legyen.')
+      return
+    }
+    if (!saleStartIso || !saleEndIso) {
+      setBulkSaleFormError('Add meg az akció kezdetét és végét (Budapest idő).')
+      return
+    }
+    if (saleFieldError) {
+      setBulkSaleFormError(saleFieldError)
+      return
+    }
+    if (new Date(saleEndIso).getTime() <= new Date(saleStartIso).getTime()) {
+      setBulkSaleFormError('Az akció vége későbbi legyen, mint a kezdete.')
+      return
+    }
+
+    setBulkSaving(true)
+    setBulkSuccessMsg(null)
+    setBulkDeleteMsg(null)
+    try {
+      const res = await fetch('/api/admin/products/bulk-sale', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productIds: Array.from(selectedIds),
+          percentOff: pct,
+          saleStartAt: saleStartIso,
+          saleEndAt: saleEndIso,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.status === 207 || (res.ok && data.failed > 0)) {
+        const failedLines = (data.results as { name: string; ok: boolean; error?: string }[])
+          ?.filter((r) => !r.ok)
+          .map((r) => `${r.name}: ${r.error}`)
+          .join('; ')
+        setBulkSaleFormError(
+          data.error || `Részleges hiba.${failedLines ? ` ${failedLines}` : ''}`
+        )
+        if (data.updated > 0) loadProducts()
+        return
+      }
+      if (!res.ok) {
+        setBulkSaleFormError(data.error ?? 'Akció mentése sikertelen.')
+        return
+      }
+      setSaleModalOpen(false)
+      setSelectedIds(new Set())
+      setBulkSuccessMsg(data.message ?? `Akció mentve: ${data.updated} termék.`)
+      loadProducts()
+    } catch {
+      setBulkSaleFormError('Hálózati hiba.')
+    } finally {
+      setBulkSaving(false)
+    }
   }
 
   const closePriceModal = () => {
@@ -395,6 +625,7 @@ export default function AdminProductsPage() {
     { id: 'active', label: 'Aktív' },
     { id: 'inactive', label: 'Inaktív' },
     { id: 'archived', label: 'Archivált' },
+    { id: 'onsale', label: 'Akciós' },
     { id: 'all', label: 'Összes' },
   ]
 
@@ -501,6 +732,13 @@ export default function AdminProductsPage() {
           </span>
           <button
             type="button"
+            onClick={openSaleModal}
+            className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
+          >
+            Akció beállítása
+          </button>
+          <button
+            type="button"
             onClick={openPriceModal}
             className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
           >
@@ -527,6 +765,12 @@ export default function AdminProductsPage() {
       {bulkDeleteMsg && (
         <p className="text-sm text-muted rounded-lg border border-[var(--border)] px-3 py-2">
           {bulkDeleteMsg}
+        </p>
+      )}
+
+      {bulkSuccessMsg && (
+        <p className="text-sm text-green-700 dark:text-green-400 rounded-lg border border-green-500/40 bg-green-500/10 px-3 py-2">
+          {bulkSuccessMsg}
         </p>
       )}
 
@@ -557,6 +801,7 @@ export default function AdminProductsPage() {
                 <th className="p-3 font-medium">Ár (Ft)</th>
                 <th className="p-3 font-medium">Megtekintések</th>
                 <th className="p-3 font-medium">Státusz</th>
+                <th className="p-3 font-medium">Akció</th>
                 <th className="p-3 font-medium">Műveletek</th>
               </tr>
             </thead>
@@ -566,6 +811,16 @@ export default function AdminProductsPage() {
                 const statusColor = p.archived ? 'text-gray-500' : p.active ? 'text-green-600' : 'text-amber-600'
                 const busy = updatingId === p.id
                 const checked = selectedIds.has(p.id)
+                const salePhase = getAdminSalePhase(p)
+                const saleLabel = adminSalePhaseLabel(salePhase)
+                const saleColor =
+                  salePhase === 'running'
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : salePhase === 'scheduled'
+                      ? 'text-sky-600 dark:text-sky-400'
+                      : salePhase === 'ended'
+                        ? 'text-gray-500'
+                        : 'text-muted'
                 return (
                   <tr
                     key={p.id}
@@ -596,6 +851,14 @@ export default function AdminProductsPage() {
                       {(p.viewsCount ?? 0).toLocaleString('hu-HU')}
                     </td>
                     <td className={`p-3 font-medium ${statusColor}`}>{statusLabel}</td>
+                    <td className={`p-3 text-xs font-medium ${saleColor}`}>
+                      {saleLabel || '—'}
+                      {salePhase !== 'none' && p.discountPriceHuf != null && (
+                        <span className="block text-muted font-normal tabular-nums">
+                          {p.priceHuf.toLocaleString('hu-HU')} → {p.discountPriceHuf.toLocaleString('hu-HU')} Ft
+                        </span>
+                      )}
+                    </td>
                     <td className="p-3">
                       <div className="flex flex-wrap items-center gap-2">
                         {!p.active && !p.archived && (
@@ -653,6 +916,24 @@ export default function AdminProductsPage() {
 
       {!loading && products.length === 0 && (
         <p className="text-muted">Nincs termék ebben a kategóriában.</p>
+      )}
+
+      {saleModalOpen && (
+        <BulkSaleModal
+          items={selectedSaleItems}
+          percentOff={salePercent}
+          saleStartIso={saleStartIso}
+          saleEndIso={saleEndIso}
+          saving={bulkSaving}
+          formError={bulkSaleFormError}
+          fieldError={saleFieldError}
+          onPercentChange={setSalePercent}
+          onSaleStartChange={setSaleStartIso}
+          onSaleEndChange={setSaleEndIso}
+          onFieldError={setSaleFieldError}
+          onClose={closeSaleModal}
+          onSubmit={() => void handleBulkSale()}
+        />
       )}
 
       {priceModalOpen && (
