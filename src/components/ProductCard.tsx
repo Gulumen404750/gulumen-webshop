@@ -20,8 +20,8 @@ import { useToast } from '@/context/ToastContext'
 import { useWishlist } from '@/context/WishlistContext'
 import { Lock } from 'lucide-react'
 import { buildProductImageAlt } from '@/lib/product-image-alt'
-import { getProductSpinVideo } from '@/lib/product-turntable'
-import { ProductSpinVideo } from '@/components/ProductSpinVideo'
+import { ProductInteractiveMedia } from '@/components/ProductInteractiveMedia'
+import { productHasInteractiveSpin } from '@/lib/product-interactive-media'
 
 /** Elérhető készlet: stock = product.stock (getDisplayStock); sourcing_deal = maxOrders - ordersCount (0 ha nem vehető). serverNow = hydration egyezés listán. */
 function getAvailableStock(product: Product, serverNow?: number): number {
@@ -168,7 +168,7 @@ export function ProductCard({
   const salePercent = saleActive ? getSaleDiscountPercent(product) : null
   const imageSrc = cdnCardUrl(product.image || getGalleryImagesForColor(product)[0] || '')
   const displayName = getProductName(product, locale)
-  const spinVideo = getProductSpinVideo(product.slug)
+  const interactiveSpin = productHasInteractiveSpin(product)
   const cardAlt = buildProductImageAlt(displayName, { context: 'card' })
   const likesGlow = likesCount > 25 ? 'product-likes-glow-strong' : likesCount > 10 ? 'product-likes-glow' : ''
 
@@ -181,7 +181,7 @@ export function ProductCard({
       <article
         className={`bg-[var(--card-bg)] rounded-xl border border-[var(--border)] overflow-hidden w-full min-w-0 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:border-accent/25 ${showSoldImpact ? 'sold-impact-card-vanish' : ''}`}
       >
-        <div className="relative w-full aspect-square bg-[var(--border)] overflow-hidden">
+        <div className="relative w-full aspect-[3/4] bg-[var(--border)] overflow-hidden">
           <SafeProductImage
             src={imageSrc}
             alt={cardAlt}
@@ -191,11 +191,12 @@ export function ProductCard({
             priority={priority}
             optimize
           />
-          {spinVideo && (
-            <ProductSpinVideo
-              webmUrl={spinVideo.webmUrl}
-              mp4Url={spinVideo.mp4Url}
-              poster={imageSrc}
+          {interactiveSpin && (
+            <ProductInteractiveMedia
+              product={product}
+              productName={displayName}
+              posterUrl={imageSrc}
+              mode="card"
               className="absolute inset-0 z-[1]"
             />
           )}

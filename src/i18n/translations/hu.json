@@ -524,6 +524,8 @@
     "spin360Loading": "360° nézet betöltése…",
     "spin360Open": "360° nézet nagyítása",
     "spin360Error": "A 360° képek nem tölthetők be.",
+    "spinPause": "Forgás szünet",
+    "spinResume": "Forgás folytatása",
     "loadingModel": "3D modell betöltése…",
     "view3D": "Forgasd körbe (3D)",
     "backToImage": "Vissza a képhez",

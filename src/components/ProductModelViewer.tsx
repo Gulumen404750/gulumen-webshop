@@ -48,6 +48,8 @@ type Props = {
   showMobileHint?: boolean
   /** Betöltés után (szín alkalmazása előtt is meghívódik). */
   onLoaded?: () => void
+  rotationPaused?: boolean
+  onRotationPauseToggle?: () => void
 }
 
 export function ProductModelViewer({
@@ -59,6 +61,8 @@ export function ProductModelViewer({
   enableFullscreen = false,
   showMobileHint = true,
   onLoaded,
+  rotationPaused = false,
+  onRotationPauseToggle,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<ModelViewerElement | null>(null)
@@ -216,6 +220,13 @@ export function ProductModelViewer({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- activeSwatchId: csak selectedColorHex változásra szinkronizálunk
   }, [modelLoaded, selectedColorHex])
 
+  useEffect(() => {
+    const el = viewerRef.current
+    if (!el || !modelLoaded) return
+    if (rotationPaused) el.removeAttribute('auto-rotate')
+    else el.setAttribute('auto-rotate', '')
+  }, [modelLoaded, rotationPaused])
+
   const handleSelectSwatch = useCallback(
     (swatchId: string, hex: string) => {
       if (selectedColorHex?.trim()) return
@@ -326,9 +337,18 @@ export function ProductModelViewer({
             <ExpandIcon className="w-5 h-5" />
           </button>
         )}
+        {onRotationPauseToggle && modelLoaded && !isFullscreen && (
+          <button
+            type="button"
+            onClick={onRotationPauseToggle}
+            className="absolute bottom-3 right-3 z-10 rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium text-white hover:bg-black/70"
+          >
+            {rotationPaused ? t('product.spinResume') : t('product.spinPause')}
+          </button>
+        )}
       </div>
     ),
-    [enableFullscreen, t]
+    [enableFullscreen, t, onRotationPauseToggle, modelLoaded, rotationPaused]
   )
 
   if (modelError) {

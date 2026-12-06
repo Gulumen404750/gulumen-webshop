@@ -506,6 +506,8 @@
     "spin360Loading": "Se încarcă vederea 360°…",
     "spin360Open": "Deschide vederea 360° mare",
     "spin360Error": "Imaginile 360° nu au putut fi încărcate.",
+    "spinPause": "Pauză rotație",
+    "spinResume": "Continuă rotația",
     "loadingModel": "Se încarcă modelul 3D…",
     "view3D": "Rotește vizualizarea 3D",
     "backToImage": "Înapoi la imagine",

@@ -521,6 +521,8 @@
     "spin360Loading": "360°-Ansicht wird geladen…",
     "spin360Open": "Große 360°-Ansicht öffnen",
     "spin360Error": "Die 360°-Bilder konnten nicht geladen werden.",
+    "spinPause": "Rotation pausieren",
+    "spinResume": "Rotation fortsetzen",
     "loadingModel": "3D-Modell wird geladen…",
     "view3D": "3D-Ansicht drehen",
     "backToImage": "Zurück zum Bild",

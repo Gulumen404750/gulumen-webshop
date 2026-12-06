@@ -10,9 +10,9 @@ describe('ProductPageContent 3D wiring', () => {
     'utf-8'
   )
 
-  it('uses productHas3DViewer for has3DModel', () => {
-    expect(src).toMatch(/productHas3DViewer\(product\)/)
-    expect(src).not.toMatch(/is3DProduct\(product\) && product\.modelUrl/)
+  it('uses productHasInteractiveSpin on the product page', () => {
+    expect(src).toMatch(/productHasInteractiveSpin\(product\)/)
+    expect(src).toContain('ProductInteractiveMedia')
   })
 
   it('recognizes newer 3d-* categories and valid model URLs', () => {
