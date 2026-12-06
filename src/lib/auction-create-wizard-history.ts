@@ -13,6 +13,8 @@ export function wizardStepFromSearch(search: string): number {
 export function writeWizardStepUrl(step: number, mode: 'push' | 'replace'): void {
   if (typeof window === 'undefined') return
   const url = new URL(window.location.href)
+  /** Egyszeri ?new=1 ne maradjon a history-ban – frissítéskor ne nullázza újra a piszkozatot. */
+  url.searchParams.delete('new')
   if (step <= 0) url.searchParams.delete(AUCTION_WIZARD_STEP_QUERY)
   else url.searchParams.set(AUCTION_WIZARD_STEP_QUERY, String(step))
   const href = `${url.pathname}${url.search}${url.hash}`
