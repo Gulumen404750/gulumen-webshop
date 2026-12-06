@@ -23,7 +23,8 @@ describe('auction listing live API wiring', () => {
   it('proxy field allows draft without live overwrite', () => {
     const panel = readFileSync(join(process.cwd(), 'src/components/AuctionBidPanel.tsx'), 'utf8')
     expect(panel).toContain('proxyDraftActiveRef')
-    expect(panel).toContain('type="text"')
+    expect(panel).toContain('stepAuctionBidAmount')
+    expect(panel).toContain("type={numeric ? 'number' : 'text'}")
     expect(panel).not.toContain('router.refresh')
   })
 })
