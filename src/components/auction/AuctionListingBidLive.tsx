@@ -1,8 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { AuctionListingLivePayload } from '@/lib/auction-listing-live'
 import { AuctionBidPanel } from '@/components/AuctionBidPanel'
+import { useAuctionDisplayCurrency } from '@/hooks/useAuctionDisplayCurrency'
+import { useLocale } from '@/context/LocaleContext'
+import {
+  formatAuctionDualMoney,
+  joinDualMoney,
+  type AuctionDisplayCurrency,
+} from '@/lib/auction-display-currency'
+import { FALLBACK_RON_PER_EUR } from '@/lib/auction-fx-rates'
+import { FALLBACK_HUF_PER_EUR } from '@/lib/euro-rate'
 
 const POLL_MS = 2000
 
@@ -21,6 +30,30 @@ export function AuctionListingBidLive({
 }: Props) {
   const [live, setLive] = useState(initialLive)
   const [connected, setConnected] = useState(true)
+  const { locale } = useLocale()
+  const { displayCurrency, setDisplayCurrency, fx, ready } = useAuctionDisplayCurrency()
+
+  const fxForFormat = fx ?? {
+    hufPerEur: FALLBACK_HUF_PER_EUR,
+    ronPerEur: FALLBACK_RON_PER_EUR,
+    source: 'fallback' as const,
+    date: '',
+  }
+
+  const money = useCallback(
+    (amountMinor: number) =>
+      formatAuctionDualMoney(amountMinor, live.currency, displayCurrency, fxForFormat, locale),
+    [live.currency, displayCurrency, fxForFormat, locale]
+  )
+
+  const displayPrice = useMemo(
+    () => money(live.displayPriceHuf),
+    [live.displayPriceHuf, money]
+  )
+  const displayMin = useMemo(
+    () => money(live.minimumNextBidHuf),
+    [live.minimumNextBidHuf, money]
+  )
 
   const fetchLive = useCallback(async () => {
     try {
@@ -57,17 +90,30 @@ export function AuctionListingBidLive({
 
   return (
     <>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <p className="text-xs text-muted">Tájékoztató megjelenítési pénznem (a licit az aukció eredeti pénznemében megy).</p>
+        <label className="flex items-center gap-2 text-sm">
+          <span className="text-muted">Megjelenítés</span>
+          <select
+            className="rounded-lg border border-[var(--border)] bg-background px-2 py-1"
+            value={displayCurrency}
+            disabled={!ready}
+            onChange={(e) => setDisplayCurrency(e.target.value as AuctionDisplayCurrency)}
+          >
+            <option value="HUF">HUF</option>
+            <option value="EUR">EUR</option>
+            <option value="RON">RON</option>
+          </select>
+        </label>
+      </div>
       {!connected && (
         <p className="text-sm text-amber-700 dark:text-amber-400" role="status">
           A kapcsolat átmenetileg megszakadt – újrapróbáljuk az állapot lekérését.
         </p>
       )}
       <dl className="grid grid-cols-2 gap-3 text-sm">
-        <Stat label="Kikiáltási / aktuális ár" value={`${live.displayPriceHuf.toLocaleString('hu-HU')} Ft`} />
-        <Stat
-          label="Következő licit minimum"
-          value={`${live.minimumNextBidHuf.toLocaleString('hu-HU')} Ft`}
-        />
+        <Stat label="Kikiáltási / aktuális ár" value={joinDualMoney(displayPrice)} />
+        <Stat label="Következő licit minimum" value={joinDualMoney(displayMin)} />
         <Stat label="Licitlépcső" value={live.bidIncrementLabel} />
         <Stat label="Lejár" value={new Date(live.endsAt).toLocaleString('hu-HU')} />
         <Stat label="Licitok" value={String(live.bidCount)} />
@@ -78,6 +124,8 @@ export function AuctionListingBidLive({
         isOwnListing={isOwnListing}
         viewerUserId={viewerUserId}
         onAfterMutation={fetchLive}
+        displayCurrency={displayCurrency}
+        fx={fxForFormat}
       />
     </>
   )
