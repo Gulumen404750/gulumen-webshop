@@ -651,7 +651,7 @@ export default function AdminProductsPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -670,6 +670,12 @@ export default function AdminProductsPage() {
             {tab.label}
           </button>
         ))}
+        <Link
+          href="/admin/dashboard/products/sale-results"
+          className="px-4 py-2 rounded-lg text-sm font-medium border border-[var(--border)] text-foreground hover:bg-[var(--border)]/30 ml-1"
+        >
+          Akciók eredményei
+        </Link>
       </div>
 
       <div className="flex flex-wrap gap-4">
