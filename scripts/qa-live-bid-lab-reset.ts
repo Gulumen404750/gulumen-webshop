@@ -7,7 +7,9 @@ import { PrismaClient } from '@prisma/client'
 import { writeFileSync, mkdirSync } from 'fs'
 import { join } from 'path'
 import { assertQaLiveBidLabDatabase } from '../src/lib/qa-live-bid-lab-guard'
-import { QA_LAB_EMAILS, QA_LAB_PASSWORD } from '../src/lib/qa-live-bid-lab-constants'
+import { QA_LAB_EMAILS } from '../src/lib/qa-live-bid-lab-constants'
+
+const QA_LAB_PASSWORD = process.env.QA_LAB_PASSWORD ?? 'TestPassword123!'
 import { AI_TRAINING_POLICY_VERSION, buildConsentSnapshot } from '../src/lib/gulumen-ai/training-consent'
 
 const prisma = new PrismaClient()
