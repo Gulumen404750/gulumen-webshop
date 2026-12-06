@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react'
 import { Heart } from 'lucide-react'
 import { minimumNextBidHuf } from '@/lib/auction-increment'
 import type { AuctionListingCardData } from '@/lib/auction-catalog'
-import { normalizeImageUrl, isValidImageUrl } from '@/lib/product-images'
+import { buildAuctionListingGallery } from '@/lib/auction-listing-images'
+import { normalizeImageUrl } from '@/lib/product-images'
 
 function formatCountdown(endsAt: string): string {
   const end = new Date(endsAt).getTime()
@@ -40,12 +41,22 @@ export function AuctionListingCard({ listing }: Props) {
     return () => clearInterval(id)
   }, [listing.endsAt])
 
-  const rawImg = listing.coverImage || listing.images[0] || ''
-  const img = isValidImageUrl(rawImg) ? normalizeImageUrl(rawImg) : '/icon.png'
+  const gallery = buildAuctionListingGallery(listing.coverImage, listing.images)
   const official = listing.listingKind === 'official'
   const [watched, setWatched] = useState(false)
   const [imgLoaded, setImgLoaded] = useState(false)
-  const [imgSrc, setImgSrc] = useState(img)
+  const [imgIndex, setImgIndex] = useState(0)
+  const [logoFallback, setLogoFallback] = useState(false)
+  const imgSrc =
+    logoFallback || gallery.length === 0
+      ? '/icon.png'
+      : normalizeImageUrl(gallery[Math.min(imgIndex, gallery.length - 1)]!)
+
+  useEffect(() => {
+    setImgIndex(0)
+    setLogoFallback(false)
+    setImgLoaded(false)
+  }, [listing.id, listing.coverImage, listing.images])
 
   async function toggleWatch() {
     const res = await fetch(
@@ -77,9 +88,15 @@ export function AuctionListingCard({ listing }: Props) {
             className={`object-cover transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
             sizes="(max-width:768px) 50vw, 25vw"
             unoptimized
+            key={imgSrc}
             onLoad={() => setImgLoaded(true)}
             onError={() => {
-              if (imgSrc !== '/icon.png') setImgSrc('/icon.png')
+              if (imgIndex + 1 < gallery.length) {
+                setImgIndex((i) => i + 1)
+                setImgLoaded(false)
+                return
+              }
+              setLogoFallback(true)
               setImgLoaded(true)
             }}
           />

@@ -1,4 +1,5 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
+import { resolveAuctionListingCardImage } from '@/lib/auction-listing-images'
 
 export type AuctionWatchlistItem = {
   listingId: string
@@ -27,6 +28,7 @@ export async function resolveAuctionWatchlistForUser(userId: string): Promise<{
           id: true,
           title: true,
           coverImage: true,
+          images: true,
           currentPriceHuf: true,
           startPriceHuf: true,
           endsAt: true,
@@ -53,7 +55,7 @@ export async function resolveAuctionWatchlistForUser(userId: string): Promise<{
     items.push({
       listingId: l.id,
       title: l.title,
-      coverImage: l.coverImage,
+      coverImage: resolveAuctionListingCardImage(l.coverImage, l.images),
       currentPriceHuf: l.currentPriceHuf,
       startPriceHuf: l.startPriceHuf,
       endsAt: l.endsAt.toISOString(),

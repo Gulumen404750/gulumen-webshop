@@ -8,6 +8,10 @@ import {
 } from '@/lib/inventory-channel-lock-db'
 import { notifyAuctionWonAndPayment } from '@/lib/auction-notification-jobs'
 import { shouldMarkAuctionRecordsAsBetaTest } from '@/lib/auction-beta'
+import {
+  buildAuctionListingGallery,
+  normalizeAuctionListingImagesForPersist,
+} from '@/lib/auction-listing-images'
 
 export type PublicAuctionListing = {
   id: string
@@ -36,13 +40,13 @@ function mapListing(row: {
   status: string
   _count?: { bids: number }
 }): PublicAuctionListing {
-  const images = Array.isArray(row.images) ? row.images : []
+  const gallery = buildAuctionListingGallery(row.coverImage, row.images)
   return {
     id: row.id,
     title: row.title,
     description: row.description,
-    coverImage: row.coverImage ?? images[0] ?? null,
-    images,
+    coverImage: gallery[0] ?? null,
+    images: gallery,
     currentPriceHuf: row.currentPriceHuf,
     startPriceHuf: row.startPriceHuf,
     endsAt: row.endsAt,
@@ -136,6 +140,11 @@ export async function createAuctionListing(input: {
   const days = Math.min(30, Math.max(1, input.durationDays))
   const endsAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000)
 
+  const persistedImages = normalizeAuctionListingImagesForPersist({
+    coverImage: input.coverImage,
+    images: input.images,
+  })
+
   const listingData = {
     sellerProfileId: seller.id,
     title: input.title,
@@ -161,8 +170,8 @@ export async function createAuctionListing(input: {
     subcategory: input.subcategory ?? null,
     categoryNodeId: input.categoryNodeId ?? null,
     defects: input.defects ?? null,
-    coverImage: input.coverImage ?? input.images?.[0] ?? null,
-    images: input.images ?? [],
+    coverImage: persistedImages.coverImage,
+    images: persistedImages.images,
     shippingOptions: input.shippingOptions ?? undefined,
     listingKind: input.listingKind ?? 'user',
     isBetaTest: shouldMarkAuctionRecordsAsBetaTest(),
