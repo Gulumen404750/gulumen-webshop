@@ -84,6 +84,8 @@ export async function getAuctionListingsPublic(params: {
 
 export async function getAuctionListingPublic(id: string): Promise<
   | (PublicAuctionListing & {
+      currency: string
+      sellerUserId: string
       bidIncrementHuf: number | null
       reservePriceHuf: number | null
       bids: { amountHuf: number; createdAt: Date; bidderUserId: string }[]
@@ -94,6 +96,7 @@ export async function getAuctionListingPublic(id: string): Promise<
   const row = await prisma.auctionListing.findUnique({
     where: { id },
     include: {
+      seller: { select: { userId: true } },
       _count: { select: { bids: true } },
       bids: { orderBy: { createdAt: 'desc' }, take: 20 },
     },
@@ -101,6 +104,8 @@ export async function getAuctionListingPublic(id: string): Promise<
   if (!row) return null
   return {
     ...mapListing(row),
+    currency: row.currency ?? 'HUF',
+    sellerUserId: row.seller.userId,
     bidIncrementHuf: row.bidIncrementHuf,
     reservePriceHuf: row.reservePriceHuf,
     bids: row.bids.map((b) => ({
@@ -351,6 +356,18 @@ export async function setAuctionAutoBid(input: {
   userId: string
   maxAmountHuf: number
 }) {
+  const listing = await prisma.auctionListing.findUnique({
+    where: { id: input.listingId },
+    include: { seller: true },
+  })
+  if (!listing) return { ok: false as const, code: 'not_found' }
+  if (!isAuctionSaleMode(listing.saleMode)) {
+    return { ok: false as const, code: 'sale_mode_not_auction' }
+  }
+  if (input.userId === listing.seller.userId) {
+    return { ok: false as const, code: 'self_bid_forbidden' }
+  }
+
   await prisma.auctionAutoBid.upsert({
     where: { listingId_userId: { listingId: input.listingId, userId: input.userId } },
     create: {
