@@ -21,48 +21,66 @@ export function useAuctionListingVisionAuto({
 }) {
   const [aiBusy, setAiBusy] = useState(false)
   const [aiError, setAiError] = useState('')
-  const inFlightFingerprintRef = useRef<string | null>(null)
   const failedFingerprintRef = useRef<Set<string>>(new Set())
-  const readyUrls = visionReadyListingImageUrls(imageUrls)
-  const fingerprint = readyUrls.length > 0 ? listingVisionFingerprint(imageUrls) : ''
+  const inFlightFingerprintRef = useRef<string | null>(null)
+  const requestGenerationRef = useRef(0)
+  const imageUrlsRef = useRef(imageUrls)
+  imageUrlsRef.current = imageUrls
   const sellerHintRef = useRef(draft.aiSellerHint)
   sellerHintRef.current = draft.aiSellerHint
 
+  const readyUrls = visionReadyListingImageUrls(imageUrls)
+  const fingerprint = readyUrls.length > 0 ? listingVisionFingerprint(imageUrls) : ''
+
   useEffect(() => {
-    if (readyUrls.length === 0) return
-    if (!fingerprint) return
-    if (draft.aiVisionCache?.fingerprint === fingerprint) return
-    if (failedFingerprintRef.current.has(fingerprint)) return
+    if (!fingerprint || readyUrls.length === 0) {
+      setAiBusy(false)
+      return
+    }
+    if (draft.aiVisionCache?.fingerprint === fingerprint) {
+      setAiBusy(false)
+      inFlightFingerprintRef.current = null
+      return
+    }
+    if (failedFingerprintRef.current.has(fingerprint)) {
+      setAiBusy(false)
+      return
+    }
     if (inFlightFingerprintRef.current === fingerprint) return
 
-    let cancelled = false
+    const generation = ++requestGenerationRef.current
     inFlightFingerprintRef.current = fingerprint
     setAiError('')
     setAiBusy(true)
 
-    void (async () => {
-      const result = await requestListingVisionAnalyze({
-        imageUrls: readyUrls,
-        sellerHint: sellerHintRef.current || undefined,
-      })
-      if (cancelled) return
-      if (result.ok) {
-        setDraft((d) => {
-          if (d.aiVisionCache?.fingerprint === fingerprint) return d
-          return applyListingVisionSuggestion(d, result.suggestion, result.fingerprint)
-        })
-      } else if (result.error !== 'missing_image_urls') {
-        failedFingerprintRef.current.add(fingerprint)
-        setAiError(result.error)
-      }
-      setAiBusy(false)
-      inFlightFingerprintRef.current = null
-    })()
+    const urls = visionReadyListingImageUrls(imageUrlsRef.current)
 
-    return () => {
-      cancelled = true
-    }
-  }, [fingerprint, draft.aiVisionCache?.fingerprint, readyUrls, setDraft])
+    void (async () => {
+      try {
+        const result = await requestListingVisionAnalyze({
+          imageUrls: urls,
+          sellerHint: sellerHintRef.current || undefined,
+        })
+        if (requestGenerationRef.current !== generation) return
+        if (result.ok) {
+          setDraft((d) => {
+            if (d.aiVisionCache?.fingerprint === fingerprint) return d
+            return applyListingVisionSuggestion(d, result.suggestion, result.fingerprint)
+          })
+        } else if (result.error !== 'missing_image_urls') {
+          failedFingerprintRef.current.add(fingerprint)
+          setAiError(result.error)
+        }
+      } finally {
+        if (requestGenerationRef.current === generation) {
+          setAiBusy(false)
+          if (inFlightFingerprintRef.current === fingerprint) {
+            inFlightFingerprintRef.current = null
+          }
+        }
+      }
+    })()
+  }, [fingerprint, draft.aiVisionCache?.fingerprint, readyUrls.length, setDraft])
 
   return { aiBusy, aiError, setAiError, visionReadyCount: readyUrls.length }
 }
