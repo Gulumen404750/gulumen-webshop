@@ -797,6 +797,8 @@ model AuctionDirectConversation {
   /// Ha hirdetésről indították a beszélgetést (általános thread ugyanaz marad).
   contextListingId    String?
   contextListingTitle String?
+  buyerLastReadAt     DateTime?
+  sellerLastReadAt    DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   messages        AuctionDirectMessage[]

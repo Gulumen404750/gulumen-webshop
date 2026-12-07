@@ -14,6 +14,7 @@ import { ThemePreferenceMenu } from '@/components/ThemePreferenceMenu'
 import { useSyncSiteHeaderHeight } from '@/hooks/useSyncSiteHeaderHeight'
 import { AuctionBetaBanner } from '@/components/auction/AuctionBetaBanner'
 import { WishlistNavLink } from '@/components/WishlistNavLink'
+import { AuctionMessagesNavLink } from '@/components/auction/AuctionMessagesNavLink'
 import { wishlistPageHref } from '@/lib/wishlist-page-tabs'
 
 export function AuctionHeader() {
@@ -172,6 +173,10 @@ export function AuctionHeader() {
               className="hidden md:flex p-2 rounded-lg text-muted hover:text-violet-500"
               onNavigate={() => setMenuOpen(false)}
             />
+            <AuctionMessagesNavLink
+              className="flex p-2 rounded-lg text-muted hover:text-violet-500"
+              onNavigate={() => setMenuOpen(false)}
+            />
             <Link href="/profil/aukcio/ertesitesek" className="p-2 rounded-lg text-muted hover:text-violet-500" aria-label={t('auction.nav.notifications')}>
               <Bell className="w-5 h-5" />
             </Link>
@@ -224,6 +229,11 @@ export function AuctionHeader() {
             <Heart className="w-5 h-5" />
             {t('wishlist.title')}
           </Link>
+          <AuctionMessagesNavLink
+            layout="menu"
+            className="flex items-center gap-2 py-3 text-sm font-medium"
+            onNavigate={() => setMenuOpen(false)}
+          />
           <Link href="/auction/create?new=1" className="block py-3 text-center rounded-xl bg-violet-600 text-white font-semibold">
             {t('auction.cta.sell')}
           </Link>

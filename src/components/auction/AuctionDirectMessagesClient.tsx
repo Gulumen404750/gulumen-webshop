@@ -8,6 +8,7 @@ import {
   ensureAuctionMessagingKeysPublished,
   encryptForUser,
 } from '@/lib/auction-messaging-client'
+import { notifyAuctionInboxRefresh } from '@/lib/auction-inbox-client'
 
 type Conv = {
   id: string
@@ -17,6 +18,9 @@ type Conv = {
   sellerProfileId: string
   contextListingId?: string | null
   contextListingTitle?: string | null
+  lastMessageAt?: string | null
+  lastMessageFromMe?: boolean | null
+  unreadCount?: number
 }
 
 type Msg = {
@@ -29,7 +33,7 @@ type Msg = {
 }
 
 export function AuctionDirectMessagesClient({ myUserId }: { myUserId: string }) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const searchParams = useSearchParams()
   const selectedId = searchParams.get('c')
   const [conversations, setConversations] = useState<Conv[]>([])
@@ -41,12 +45,13 @@ export function AuctionDirectMessagesClient({ myUserId }: { myUserId: string }) 
   const loadConversations = useCallback(async () => {
     const res = await fetch('/api/me/auction/conversations')
     if (res.status === 503) {
-      setError('Az üzenetküldés jelenleg nem elérhető. Próbáld újra később.')
+      setError(t('auction.messages.unavailable'))
       return
     }
     const data = await res.json()
     setConversations(data.conversations ?? [])
-  }, [])
+    notifyAuctionInboxRefresh()
+  }, [t])
 
   const loadMessages = useCallback(
     async (conversationId: string) => {
@@ -60,12 +65,13 @@ export function AuctionDirectMessagesClient({ myUserId }: { myUserId: string }) 
           const plain = await decryptFromUser(m.senderUserId, m.ciphertext, m.iv)
           decoded.push({ ...m, plain })
         } catch {
-          decoded.push({ ...m, plain: '[Titkosított üzenet – nem olvasható]' })
+          decoded.push({ ...m, plain: t('auction.messages.decryptError') })
         }
       }
       setMessages(decoded)
+      await loadConversations()
     },
-    []
+    [loadConversations]
   )
 
   useEffect(() => {
@@ -74,17 +80,22 @@ export function AuctionDirectMessagesClient({ myUserId }: { myUserId: string }) 
         await ensureAuctionMessagingKeysPublished()
         await loadConversations()
       } catch {
-        setError('Helyi titkosítási kulcs nem állítható be.')
+        setError(t('auction.messages.cryptoSetupError'))
       } finally {
         setLoading(false)
       }
     })()
-  }, [loadConversations])
+  }, [loadConversations, t])
 
   useEffect(() => {
     if (!selectedId) return
     void loadMessages(selectedId)
   }, [selectedId, loadMessages])
+
+  useEffect(() => {
+    const id = window.setInterval(() => void loadConversations(), 12_000)
+    return () => window.clearInterval(id)
+  }, [loadConversations])
 
   async function send() {
     if (!selectedId || !draft.trim()) return
@@ -103,28 +114,62 @@ export function AuctionDirectMessagesClient({ myUserId }: { myUserId: string }) 
     if (res.ok) {
       setDraft('')
       await loadMessages(selectedId)
-      await loadConversations()
+      notifyAuctionInboxRefresh()
     }
   }
 
-  if (loading) return <p className="text-sm text-muted">Betöltés…</p>
+  function formatLastAt(iso: string | null | undefined) {
+    if (!iso) return ''
+    try {
+      return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(
+        new Date(iso)
+      )
+    } catch {
+      return ''
+    }
+  }
+
+  if (loading) return <p className="text-sm text-muted">{t('auction.messages.loading')}</p>
   if (error) return <p className="text-sm text-amber-700">{error}</p>
 
   return (
-    <div className="grid gap-4 md:grid-cols-[220px_1fr]">
-      <ul className="space-y-1 text-sm border rounded-xl p-2">
+    <div className="grid gap-4 md:grid-cols-[minmax(0,280px)_1fr]">
+      <ul className="space-y-1 text-sm border rounded-xl p-2 max-h-[70vh] overflow-y-auto">
         {conversations.map((c) => (
           <li key={c.id}>
             <a
               href={`/auction/uzenetek?c=${c.id}`}
-              className={`block rounded-lg px-2 py-1.5 ${c.id === selectedId ? 'bg-violet-500/15 font-medium' : ''}`}
+              className={`block rounded-lg px-2 py-2 hover:bg-violet-500/10 ${
+                c.id === selectedId ? 'bg-violet-500/15 font-medium' : ''
+              } ${(c.unreadCount ?? 0) > 0 ? 'border-l-2 border-violet-500' : ''}`}
             >
-              {c.counterpartyLabel}
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-medium truncate">{c.counterpartyLabel}</span>
+                {(c.unreadCount ?? 0) > 0 && (
+                  <span className="shrink-0 min-w-[1.1rem] rounded-full bg-violet-600 px-1.5 py-0.5 text-[10px] font-bold text-white text-center tabular-nums">
+                    {c.unreadCount! > 99 ? '99+' : c.unreadCount}
+                  </span>
+                )}
+              </div>
+              {c.lastMessageAt && (
+                <p className="text-xs text-muted mt-0.5">
+                  {c.lastMessageFromMe
+                    ? t('auction.messages.lastFromYou')
+                    : t('auction.messages.lastFromThem')}{' '}
+                  · {formatLastAt(c.lastMessageAt)}
+                </p>
+              )}
+              {c.contextListingTitle && (
+                <p className="text-xs text-violet-700 dark:text-violet-300 mt-0.5 truncate">
+                  {t('auction.sellerProfile.listingContextBefore')}{' '}
+                  {c.contextListingTitle}
+                </p>
+              )}
             </a>
           </li>
         ))}
         {conversations.length === 0 && (
-          <li className="text-muted px-2">Még nincs beszélgetés.</li>
+          <li className="text-muted px-2 py-2">{t('auction.messages.emptyInbox')}</li>
         )}
       </ul>
       <MessagePanel>
@@ -161,7 +206,7 @@ export function AuctionDirectMessagesClient({ myUserId }: { myUserId: string }) 
                 className="flex-1 rounded-lg border px-3 py-2 text-sm"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder="Írj üzenetet…"
+                placeholder={t('auction.messages.composePlaceholder')}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault()
@@ -174,12 +219,12 @@ export function AuctionDirectMessagesClient({ myUserId }: { myUserId: string }) 
                 onClick={() => void send()}
                 className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white"
               >
-                Küldés
+                {t('auction.messages.send')}
               </button>
             </MessageFooter>
           </>
         ) : (
-          <p className="text-muted text-sm">Válassz beszélgetést.</p>
+          <p className="text-muted text-sm">{t('auction.messages.selectConversation')}</p>
         )}
       </MessagePanel>
     </div>
