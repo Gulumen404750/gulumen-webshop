@@ -150,6 +150,18 @@ export async function POST(request: Request) {
       missingProductSearch: search.missingExactMatch,
     })
 
+  if (search.missingExactMatch && recommendedProducts.length === 0) {
+    return fallbackResponse(
+      message,
+      locale,
+      settings,
+      visitorTime,
+      recommendedProducts,
+      true,
+      'none'
+    )
+  }
+
     if (process.env.OPENAI_API_KEY?.trim()) {
       const nowContext = await getAiVisitorDateTimeContext(visitorTime)
       const fx = await fetchEuroToHufRate()
