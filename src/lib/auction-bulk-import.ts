@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { createAuctionListing } from '@/lib/auction-service'
-import { ensureAuctionListingTranslations } from '@/lib/auction-listing-translate'
+import { scheduleAuctionListingTranslations } from '@/lib/auction-listing-translate'
 
 const rowSchema = z.object({
   title: z.string().min(3).max(120),
@@ -39,7 +39,6 @@ export async function importAuctionListingsBulk(input: {
 
   const created: string[] = []
   const errors: { index: number; message: string }[] = []
-  let translationBlocked = false
 
   for (let i = 0; i < parsed.data.listings.length; i++) {
     const row = parsed.data.listings[i]!
@@ -57,14 +56,13 @@ export async function importAuctionListingsBulk(input: {
         images: row.images ?? (row.coverImage ? [row.coverImage] : []),
       })
       created.push(listing.id)
-      const tr = await ensureAuctionListingTranslations(listing.id)
-      if (tr.blocked) translationBlocked = true
+      scheduleAuctionListingTranslations(listing.id)
     } catch (e) {
       errors.push({ index: i, message: e instanceof Error ? e.message : 'create_failed' })
     }
   }
 
-  return { created, errors, translationBlocked }
+  return { created, errors, translationBlocked: false }
 }
 
 /** Egyszerű CSV: title,description,startPriceHuf,durationDays,category */

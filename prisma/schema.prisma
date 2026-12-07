@@ -297,6 +297,10 @@ model AuctionListing {
   seller            SellerProfile @relation(fields: [sellerProfileId], references: [id], onDelete: Cascade)
   title             String
   description       String   @default("") @db.Text
+  /// Az eladó által megadott eredeti nyelv (hu|en|de|ro).
+  sourceLocale      String   @default("hu")
+  /// title+description hash – változáskor a fordítások újragenerálódnak.
+  translationFingerprint String?
   coverImage        String?
   images            String[] @default([])
   brand             String?

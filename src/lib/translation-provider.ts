@@ -10,10 +10,14 @@ export type TranslateResult =
  * Automatikus fordítás – DEEPL_API_KEY vagy OPENAI_API_KEY (Railway Variables).
  * Kulcs nélkül: blocked (eredeti szöveg marad a listázáson).
  */
+const AUCTION_LISTING_SYSTEM =
+  'You translate marketplace listing text only. Do not add new claims or marketing fluff. Preserve brand names, model names, SKUs, sizes (S/M/L/42), and numeric values exactly. Return only the translated text without quotes.'
+
 export async function translateText(params: {
   text: string
   sourceLocale: TranslationLocale
   targetLocale: TranslationLocale
+  context?: 'auction_listing' | 'default'
 }): Promise<TranslateResult> {
   if (!params.text.trim()) return { ok: true, text: params.text, provider: 'noop' }
   if (params.sourceLocale === params.targetLocale) {
@@ -53,7 +57,10 @@ export async function translateText(params: {
       messages: [
         {
           role: 'system',
-          content: 'You are a marketplace translator. Return only the translated text, no quotes.',
+          content:
+            params.context === 'auction_listing'
+              ? AUCTION_LISTING_SYSTEM
+              : 'You are a marketplace translator. Return only the translated text, no quotes.',
         },
         {
           role: 'user',
