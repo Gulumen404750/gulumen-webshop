@@ -116,7 +116,9 @@
       "noActiveListings": "Keine aktiven Anzeigen.",
       "buyerReviewsTitle": "Käuferbewertungen",
       "rateSellerTitle": "Verkäufer bewerten",
-      "ratingForOrder": "Bestellung"
+      "ratingForOrder": "Bestellung",
+      "listingContextBefore": "Frage zum Angebot",
+      "listingContextAfter": ""
     },
     "detail": {
       "currencyHint": "Anzeigewährung nur zur Orientierung (Gebote in der Ursprungswährung der Auktion).",

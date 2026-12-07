@@ -116,7 +116,9 @@
       "noActiveListings": "No active listings.",
       "buyerReviewsTitle": "Buyer reviews",
       "rateSellerTitle": "Rate seller",
-      "ratingForOrder": "Order"
+      "ratingForOrder": "Order",
+      "listingContextBefore": "Question about the",
+      "listingContextAfter": "listing"
     },
     "detail": {
       "currencyHint": "Display currency is indicative only (bids use the listing’s original currency).",

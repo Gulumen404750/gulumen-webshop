@@ -119,7 +119,9 @@
       "noActiveListings": "Nincs aktív hirdetés.",
       "buyerReviewsTitle": "Vásárlói értékelések",
       "rateSellerTitle": "Eladó értékelése",
-      "ratingForOrder": "Rendelés"
+      "ratingForOrder": "Rendelés",
+      "listingContextBefore": "Kérdés a",
+      "listingContextAfter": "hirdetésről"
     },
     "detail": {
       "currencyHint": "Tájékoztató megjelenítési pénznem (a licit az aukció eredeti pénznemében megy).",

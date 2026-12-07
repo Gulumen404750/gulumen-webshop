@@ -116,7 +116,9 @@
       "noActiveListings": "Nu există anunțuri active.",
       "buyerReviewsTitle": "Evaluări ale cumpărătorilor",
       "rateSellerTitle": "Evaluează vânzătorul",
-      "ratingForOrder": "Comandă"
+      "ratingForOrder": "Comandă",
+      "listingContextBefore": "Întrebare despre anunțul",
+      "listingContextAfter": ""
     },
     "detail": {
       "currencyHint": "Moneda afișată este informativă (licitațiile merg în moneda originală a licitației).",

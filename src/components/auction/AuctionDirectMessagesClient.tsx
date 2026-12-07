@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { useLocale } from '@/context/LocaleContext'
 import {
   decryptFromUser,
   ensureAuctionMessagingKeysPublished,
@@ -28,6 +29,7 @@ type Msg = {
 }
 
 export function AuctionDirectMessagesClient({ myUserId }: { myUserId: string }) {
+  const { t } = useLocale()
   const searchParams = useSearchParams()
   const selectedId = searchParams.get('c')
   const [conversations, setConversations] = useState<Conv[]>([])
@@ -133,14 +135,14 @@ export function AuctionDirectMessagesClient({ myUserId }: { myUserId: string }) 
               if (!conv?.contextListingTitle || !conv.contextListingId) return null
               return (
                 <p className="mb-3 rounded-lg bg-violet-500/10 px-3 py-2 text-sm text-violet-900 dark:text-violet-100">
-                  Kérdés a{' '}
+                  {t('auction.sellerProfile.listingContextBefore')}{' '}
                   <a
                     href={`/auction/${conv.contextListingId}`}
                     className="font-semibold underline underline-offset-2"
                   >
                     {conv.contextListingTitle}
                   </a>{' '}
-                  hirdetésről
+                  {t('auction.sellerProfile.listingContextAfter')}
                 </p>
               )
             })()}
