@@ -6,6 +6,7 @@ import { Monitor, Moon, Sun } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { useTheme } from '@/context/ThemeContext'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import type { ThemePreference } from '@/lib/theme'
 
 const APPEAR_DELAY_MS = 420
@@ -33,15 +34,7 @@ export function ThemeChooser() {
   }, [ready, hasChosen, suppress])
 
   useFocusTrap(panelRef, visible)
-
-  useEffect(() => {
-    if (!visible) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = prev
-    }
-  }, [visible])
+  useBodyScrollLock(visible)
 
   if (!visible) return null
 
