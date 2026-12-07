@@ -131,6 +131,10 @@ export function AIAssistant() {
   const endVoiceConversationRef = useRef<(opts?: { skipNotice?: boolean }) => void>(() => {})
   const speakAfterReplyRef = useRef<(text: string, useHu?: boolean) => Promise<void>>(async () => {})
   const voiceGreetedSessionRef = useRef(false)
+  const loadingRef = useRef(loading)
+  loadingRef.current = loading
+  const lastVoiceUtteranceRef = useRef('')
+  const recoverVoiceListeningRef = useRef<() => void>(() => {})
   const bottomRef = useRef<HTMLDivElement>(null)
   const recognitionRef = useRef<SpeechRecognition | null>(null)
   const messagesRef = useRef(messages)
@@ -298,8 +302,19 @@ export function AIAssistant() {
   const handleVoiceTranscript = useCallback(
     async (text: string) => {
       const trimmed = text.trim()
-      if (!trimmed || trimmed.length < 2 || loading) return
-      if (!voiceConversationActiveRef.current || !voiceSessionTokenRef.current) return
+      if (!trimmed || trimmed.length < 2) {
+        recoverVoiceListeningRef.current()
+        return
+      }
+      if (!voiceConversationActiveRef.current || !voiceSessionTokenRef.current) {
+        recoverVoiceListeningRef.current()
+        return
+      }
+      if (trimmed === lastVoiceUtteranceRef.current) {
+        recoverVoiceListeningRef.current()
+        return
+      }
+      lastVoiceUtteranceRef.current = trimmed
       const generation = chatGenerationRef.current
       voiceFetchAbortRef.current?.abort()
       voiceFetchAbortRef.current = new AbortController()
@@ -335,7 +350,7 @@ export function AIAssistant() {
         }
       }
     },
-    [fetchChatReply, loading, t]
+    [fetchChatReply, t]
   )
 
   const voiceConversation = useChatVoiceConversation({
@@ -358,11 +373,13 @@ export function AIAssistant() {
   })
 
   speakAfterReplyRef.current = voiceConversation.speak
+  recoverVoiceListeningRef.current = voiceConversation.recoverListening
 
   const endVoiceConversation = useCallback(
     (opts?: { skipNotice?: boolean }) => {
       chatGenerationRef.current += 1
       voiceGreetedSessionRef.current = false
+      lastVoiceUtteranceRef.current = ''
       voiceFetchAbortRef.current?.abort()
       voiceFetchAbortRef.current = null
       setLoading(false)
@@ -387,6 +404,7 @@ export function AIAssistant() {
     setVoiceError(null)
     setVoiceEndNotice(null)
     voiceGreetedSessionRef.current = false
+    lastVoiceUtteranceRef.current = ''
     try {
       const res = await fetch('/api/chat/voice-session', { method: 'POST' })
       const data = await res.json().catch(() => ({}))

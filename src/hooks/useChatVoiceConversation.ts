@@ -5,6 +5,8 @@ import type { Locale } from '@/i18n/locales'
 import {
   getSpeechRecognitionCtor,
   isBrowserVoiceConversationSupported,
+  latestSpeechRecognitionInterim,
+  mergeSpeechRecognitionFinalTranscript,
   speakChatTextWithProgress,
   speechTranscriptLikelyEcho,
   stopAllSpeechSynthesis,
@@ -17,6 +19,9 @@ const SPEECH_LANG: Record<Locale, string> = {
   de: 'de-DE',
   ro: 'ro-RO',
 }
+
+/** Ha capturing fázisban nem érkezik végleges átirat, nem maradunk beragadva. */
+const CAPTURE_WATCHDOG_MS = 12_000
 
 export type VoiceConversationPhase = 'idle' | 'speaking' | 'listening' | 'capturing' | 'thinking'
 
@@ -36,6 +41,14 @@ type Options = {
   }
 }
 
+type BargeState = {
+  submitted: boolean
+  capturing: boolean
+  spokenText: string
+  charIndex: number
+  utteranceFromIndex: number | null
+}
+
 export function useChatVoiceConversation({
   locale,
   active,
@@ -45,21 +58,36 @@ export function useChatVoiceConversation({
   onMicDenied,
   costLimits,
 }: Options) {
-  const [phase, setPhase] = useState<VoiceConversationPhase>('idle')
+  const [phase, setPhaseState] = useState<VoiceConversationPhase>('idle')
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const recognitionRef = useRef<SpeechRecognition | null>(null)
   const activeRef = useRef(active)
   const busyRef = useRef(busy)
+  const phaseRef = useRef<VoiceConversationPhase>('idle')
   const sessionRef = useRef(0)
   const resumeTimerRef = useRef<number | null>(null)
   const maxDurationTimerRef = useRef<number | null>(null)
   const silenceTimerRef = useRef<number | null>(null)
+  const captureWatchdogRef = useRef<number | null>(null)
+  const bargeStateRef = useRef<BargeState>({
+    submitted: false,
+    capturing: false,
+    spokenText: '',
+    charIndex: 0,
+    utteranceFromIndex: null,
+  })
+  const lastBargeInterimRef = useRef('')
   const onTranscriptRef = useRef(onUserTranscript)
   const onAutoEndRef = useRef(costLimits?.onAutoEnd)
   onTranscriptRef.current = onUserTranscript
   onAutoEndRef.current = costLimits?.onAutoEnd
   activeRef.current = active
   busyRef.current = busy
+
+  const setPhase = useCallback((next: VoiceConversationPhase) => {
+    phaseRef.current = next
+    setPhaseState(next)
+  }, [])
 
   const clearMaxDurationTimer = useCallback(() => {
     if (maxDurationTimerRef.current) {
@@ -82,15 +110,81 @@ export function useChatVoiceConversation({
     }
   }, [])
 
-  const stopListening = useCallback(() => {
-    const rec = recognitionRef.current
-    recognitionRef.current = null
+  const clearCaptureWatchdog = useCallback(() => {
+    if (captureWatchdogRef.current) {
+      clearTimeout(captureWatchdogRef.current)
+      captureWatchdogRef.current = null
+    }
+  }, [])
+
+  const detachRecognition = useCallback((rec: SpeechRecognition | null | undefined, abort: boolean) => {
+    if (!rec) return
+    if (recognitionRef.current === rec) recognitionRef.current = null
     try {
-      rec?.abort()
+      if (abort) rec.abort()
+      else rec.stop()
     } catch {
       /* ignore */
     }
   }, [])
+
+  const stopListening = useCallback(
+    (opts?: { abort?: boolean }) => {
+      const rec = recognitionRef.current
+      recognitionRef.current = null
+      detachRecognition(rec, opts?.abort !== false)
+    },
+    [detachRecognition]
+  )
+
+  const submitBargeTranscript = useCallback(
+    (text: string) => {
+      const trimmed = text.trim()
+      if (trimmed.length < 2 || bargeStateRef.current.submitted) return false
+      bargeStateRef.current.submitted = true
+      bargeStateRef.current.capturing = false
+      clearCaptureWatchdog()
+      stopAllSpeechSynthesis()
+      stopListening({ abort: true })
+      setPhase('thinking')
+      void Promise.resolve(onTranscriptRef.current(trimmed))
+      return true
+    },
+    [clearCaptureWatchdog, setPhase, stopListening]
+  )
+
+  const recoverCapturingOrRepeat = useCallback(() => {
+    if (bargeStateRef.current.submitted || !activeRef.current) return
+    if (phaseRef.current !== 'capturing') return
+    clearCaptureWatchdog()
+    const interim = lastBargeInterimRef.current.trim()
+    const { spokenText, charIndex } = bargeStateRef.current
+    if (
+      interim.length >= 3 &&
+      !speechTranscriptLikelyEcho(interim, spokenText, charIndex)
+    ) {
+      if (submitBargeTranscript(interim)) return
+    }
+    stopListening({ abort: true })
+    bargeStateRef.current.capturing = false
+    setErrorKey('ai.voiceConversationRepeat')
+    setPhase('listening')
+    window.setTimeout(() => {
+      if (!activeRef.current || busyRef.current) return
+      startListeningRef.current?.()
+    }, 350)
+  }, [clearCaptureWatchdog, setPhase, stopListening, submitBargeTranscript])
+
+  const startListeningRef = useRef<(() => void) | null>(null)
+
+  const armCaptureWatchdog = useCallback(() => {
+    clearCaptureWatchdog()
+    const session = sessionRef.current
+    captureWatchdogRef.current = window.setTimeout(() => {
+      if (sessionRef.current !== session || !activeRef.current) return
+      recoverCapturingOrRepeat()
+    }, CAPTURE_WATCHDOG_MS) as unknown as number
+  }, [clearCaptureWatchdog, recoverCapturingOrRepeat])
 
   const startListening = useCallback(() => {
     if (!activeRef.current) return
@@ -101,7 +195,7 @@ export function useChatVoiceConversation({
       onUnsupported()
       return
     }
-    stopListening()
+    stopListening({ abort: true })
     const recognition = new Ctor()
     recognition.lang = SPEECH_LANG[locale] ?? 'hu-HU'
     recognition.continuous = false
@@ -113,7 +207,7 @@ export function useChatVoiceConversation({
       const last = event.results[event.results.length - 1]
       const text = last?.[0]?.transcript?.trim() ?? ''
       if (!text || !last?.isFinal) return
-      stopListening()
+      stopListening({ abort: true })
       setPhase('thinking')
       void Promise.resolve(onTranscriptRef.current(text))
     }
@@ -149,7 +243,9 @@ export function useChatVoiceConversation({
     } catch {
       setErrorKey('ai.voiceConversationError')
     }
-  }, [locale, onMicDenied, onUnsupported, stopListening])
+  }, [locale, onMicDenied, onUnsupported, setPhase, stopListening])
+
+  startListeningRef.current = startListening
 
   const resumeListeningWhenReady = useCallback(() => {
     clearResumeTimer()
@@ -165,9 +261,16 @@ export function useChatVoiceConversation({
     attempt()
   }, [clearResumeTimer, startListening])
 
-  const stopBargeInListen = useCallback(() => {
-    stopListening()
-  }, [stopListening])
+  const stopBargeInListen = useCallback(
+    (opts?: { force?: boolean }) => {
+      if (!opts?.force && bargeStateRef.current.capturing && !bargeStateRef.current.submitted) {
+        return
+      }
+      clearCaptureWatchdog()
+      stopListening({ abort: true })
+    },
+    [clearCaptureWatchdog, stopListening]
+  )
 
   const startBargeInListen = useCallback(
     (spokenText: string, charIndexRef: { current: number }) => {
@@ -175,34 +278,49 @@ export function useChatVoiceConversation({
       const Ctor = getSpeechRecognitionCtor()
       if (!Ctor) return
 
+      lastBargeInterimRef.current = ''
+      bargeStateRef.current = {
+        submitted: false,
+        capturing: false,
+        spokenText,
+        charIndex: 0,
+        utteranceFromIndex: null,
+      }
+
       const recognition = new Ctor()
       recognition.lang = SPEECH_LANG[locale] ?? 'hu-HU'
       recognition.continuous = true
       recognition.interimResults = true
       recognition.maxAlternatives = 1
 
-      let bargeSubmitted = false
-
       recognition.onresult = (event) => {
-        if (sessionRef.current !== session || !activeRef.current || bargeSubmitted) return
+        if (sessionRef.current !== session || !activeRef.current || bargeStateRef.current.submitted) return
+        bargeStateRef.current.charIndex = charIndexRef.current
+
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const row = event.results[i]
           if (!row) continue
-          const text = row[0]?.transcript?.trim() ?? ''
-          if (!text || text.length < 2) continue
-          if (speechTranscriptLikelyEcho(text, spokenText, charIndexRef.current)) continue
+          const chunk = row[0]?.transcript?.trim() ?? ''
+          if (!chunk || chunk.length < 2) continue
+          if (speechTranscriptLikelyEcho(chunk, spokenText, charIndexRef.current)) continue
+
+          if (bargeStateRef.current.utteranceFromIndex === null) {
+            bargeStateRef.current.utteranceFromIndex = i
+          }
+          const from = bargeStateRef.current.utteranceFromIndex ?? i
 
           if (!row.isFinal) {
             stopAllSpeechSynthesis()
+            bargeStateRef.current.capturing = true
+            lastBargeInterimRef.current = latestSpeechRecognitionInterim(event.results, from)
             setPhase('capturing')
+            armCaptureWatchdog()
             continue
           }
 
-          bargeSubmitted = true
-          stopAllSpeechSynthesis()
-          stopListening()
-          setPhase('thinking')
-          void Promise.resolve(onTranscriptRef.current(text))
+          const full = mergeSpeechRecognitionFinalTranscript(event.results, from)
+          if (full.length < 2) continue
+          submitBargeTranscript(full)
           return
         }
       }
@@ -210,13 +328,22 @@ export function useChatVoiceConversation({
       recognition.onerror = (event) => {
         if (event.error === 'aborted') return
         if (event.error === 'no-speech') return
+        if (bargeStateRef.current.submitted) return
+        if (bargeStateRef.current.capturing) {
+          recoverCapturingOrRepeat()
+        }
       }
 
       recognition.onend = () => {
         if (recognitionRef.current === recognition) recognitionRef.current = null
+        if (sessionRef.current !== session || !activeRef.current) return
+        if (bargeStateRef.current.submitted) return
+        if (bargeStateRef.current.capturing) {
+          recoverCapturingOrRepeat()
+        }
       }
 
-      stopListening()
+      stopListening({ abort: true })
       recognitionRef.current = recognition
       try {
         recognition.start()
@@ -224,7 +351,14 @@ export function useChatVoiceConversation({
         recognitionRef.current = null
       }
     },
-    [locale, stopListening]
+    [
+      armCaptureWatchdog,
+      locale,
+      recoverCapturingOrRepeat,
+      setPhase,
+      stopListening,
+      submitBargeTranscript,
+    ]
   )
 
   const speak = useCallback(
@@ -233,7 +367,10 @@ export function useChatVoiceConversation({
       if (!activeRef.current) return
 
       clearResumeTimer()
-      stopListening()
+      clearCaptureWatchdog()
+      bargeStateRef.current.submitted = false
+      bargeStateRef.current.capturing = false
+      stopListening({ abort: true })
       stopAllSpeechSynthesis()
       setPhase('speaking')
 
@@ -243,52 +380,86 @@ export function useChatVoiceConversation({
 
       const result = await speakChatTextWithProgress(text, speechLocale, (idx) => {
         charIndexRef.current = idx
+        bargeStateRef.current.charIndex = idx
       })
-
-      stopBargeInListen()
 
       if (sessionRef.current !== session || !activeRef.current) {
         setPhase('idle')
         return
       }
-      if (result.cancelled) return
 
+      if (bargeStateRef.current.submitted) {
+        return
+      }
+
+      if (result.cancelled) {
+        if (bargeStateRef.current.capturing || phaseRef.current === 'capturing') {
+          return
+        }
+        stopBargeInListen({ force: true })
+        resumeListeningWhenReady()
+        return
+      }
+
+      stopBargeInListen({ force: true })
       resumeListeningWhenReady()
     },
-    [clearResumeTimer, locale, resumeListeningWhenReady, startBargeInListen, stopBargeInListen, stopListening]
+    [
+      clearCaptureWatchdog,
+      clearResumeTimer,
+      locale,
+      resumeListeningWhenReady,
+      setPhase,
+      startBargeInListen,
+      stopBargeInListen,
+      stopListening,
+    ]
   )
 
   const interruptAndListen = useCallback(() => {
     if (!activeRef.current) return
     clearResumeTimer()
+    clearCaptureWatchdog()
+    bargeStateRef.current.capturing = false
     stopAllSpeechSynthesis()
-    stopListening()
+    stopListening({ abort: true })
     setPhase('listening')
     window.setTimeout(() => startListening(), 80)
-  }, [clearResumeTimer, startListening, stopListening])
+  }, [clearCaptureWatchdog, clearResumeTimer, setPhase, startListening, stopListening])
+
+  const recoverListening = useCallback(() => {
+    if (!activeRef.current) return
+    clearCaptureWatchdog()
+    bargeStateRef.current.capturing = false
+    setPhase('listening')
+    resumeListeningWhenReady()
+  }, [clearCaptureWatchdog, resumeListeningWhenReady, setPhase])
 
   const armSilenceTimer = useCallback(() => {
     clearSilenceTimer()
     if (!activeRef.current || !costLimits) return
-    if (!shouldRunVoiceSilenceTimeout(phase)) return
+    if (!shouldRunVoiceSilenceTimeout(phaseRef.current)) return
     const session = sessionRef.current
     const silenceMs = costLimits.silenceMs
     silenceTimerRef.current = window.setTimeout(() => {
       if (sessionRef.current !== session || !activeRef.current) return
       onAutoEndRef.current?.('silence')
     }, silenceMs) as unknown as number
-  }, [clearSilenceTimer, costLimits, phase])
+  }, [clearSilenceTimer, costLimits])
 
   const endSession = useCallback(() => {
     sessionRef.current += 1
     clearResumeTimer()
+    clearCaptureWatchdog()
     clearMaxDurationTimer()
     clearSilenceTimer()
-    stopListening()
+    stopListening({ abort: true })
     stopAllSpeechSynthesis()
+    bargeStateRef.current.submitted = false
+    bargeStateRef.current.capturing = false
     setPhase('idle')
     setErrorKey(null)
-  }, [clearMaxDurationTimer, clearResumeTimer, clearSilenceTimer, stopListening])
+  }, [clearCaptureWatchdog, clearMaxDurationTimer, clearResumeTimer, clearSilenceTimer, setPhase, stopListening])
 
   useEffect(() => {
     if (!active) endSession()
@@ -321,16 +492,18 @@ export function useChatVoiceConversation({
   useEffect(() => {
     return () => {
       clearResumeTimer()
+      clearCaptureWatchdog()
       clearMaxDurationTimer()
       clearSilenceTimer()
     }
-  }, [clearMaxDurationTimer, clearResumeTimer, clearSilenceTimer])
+  }, [clearCaptureWatchdog, clearMaxDurationTimer, clearResumeTimer, clearSilenceTimer])
 
   return {
     phase,
     errorKey,
     speak,
     interruptAndListen,
+    recoverListening,
     endSession,
     supported: isBrowserVoiceConversationSupported(),
   }

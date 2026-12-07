@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
   chatTextToSpeechPlain,
+  mergeSpeechRecognitionFinalTranscript,
   speechTranscriptLikelyEcho,
   VOICE_GREETING_HU,
 } from '@/lib/chat-speech'
+
+function mockResults(rows: { text: string; isFinal: boolean }[]): SpeechRecognitionResultList {
+  const list = rows.map((r) => {
+    const item = [{ transcript: r.text, confidence: 0.9 }] as SpeechRecognitionAlternative[]
+    return Object.assign(item, { isFinal: r.isFinal, length: 1 }) as SpeechRecognitionResult
+  })
+  return Object.assign(list, { length: list.length }) as SpeechRecognitionResultList
+}
 
 describe('chatTextToSpeechPlain', () => {
   it('strips markdown bold and collapses whitespace', () => {
@@ -12,6 +21,26 @@ describe('chatTextToSpeechPlain', () => {
 
   it('has fixed Hungarian greeting', () => {
     expect(VOICE_GREETING_HU).toContain('Guluman')
+  })
+})
+
+describe('mergeSpeechRecognitionFinalTranscript', () => {
+  it('joins multiple final segments', () => {
+    const results = mockResults([
+      { text: 'keresek', isFinal: true },
+      { text: 'egy', isFinal: true },
+      { text: 'vízibiciklit', isFinal: true },
+    ])
+    expect(mergeSpeechRecognitionFinalTranscript(results, 0)).toBe('keresek egy vízibiciklit')
+  })
+
+  it('ignores interim rows and honors fromIndex', () => {
+    const results = mockResults([
+      { text: 'echo', isFinal: true },
+      { text: 'valódi', isFinal: false },
+      { text: 'kérdés', isFinal: true },
+    ])
+    expect(mergeSpeechRecognitionFinalTranscript(results, 1)).toBe('kérdés')
   })
 })
 

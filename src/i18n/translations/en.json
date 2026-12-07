@@ -1233,6 +1233,7 @@
     "voiceConversationFallback": "Voice conversation is not available in this browser. Use the text chat below.",
     "voiceConversationDenied": "Microphone access is required for voice chat. Use the text chat below for now.",
     "voiceConversationError": "Voice conversation was interrupted. Try again, or type your message.",
+    "voiceConversationRepeat": "I didn’t catch that. Please say it again.",
     "viewProduct": "View product",
     "addedToCart": "Added to cart",
     "missingProduct": "Unfortunately I couldn't find that exact product in our current range. Browse the shop, or tell me what you need – I can suggest a close alternative.",
