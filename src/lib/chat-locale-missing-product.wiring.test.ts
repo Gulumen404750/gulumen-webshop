@@ -32,8 +32,9 @@ describe('chat locale + missing-product wiring', () => {
 
   it('does not pad specific product searches with unrelated popular items', () => {
     expect(search).toContain('missingExactMatch')
-    expect(search).toContain("matchKind: popular.length > 0 ? 'alternatives' : 'none'")
-    expect(search).not.toMatch(/mergeUnique\(dbHits, popular\)/)
+    expect(search).toContain('attachableChatProducts')
+    expect(search).toContain('verifyChatCatalogProducts')
+    expect(search).not.toMatch(/searchProductsInDb\(\[\]/)
   })
 
   it('logs missing catalog matches and shows an admin badge/filter', () => {

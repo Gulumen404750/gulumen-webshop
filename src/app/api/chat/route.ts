@@ -21,8 +21,12 @@ import {
   loadChatProductContext,
 } from '@/lib/chat-product-context'
 import {
+  attachableChatProducts,
   buildRecommendedProductsChatBlock,
+  isReferringToPriorProductRecommendation,
   searchProductsForChat,
+  verifyChatCatalogProductIds,
+  verifyChatCatalogProducts,
   type ChatRecommendedProduct,
 } from '@/lib/chat-product-search'
 import {
@@ -42,6 +46,15 @@ import {
   resolveChatVisitorDisplayName,
 } from '@/lib/chat-visitor-name'
 import { checkVoiceSessionToken } from '@/lib/chat-voice-session'
+
+function parsePriorProductIds(body: unknown): string[] {
+  if (!body || typeof body !== 'object' || !Array.isArray((body as { priorProductIds?: unknown }).priorProductIds)) {
+    return []
+  }
+  return (body as { priorProductIds: unknown[] }).priorProductIds
+    .filter((id): id is string => typeof id === 'string' && id.length > 0)
+    .slice(0, 3)
+}
 
 export async function POST(request: Request) {
   const settings = await getChatSettingsFromDb()
@@ -94,13 +107,41 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Túl hosszú üzenet' }, { status: 400 })
     }
 
+    if (isCasualChatGreeting(message)) {
+      const dict = getTranslations(locale)
+      return chatJsonResponse({
+        text: t(dict, 'ai.greeting'),
+        escalate: false,
+        matchKind: 'none',
+        missingExactMatch: false,
+      })
+    }
+
     const ipHash = hashClientIp(request)
     const session = await getSession(request)
     const chatUserId = session ? await resolveSessionUserId(session) : null
     const excludeProductIds = chatUserId ? await getDismissedProductIdsByUser(chatUserId) : []
-    const search = await searchProductsForChat(message, { excludeProductIds, locale })
-    const recommendedProducts = search.products
-    const productIds = recommendedProducts.map((p) => p.id)
+    const priorProductIds = parsePriorProductIds(body)
+
+    let search = await searchProductsForChat(message, { excludeProductIds, locale })
+
+    if (
+      search.products.length === 0 &&
+      isReferringToPriorProductRecommendation(message) &&
+      priorProductIds.length > 0
+    ) {
+      const revived = await verifyChatCatalogProductIds(priorProductIds, locale)
+      if (revived.length > 0) {
+        search = {
+          products: revived,
+          matchKind: 'keyword',
+          missingExactMatch: false,
+        }
+      }
+    }
+
+    const verifiedProducts = await verifyChatCatalogProducts(search.products, locale)
+    const recommendedProducts = attachableChatProducts(search, verifiedProducts)
 
     void logChatQuestion({
       question: message,
@@ -108,16 +149,6 @@ export async function POST(request: Request) {
       ipHash,
       missingProductSearch: search.missingExactMatch,
     })
-
-    if (isCasualChatGreeting(message)) {
-      const dict = getTranslations(locale)
-      return chatJsonResponse({
-        text: t(dict, 'ai.greeting'),
-        escalate: false,
-        matchKind: search.matchKind,
-        missingExactMatch: search.missingExactMatch,
-      })
-    }
 
     if (process.env.OPENAI_API_KEY?.trim()) {
       const nowContext = await getAiVisitorDateTimeContext(visitorTime)
@@ -130,11 +161,20 @@ export async function POST(request: Request) {
       const productContext = product
         ? buildProductChatContextBlock(product, new Date(), moneyDisplay)
         : ''
-      const recommendationsContext = buildRecommendedProductsChatBlock(recommendedProducts, {
-        matchKind: search.matchKind,
-        missingExactMatch: search.missingExactMatch,
-        display: moneyDisplay,
-      })
+      const recommendationsContext =
+        recommendedProducts.length > 0
+          ? buildRecommendedProductsChatBlock(recommendedProducts, {
+              matchKind: search.matchKind,
+              missingExactMatch: search.missingExactMatch,
+              display: moneyDisplay,
+            })
+          : search.missingExactMatch
+            ? buildRecommendedProductsChatBlock([], {
+                matchKind: 'none',
+                missingExactMatch: true,
+                display: moneyDisplay,
+              })
+            : ''
       const visitorDisplayName = await resolveChatVisitorDisplayName(request)
       const visitorNameContext = buildChatVisitorNameBlock(visitorDisplayName)
       const languageLock = buildChatLanguageLock(locale)
@@ -174,9 +214,8 @@ export async function POST(request: Request) {
         }
         const escalate = /emberi ügyintéző|továbbítom|chargeback|jogi ügy/i.test(formatted)
         return chatJsonResponse({
-          text: withMissingProductLeadIn(formatted, locale, search),
+          text: withMissingProductLeadIn(formatted, locale, search, recommendedProducts),
           escalate,
-          productIds,
           products: recommendedProducts,
           matchKind: search.matchKind,
           missingExactMatch: search.missingExactMatch,
@@ -216,44 +255,36 @@ function isDateTimeQuestion(message: string): boolean {
 function withMissingProductLeadIn(
   text: string,
   locale: Locale,
-  search: { missingExactMatch: boolean; products: ChatRecommendedProduct[] }
+  search: { missingExactMatch: boolean; products: ChatRecommendedProduct[] },
+  attachable: ChatRecommendedProduct[]
 ): string {
   if (!search.missingExactMatch) return text
   const dict = getTranslations(locale)
-  const lead = t(
-    dict,
-    search.products.length > 0 ? 'ai.missingProductWithAlternatives' : 'ai.missingProduct'
-  )
+  const lead = t(dict, 'ai.missingProduct')
   const already =
-    /not found|couldn't find|keine.*gefunden|nicht gefunden|nu am găsit|sajnos pontosan|nicht der gesuchte|alternativ/i.test(
+    /not found|couldn't find|keine.*gefunden|nicht gefunden|nu am găsit|sajnos pontosan|nincs a kínálat|nicht der gesuchte|kínálatunkban/i.test(
       text
     )
   if (already) return text
+  if (attachable.length > 0) return text
   return `${lead}\n\n${text}`
 }
 
 function chatJsonResponse(payload: {
   text: string
   escalate?: boolean
-  productIds?: string[]
   products?: ChatRecommendedProduct[]
   matchKind?: string
   missingExactMatch?: boolean
 }) {
-  const productIds = Array.isArray(payload.productIds)
-    ? payload.productIds.filter((id) => typeof id === 'string' && id.length > 0).slice(0, 3)
-    : []
+  const products = (payload.products ?? []).slice(0, 3)
+  const productIds = products.map((p) => p.id).filter(Boolean)
   return NextResponse.json({
     text: formatChatAssistantText(payload.text),
     escalate: !!payload.escalate,
     matchKind: payload.matchKind ?? 'none',
     missingExactMatch: !!payload.missingExactMatch,
-    ...(productIds.length > 0
-      ? {
-          productIds,
-          products: (payload.products ?? []).filter((p) => productIds.includes(p.id)).slice(0, 3),
-        }
-      : {}),
+    ...(productIds.length > 0 ? { productIds, products } : {}),
   })
 }
 
@@ -266,7 +297,6 @@ async function fallbackResponse(
   missingExactMatch = false,
   matchKind = 'none'
 ) {
-  const productIds = recommendedProducts.map((p) => p.id)
   if (isDateTimeQuestion(userMessage)) {
     const local = await resolveVisitorLocalTime(visitorTime)
     return chatJsonResponse({
@@ -278,14 +308,10 @@ async function fallbackResponse(
   }
   if (missingExactMatch) {
     const dict = getTranslations(locale)
-    const textKey =
-      recommendedProducts.length > 0 ? 'ai.missingProductWithAlternatives' : 'ai.missingProduct'
     return chatJsonResponse({
-      text: t(dict, textKey),
+      text: t(dict, 'ai.missingProduct'),
       escalate: false,
-      productIds,
-      products: recommendedProducts,
-      matchKind: recommendedProducts.length > 0 ? 'alternatives' : 'none',
+      matchKind: 'none',
       missingExactMatch: true,
     })
   }
@@ -300,7 +326,6 @@ async function fallbackResponse(
     return chatJsonResponse({
       text,
       escalate,
-      productIds,
       products: recommendedProducts,
       matchKind,
       missingExactMatch,
@@ -311,7 +336,6 @@ async function fallbackResponse(
   return chatJsonResponse({
     text,
     escalate,
-    productIds,
     products: recommendedProducts,
     matchKind,
     missingExactMatch,

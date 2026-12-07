@@ -117,7 +117,12 @@ export async function checkVoiceSessionToken(
   return { ok: true, payload }
 }
 
-export type VoiceConversationPhase = 'idle' | 'speaking' | 'listening' | 'thinking'
+export type VoiceConversationPhase =
+  | 'idle'
+  | 'speaking'
+  | 'listening'
+  | 'capturing'
+  | 'thinking'
 
 /** Csend-időzítő csak akkor fut, amíg a vevőtől várunk új mondatot (nem felolvasás / API közben). */
 export function shouldRunVoiceSilenceTimeout(phase: VoiceConversationPhase): boolean {

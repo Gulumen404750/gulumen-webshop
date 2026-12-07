@@ -53,6 +53,11 @@ export function speechTranscriptLikelyEcho(transcript: string, spokenText: strin
   if (t.length < 2) return true
   const full = spokenText.toLowerCase()
   if (!full.includes(t)) return false
+  // TTS elején a boundary gyakran 0 – a saját felolvasás visszhangja teljes prefixként jön.
+  if (charIndex < 24) {
+    const head = full.slice(0, Math.min(full.length, 100))
+    if (head.includes(t) && t.length >= 3) return true
+  }
   const from = Math.max(0, charIndex - 30)
   const windowText = spokenText.slice(from, Math.min(spokenText.length, charIndex + 120)).toLowerCase()
   return windowText.includes(t)

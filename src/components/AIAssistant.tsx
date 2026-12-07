@@ -216,6 +216,14 @@ export function AIAssistant() {
         typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined
       const voiceSessionToken =
         opts?.forVoice && voiceSessionTokenRef.current ? voiceSessionTokenRef.current : undefined
+      const priorProductIds = (() => {
+        for (let i = messagesRef.current.length - 1; i >= 0; i--) {
+          const row = messagesRef.current[i]
+          if (row.role === 'assistant' && row.productIds?.length) return row.productIds
+        }
+        return undefined
+      })()
+
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -227,6 +235,7 @@ export function AIAssistant() {
           messages: previousMessages,
           ...(productSlug ? { productSlug } : {}),
           ...(voiceSessionToken ? { voiceSessionToken } : {}),
+          ...(priorProductIds?.length ? { priorProductIds } : {}),
         }),
       })
       const data = await res.json().catch(() => ({}))
@@ -589,18 +598,20 @@ export function AIAssistant() {
                     <p className="text-xs text-muted mt-0.5">{t('ai.voiceConversationHint')}</p>
                     <p className="text-xs font-medium text-violet-700 dark:text-violet-300 mt-1" role="status">
                       {voiceConversation.phase === 'listening' && t('ai.voiceConversationListening')}
+                      {voiceConversation.phase === 'capturing' && t('ai.voiceConversationCapturing')}
                       {voiceConversation.phase === 'speaking' && t('ai.voiceConversationSpeaking')}
                       {voiceConversation.phase === 'thinking' && t('ai.voiceConversationThinking')}
                     </p>
                   </div>
                   <div className="flex flex-col items-stretch gap-1.5 shrink-0">
-                    {voiceConversation.phase === 'speaking' && (
+                    {(voiceConversation.phase === 'speaking' ||
+                      voiceConversation.phase === 'capturing') && (
                       <button
                         type="button"
                         onClick={voiceConversation.interruptAndListen}
-                        className="px-3 py-1.5 rounded-lg border border-violet-600 text-violet-800 dark:text-violet-200 bg-white/80 dark:bg-[#0c1222] text-sm font-semibold hover:bg-violet-500/10"
+                        className="px-2 py-1 text-xs text-muted underline hover:text-foreground text-left"
                       >
-                        {t('ai.voiceConversationInterrupt')}
+                        {t('ai.voiceConversationInterruptFallback')}
                       </button>
                     )}
                     <button

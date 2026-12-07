@@ -46,7 +46,7 @@ export function resolveChatLocale(bodyLocale: unknown, request: Request): Locale
 
 /** Rövid köszönés: ne hívjuk az OpenAI-t magyar „Szia!” sémával. */
 export function isCasualChatGreeting(message: string): boolean {
-  return /^(szia|hello|hi+|hy+|hey|hallo|servus|ciao|bun[aă]|moin)[\s!.,]*$/i.test(
+  return /^(szia|hello|helló|helo|hi+|hy+|hey|hallo|servus|ciao|bun[aă]|moin)[\s!.,]*$/i.test(
     message.trim()
   )
 }
