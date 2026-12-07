@@ -8,10 +8,19 @@ import {
 
 function mockResults(rows: { text: string; isFinal: boolean }[]): SpeechRecognitionResultList {
   const list = rows.map((r) => {
-    const item = [{ transcript: r.text, confidence: 0.9 }] as SpeechRecognitionAlternative[]
-    return Object.assign(item, { isFinal: r.isFinal, length: 1 }) as SpeechRecognitionResult
+    const alt: SpeechRecognitionAlternative = { transcript: r.text, confidence: 0.9 }
+    return {
+      length: 1,
+      isFinal: r.isFinal,
+      item: (index: number) => (index === 0 ? alt : null),
+      0: alt,
+    } as unknown as SpeechRecognitionResult
   })
-  return Object.assign(list, { length: list.length }) as SpeechRecognitionResultList
+  const results = Object.assign([...list], {
+    length: list.length,
+    item: (index: number) => list[index] ?? null,
+  })
+  return results as unknown as SpeechRecognitionResultList
 }
 
 describe('chatTextToSpeechPlain', () => {
