@@ -31,8 +31,9 @@ export async function POST(request: Request) {
 
   if (urls.length === 0) return NextResponse.json({ error: 'missing_image_urls' }, { status: 400 })
 
-  const suggestion = await analyzeListingFromImages(urls, { sellerHint: body.sellerHint })
-  if (!suggestion) return NextResponse.json({ ok: false, error: 'vision_unavailable' }, { status: 503 })
+  const analyzed = await analyzeListingFromImages(urls, { sellerHint: body.sellerHint })
+  if (!analyzed.ok) return NextResponse.json({ ok: false, error: 'vision_unavailable' }, { status: 503 })
+  const suggestion = analyzed.suggestion
 
   if (body.saveDraft) {
     await createKnowledgeEntry({

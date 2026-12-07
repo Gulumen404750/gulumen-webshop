@@ -5,7 +5,7 @@ import type {
   AuctionListingProductField,
   AuctionListingProductFieldErrors,
 } from '@/lib/auction-listing-product-validation'
-import { Sparkles, ChevronRight, AlertCircle } from 'lucide-react'
+import { ChevronRight, AlertCircle, Loader2 } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { AuctionPickerSheet, PickerRowButton } from '@/components/auction/AuctionPickerSheet'
 import type { ListingVisionSuggestion } from '@/lib/auction-listing-vision'
@@ -21,8 +21,6 @@ import {
   type ColorOption,
 } from '@/lib/auction-listing-taxonomy'
 import type { TaxonomyNodeDto } from '@/lib/auction-taxonomy-service'
-import { fingerprintImageUrls } from '@/lib/auction-vision-fingerprint'
-
 export type ListingProductDraft = {
   title: string
   description: string
@@ -93,24 +91,24 @@ function findNodeProfile(tree: TaxonomyNodeDto[], nodeId: string): string | null
 export function AuctionListingProductStep({
   draft,
   setDraft,
-  imageUrls,
   fieldErrors,
   focusField,
   onClearFieldError,
+  aiBusy,
+  aiError,
 }: {
   draft: ListingProductDraft
   setDraft: React.Dispatch<React.SetStateAction<ListingProductDraft>>
-  imageUrls: string[]
   fieldErrors?: AuctionListingProductFieldErrors
   focusField?: AuctionListingProductField | null
   onClearFieldError?: (field: AuctionListingProductField) => void
+  aiBusy?: boolean
+  aiError?: string
 }) {
   const { t, locale } = useLocale()
   const [taxonomy, setTaxonomy] = useState<TaxonomyPayload | null>(null)
   const [picker, setPicker] = useState<PickerKind>(null)
   const [pickerSearch, setPickerSearch] = useState('')
-  const [aiBusy, setAiBusy] = useState(false)
-  const [aiError, setAiError] = useState('')
   const titleInputRef = useRef<HTMLInputElement>(null)
   const descriptionInputRef = useRef<HTMLTextAreaElement>(null)
 
@@ -166,81 +164,48 @@ export function AuctionListingProductStep({
     setDraft((d) => ({ ...d, touched: { ...d.touched, [field]: true } }))
   }
 
-  function applySuggestion(s: ListingVisionSuggestion, fingerprint: string) {
+  useEffect(() => {
+    if (!draft.aiVisionCache?.suggestion.categoryNodeId || !taxonomy?.tree) return
+    if (draft.touched.categoryNodeId) return
+    const leaf = leaves.find((l) => l.node.id === draft.aiVisionCache?.suggestion.categoryNodeId)
+    if (!leaf) return
     setDraft((d) => {
-      const touched = d.touched
-      const next = { ...d }
-      if (!touched.title && s.title) next.title = s.title
-      if (!touched.description && s.description) next.description = s.description
-      if (!touched.brand && s.brand) next.brand = s.brand
-      if (!touched.productModel && s.productModel) next.productModel = s.productModel
-      if (!touched.size && s.size) next.size = s.size
-      if (!touched.colorIds && s.colorIds?.length) next.colorIds = s.colorIds
-      if (!touched.materials && s.materials?.length) next.materials = s.materials
-      if (!touched.conditionId && s.conditionId) next.conditionId = s.conditionId
-      if (!touched.defects && s.defects) next.defects = s.defects
-      if (!touched.categoryNodeId && s.categoryNodeId) {
-        next.categoryNodeId = s.categoryNodeId
-        const leaf = leaves.find((l) => l.node.id === s.categoryNodeId)
-        if (leaf) {
-          next.category = leaf.trail[0]?.label ?? ''
-          next.subcategory = leaf.node.label
-        }
+      if (d.categoryNodeId !== draft.aiVisionCache?.suggestion.categoryNodeId) return d
+      if (d.category && d.subcategory) return d
+      return {
+        ...d,
+        category: leaf.trail[0]?.label ?? '',
+        subcategory: leaf.node.label,
       }
-      next.aiVisionCache = { fingerprint, suggestion: s, analyzedAt: new Date().toISOString() }
-      return next
     })
-  }
+  }, [
+    draft.aiVisionCache?.suggestion.categoryNodeId,
+    draft.category,
+    draft.subcategory,
+    draft.touched.categoryNodeId,
+    leaves,
+    setDraft,
+    taxonomy?.tree,
+  ])
 
-  async function runAiRecognition() {
-    setAiError('')
-    if (imageUrls.length === 0) {
-      setAiError(t('auction.listing.aiNeedPhotos'))
-      return
-    }
-    const fingerprint = fingerprintImageUrls(imageUrls)
-    if (draft.aiVisionCache?.fingerprint === fingerprint) {
-      applySuggestion(draft.aiVisionCache.suggestion, fingerprint)
-      return
-    }
-    setAiBusy(true)
-    try {
-      const res = await fetch('/api/me/auction/vision/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          imageUrls,
-          sellerHint: draft.aiSellerHint || undefined,
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        const key = `auction.listing.aiError.${data.error ?? 'failed'}`
-        const translated = t(key)
-        setAiError(data.message ?? (translated !== key ? translated : t('auction.listing.aiError.failed')))
-        return
-      }
-      applySuggestion(data.suggestion as ListingVisionSuggestion, data.fingerprint ?? fingerprint)
-    } catch {
-      setAiError(t('auction.listing.aiError.failed'))
-    } finally {
-      setAiBusy(false)
-    }
-  }
+  const reviewFields =
+    draft.aiVisionCache?.suggestion.reviewFields?.filter((f) => f !== 'description') ?? []
 
-  const reviewFields = draft.aiVisionCache?.suggestion.reviewFields ?? []
+  const aiErrorText = useMemo(() => {
+    if (!aiError) return ''
+    const key = `auction.listing.aiError.${aiError}`
+    const translated = t(key)
+    return translated !== key ? translated : t('auction.listing.aiError.failed')
+  }, [aiError, t])
 
   return (
     <div className="space-y-4 pb-4">
-      <button
-        type="button"
-        onClick={runAiRecognition}
-        disabled={aiBusy}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-md disabled:opacity-60"
-      >
-        <Sparkles className="h-4 w-4" aria-hidden />
-        {aiBusy ? t('auction.listing.aiRunning') : t('auction.listing.aiRecognize')}
-      </button>
+      {aiBusy && (
+        <p className="flex items-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-2.5 text-sm text-violet-900 dark:text-violet-100">
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+          {t('auction.listing.aiRunning')}
+        </p>
+      )}
 
       <label className="block text-sm">
         {t('auction.listing.aiHintLabel')}
@@ -252,10 +217,10 @@ export function AuctionListingProductStep({
         />
       </label>
 
-      {aiError && (
+      {aiErrorText && (
         <p className="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-          {aiError}
+          {aiErrorText}
         </p>
       )}
 

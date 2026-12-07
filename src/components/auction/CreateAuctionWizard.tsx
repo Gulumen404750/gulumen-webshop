@@ -44,6 +44,7 @@ import {
   type AuctionListingProductField,
   type AuctionListingProductFieldErrors,
 } from '@/lib/auction-listing-product-validation'
+import { useAuctionListingVisionAuto } from '@/hooks/useAuctionListingVisionAuto'
 
 const STEPS = ['Fotók', 'Termék', 'Aukció', 'Szállítás', 'Előnézet'] as const
 
@@ -234,6 +235,15 @@ export function CreateAuctionWizard() {
   }, [draft, step])
 
   const orderedUrls = draft.images.filter((i) => i.url).map((i) => i.url!)
+  const { aiBusy: visionBusy, aiError: visionError } = useAuctionListingVisionAuto({
+    imageUrls: orderedUrls,
+    draft,
+    setDraft: (action) =>
+      setDraft((d) => ({
+        ...d,
+        ...(typeof action === 'function' ? action(d) : action),
+      })),
+  })
   const readyPreviewImages = useMemo(
     () => listAuctionWizardReadyImages(draft.images),
     [draft.images]
@@ -559,6 +569,9 @@ export function CreateAuctionWizard() {
             onChange={(images) => setDraft((d) => ({ ...d, images }))}
             onBusyChange={setUploadBusy}
           />
+          {visionBusy && (
+            <p className="text-sm text-muted">{t('auction.listing.aiRunning')}</p>
+          )}
         </section>
       )}
 
@@ -571,7 +584,6 @@ export function CreateAuctionWizard() {
               ...(typeof action === 'function' ? action(d) : action),
             }))
           }
-          imageUrls={orderedUrls}
           fieldErrors={productFieldErrors}
           focusField={productFocusField}
           onClearFieldError={(field) => {
@@ -582,6 +594,8 @@ export function CreateAuctionWizard() {
               return next
             })
           }}
+          aiBusy={visionBusy}
+          aiError={visionError}
         />
       )}
 

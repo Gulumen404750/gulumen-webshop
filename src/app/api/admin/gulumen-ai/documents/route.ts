@@ -49,8 +49,8 @@ export async function POST(request: Request) {
     if (parsed.structured?.image && form.get('analyzeImage') === '1') {
       const url = form.get('imageUrl')
       if (typeof url === 'string' && url.trim()) {
-        const suggestion = await analyzeListingFromImages([url.trim()])
-        if (suggestion) visionNote = `\n\nVision elemzés:\n${JSON.stringify(suggestion, null, 2)}`
+        const analyzed = await analyzeListingFromImages([url.trim()])
+        if (analyzed.ok) visionNote = `\n\nVision elemzés:\n${JSON.stringify(analyzed.suggestion, null, 2)}`
       }
     }
 
