@@ -1,6 +1,11 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import { getLocalizedAuctionListingFields } from '@/lib/auction-listing-translate'
 import { buildAuctionListingGallery } from '@/lib/auction-listing-images'
+import {
+  classifyListingSellerGap,
+  resolveAuctionCardSeller,
+  type AuctionListingSellerGap,
+} from '@/lib/auction-card-seller'
 
 export type AuctionListingCardData = {
   id: string
@@ -18,8 +23,8 @@ export type AuctionListingCardData = {
   endsAt: string
   bidCount: number
   listingKind: string
-  sellerProfileId: string
-  sellerName: string
+  sellerProfileId: string | null
+  sellerName: string | null
   sellerRatingAvg: number | null
   category: string | null
 }
@@ -54,8 +59,30 @@ async function sellerRatingAvg(sellerProfileId: string): Promise<number | null> 
   return agg._avg.stars
 }
 
+const loggedSellerGaps = new Set<string>()
+
+function noteSellerGap(gap: AuctionListingSellerGap) {
+  const key = `${gap.listingId}:${gap.reason}`
+  if (loggedSellerGaps.has(key)) return
+  loggedSellerGaps.add(key)
+  console.warn(
+    `[auction-catalog] listing ${gap.listingId}: unresolved public seller (${gap.reason}, sellerProfileId=${gap.sellerProfileId ?? '—'})`
+  )
+}
+
 async function mapRow(row: ListingRow, locale?: string): Promise<AuctionListingCardData> {
-  const avg = await sellerRatingAvg(row.sellerProfileId)
+  const gap = classifyListingSellerGap({
+    listingId: row.id,
+    sellerProfileId: row.sellerProfileId,
+    sellerDisplayName: row.seller.displayName,
+  })
+  if (gap) noteSellerGap(gap)
+  const seller = resolveAuctionCardSeller({
+    listingId: row.id,
+    sellerProfileId: row.sellerProfileId,
+    sellerDisplayName: row.seller.displayName,
+  })
+  const avg = seller ? await sellerRatingAvg(seller.sellerProfileId) : null
   const localized = await getLocalizedAuctionListingFields(row, locale ?? 'hu')
   const gallery = buildAuctionListingGallery(row.coverImage, row.images ?? [])
   return {
@@ -75,10 +102,35 @@ async function mapRow(row: ListingRow, locale?: string): Promise<AuctionListingC
     bidCount: row._count.bids,
     listingKind: row.listingKind,
     category: row.category,
-    sellerProfileId: row.sellerProfileId,
-    sellerName: row.seller.displayName,
+    sellerProfileId: seller?.sellerProfileId ?? null,
+    sellerName: seller?.sellerName ?? null,
     sellerRatingAvg: avg,
   }
+}
+
+/** Aktív hirdetések, ahol nincs megjeleníthető nyilvános eladó (audit / üzemeltetés). */
+export async function findAuctionListingsWithUnresolvedSeller(
+  status = 'active'
+): Promise<AuctionListingSellerGap[]> {
+  if (!isDbConfigured()) return []
+  const rows = await prisma.auctionListing.findMany({
+    where: { status },
+    select: {
+      id: true,
+      sellerProfileId: true,
+      seller: { select: { displayName: true } },
+    },
+  })
+  const gaps: AuctionListingSellerGap[] = []
+  for (const row of rows) {
+    const gap = classifyListingSellerGap({
+      listingId: row.id,
+      sellerProfileId: row.sellerProfileId,
+      sellerDisplayName: row.seller.displayName,
+    })
+    if (gap) gaps.push(gap)
+  }
+  return gaps
 }
 
 const listingInclude = {

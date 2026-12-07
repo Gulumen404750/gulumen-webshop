@@ -139,17 +139,18 @@ export function AuctionListingCard({ listing, showSellerMeta = true }: Props) {
           {listing.title}
         </Link>
         {showSellerMeta && listing.sellerProfileId && listing.sellerName && (
-          <p className="text-xs text-muted leading-snug">
+          <p className="text-xs sm:text-sm leading-snug">
+            <span className="text-muted font-medium">Eladó: </span>
             <Link
               href={`/auction/seller/${listing.sellerProfileId}`}
-              className="font-medium text-violet-700 underline underline-offset-2 hover:text-violet-600 dark:text-violet-300"
+              className="font-semibold text-violet-700 underline underline-offset-2 hover:text-violet-600 dark:text-violet-300"
             >
               {listing.sellerName}
             </Link>
             {listing.sellerRatingAvg != null && (
-              <span aria-label={`Átlag ${listing.sellerRatingAvg.toFixed(1)} csillag`}>
+              <span className="text-muted" aria-label={`Átlag ${listing.sellerRatingAvg.toFixed(1)} csillag`}>
                 {' '}
-                ★ {listing.sellerRatingAvg.toFixed(1)}
+                · ★ {listing.sellerRatingAvg.toFixed(1)}
               </span>
             )}
           </p>
