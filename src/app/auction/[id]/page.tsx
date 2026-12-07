@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation'
 import { getAuctionListingPublic, getViewerAutoBidMax } from '@/lib/auction-service'
 import { getServerSession, resolveSessionUserId } from '@/lib/auth'
+import { getServerLocale } from '@/lib/server-locale'
+import { getTranslations, t } from '@/i18n/translations'
 import { AuctionFixedPriceBuyPanel } from '@/components/auction/AuctionFixedPriceBuyPanel'
 import { AuctionListingBidLive } from '@/components/auction/AuctionListingBidLive'
 import Link from 'next/link'
@@ -27,6 +29,8 @@ export default async function AuctionDetailPage({ params }: Props) {
   const viewerAutoBidMaxHuf =
     viewerUserId && !isOwnListing ? await getViewerAutoBidMax(listing.id, viewerUserId) : null
 
+  const locale = getServerLocale()
+  const dict = getTranslations(locale)
   const gallery = buildProductGallery(listing.coverImage, listing.images)
   const isFixed = listing.saleMode === 'fixed_price'
 
@@ -73,6 +77,9 @@ export default async function AuctionDetailPage({ params }: Props) {
         sellerProfileId={listing.sellerProfileId}
         sellerUserId={listing.sellerUserId}
         viewerUserId={viewerUserId}
+        contextListingId={listing.id}
+        label={t(dict, 'auction.sellerProfile.messageSeller')}
+        unavailableMessage={t(dict, 'auction.sellerProfile.messagingUnavailable')}
       />
       <p className="text-muted whitespace-pre-wrap">{listing.description || '—'}</p>
       <AuctionListingShippingSummary

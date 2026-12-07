@@ -104,6 +104,20 @@
       "needTitle": "Enter a listing title.",
       "needDescription": "Enter a listing description."
     },
+    "sellerProfile": {
+      "verified": "Verified seller",
+      "memberSince": "Member since {date}",
+      "completedSales": "Completed sales: {count}",
+      "ratingsSummary": "Rating: {average} · {count} reviews",
+      "noRatingsYet": "No reviews yet",
+      "messageSeller": "Message seller",
+      "messagingUnavailable": "Messaging is not available right now. Please try again later.",
+      "activeListings": "Active listings",
+      "noActiveListings": "No active listings.",
+      "buyerReviewsTitle": "Buyer reviews",
+      "rateSellerTitle": "Rate seller",
+      "ratingForOrder": "Order"
+    },
     "detail": {
       "currencyHint": "Display currency is indicative only (bids use the listing’s original currency).",
       "displayLabel": "Display",

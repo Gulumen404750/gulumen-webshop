@@ -14,6 +14,8 @@ type Conv = {
   buyerUserId: string
   sellerUserId: string
   sellerProfileId: string
+  contextListingId?: string | null
+  contextListingTitle?: string | null
 }
 
 type Msg = {
@@ -37,7 +39,7 @@ export function AuctionDirectMessagesClient({ myUserId }: { myUserId: string }) 
   const loadConversations = useCallback(async () => {
     const res = await fetch('/api/me/auction/conversations')
     if (res.status === 503) {
-      setError('Az E2E üzenetküldés még nincs élesítve ezen a környezeten.')
+      setError('Az üzenetküldés jelenleg nem elérhető. Próbáld újra később.')
       return
     }
     const data = await res.json()
@@ -126,6 +128,22 @@ export function AuctionDirectMessagesClient({ myUserId }: { myUserId: string }) 
       <MessagePanel>
         {selectedId ? (
           <>
+            {(() => {
+              const conv = conversations.find((c) => c.id === selectedId)
+              if (!conv?.contextListingTitle || !conv.contextListingId) return null
+              return (
+                <p className="mb-3 rounded-lg bg-violet-500/10 px-3 py-2 text-sm text-violet-900 dark:text-violet-100">
+                  Kérdés a{' '}
+                  <a
+                    href={`/auction/${conv.contextListingId}`}
+                    className="font-semibold underline underline-offset-2"
+                  >
+                    {conv.contextListingTitle}
+                  </a>{' '}
+                  hirdetésről
+                </p>
+              )
+            })()}
             <ul className="mb-3 max-h-[50vh] space-y-2 overflow-y-auto text-sm">
               {messages.map((m) => (
                 <li

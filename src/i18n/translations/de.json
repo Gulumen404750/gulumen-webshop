@@ -104,6 +104,20 @@
       "needTitle": "Bitte einen Titel eingeben.",
       "needDescription": "Bitte eine Beschreibung eingeben."
     },
+    "sellerProfile": {
+      "verified": "Verifizierter Verkäufer",
+      "memberSince": "Mitglied seit {date}",
+      "completedSales": "Abgeschlossene Verkäufe: {count}",
+      "ratingsSummary": "Bewertung: {average} · {count} Stimmen",
+      "noRatingsYet": "Noch keine Bewertungen",
+      "messageSeller": "Nachricht an Verkäufer",
+      "messagingUnavailable": "Nachrichten sind derzeit nicht verfügbar. Bitte später erneut versuchen.",
+      "activeListings": "Aktive Anzeigen",
+      "noActiveListings": "Keine aktiven Anzeigen.",
+      "buyerReviewsTitle": "Käuferbewertungen",
+      "rateSellerTitle": "Verkäufer bewerten",
+      "ratingForOrder": "Bestellung"
+    },
     "detail": {
       "currencyHint": "Anzeigewährung nur zur Orientierung (Gebote in der Ursprungswährung der Auktion).",
       "displayLabel": "Anzeige",

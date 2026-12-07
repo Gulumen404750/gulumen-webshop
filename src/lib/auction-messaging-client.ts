@@ -12,6 +12,17 @@ import {
 const PRIV_STORAGE = 'gulumen-auction-msg-priv-jwk'
 const PUB_STORAGE = 'gulumen-auction-msg-pub-jwk'
 
+export async function isAuctionMessagingAvailableClient(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/build-info', { cache: 'no-store' })
+    if (!res.ok) return false
+    const data = (await res.json()) as { auctionMessaging?: { live?: boolean } }
+    return data.auctionMessaging?.live === true
+  } catch {
+    return false
+  }
+}
+
 export async function ensureAuctionMessagingKeysPublished(): Promise<void> {
   let publicKeyJwk: JsonWebKey
   let privJwk: JsonWebKey
