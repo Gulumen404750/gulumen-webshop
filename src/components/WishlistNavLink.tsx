@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { useWishlist } from '@/context/WishlistContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useAuth } from '@/context/AuthContext'
+import { useAuctionWatchlist } from '@/hooks/useAuctionWatchlist'
+import { wishlistPageHref, type WishlistPageTab } from '@/lib/wishlist-page-tabs'
 
 function HeartIcon({ className }: { className?: string }) {
   return (
@@ -21,17 +23,24 @@ function HeartIcon({ className }: { className?: string }) {
 type Props = {
   className?: string
   onNavigate?: () => void
+  /** Melyik Kedvencek fül nyíljon meg. */
+  tab?: WishlistPageTab
 }
 
-export function WishlistNavLink({ className, onNavigate }: Props) {
+export function WishlistNavLink({ className, onNavigate, tab = 'shop' }: Props) {
   const { t } = useLocale()
   const { isLoggedIn } = useAuth()
-  const { count, isLoading } = useWishlist()
+  const { count: shopCount, isLoading: shopLoading } = useWishlist()
+  const { count: auctionCount, isLoading: auctionLoading } = useAuctionWatchlist(
+    tab === 'auction' && isLoggedIn
+  )
+  const count = tab === 'auction' ? auctionCount : shopCount
+  const isLoading = tab === 'auction' ? auctionLoading : shopLoading
   const showBadge = isLoggedIn && count > 0 && !isLoading
 
   return (
     <Link
-      href="/kedvencek"
+      href={wishlistPageHref(tab)}
       className={className}
       aria-label={t('wishlist.title')}
       onClick={onNavigate}

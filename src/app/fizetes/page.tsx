@@ -24,6 +24,7 @@ import { resolveCartLine } from '@/lib/cart-line'
 import { usePointWallet } from '@/hooks/usePointWallet'
 import { optimisticRedeemPoints, stashPendingPointsRedeem } from '@/lib/point-wallet-client'
 import { useLuckySpin } from '@/hooks/useLuckySpin'
+import { useAuctionBlockedShopProducts } from '@/hooks/useAuctionBlockedShopProducts'
 import {
   computeCheckoutTotals,
   applyLuckySpinLockedPrices,
@@ -147,22 +148,26 @@ export default function PaymentPage() {
   const checkoutInFlightRef = useRef(false)
   const idempotencyKeyRef = useRef<string | null>(null)
 
-  const luckySpinRecord = luckySpinData?.spin && luckySpinData.isActive
-    ? {
-        id: luckySpinData.spin.id,
-        userId: userId ?? '',
-        weekId: luckySpinData.spin.weekId,
-        productIds: luckySpinData.spin.productIds,
-        priceSnapshot: Object.fromEntries(
-          (luckySpinData.spin.products ?? []).map((p) => [
-            p.id,
-            p.discountPriceHuf ?? p.priceHuf,
-          ])
-        ),
-        generatedAt: new Date(luckySpinData.spin.generatedAt),
-        expiresAt: new Date(luckySpinData.spin.expiresAt),
-      }
-    : null
+  const luckySpinRecord = useMemo(
+    () =>
+      luckySpinData?.spin && luckySpinData.isActive
+        ? {
+            id: luckySpinData.spin.id,
+            userId: userId ?? '',
+            weekId: luckySpinData.spin.weekId,
+            productIds: luckySpinData.spin.productIds,
+            priceSnapshot: Object.fromEntries(
+              (luckySpinData.spin.products ?? []).map((p) => [
+                p.id,
+                p.discountPriceHuf ?? p.priceHuf,
+              ])
+            ),
+            generatedAt: new Date(luckySpinData.spin.generatedAt),
+            expiresAt: new Date(luckySpinData.spin.expiresAt),
+          }
+        : null,
+    [luckySpinData, userId]
+  )
 
   const cartLines = items.map((item) => {
     const p = getProductById(item.productId)
@@ -177,6 +182,15 @@ export default function PaymentPage() {
   })
 
   const lockedLines = applyLuckySpinLockedPrices(cartLines, luckySpinRecord)
+
+  const cartProductIdsForBlock = useMemo(
+    () => [...new Set([...items.map((i) => i.productId), ...(luckySpinRecord?.productIds ?? [])])],
+    [items, luckySpinRecord]
+  )
+  const { blocked: luckySpinBlockedProductIds } = useAuctionBlockedShopProducts(
+    cartProductIdsForBlock,
+    Boolean(userId)
+  )
 
   const gamificationCoupons = useMemo(() => {
     const active = listActiveCheckoutCoupons(wallet?.coupons ?? [])
@@ -305,6 +319,7 @@ export default function PaymentPage() {
       ...(effectiveFixedHuf && effectiveFixedHuf > 0 ? { fixedHuf: effectiveFixedHuf } : {}),
     },
     luckySpin: luckySpinRecord,
+    luckySpinBlockedProductIds,
     loyaltyPercent: loyaltyFraction,
     abandonedCart: abandonedCartOffer,
     points:
@@ -348,8 +363,11 @@ export default function PaymentPage() {
     ((effectiveFixedHuf ?? 0) > checkoutPreview.subtotalHuf || fixedCouponUnusedHuf > 0)
 
   const spinProductIds = useMemo(
-    () => new Set(luckySpinRecord?.productIds ?? []),
-    [luckySpinRecord]
+    () =>
+      new Set(
+        (luckySpinRecord?.productIds ?? []).filter((id) => !luckySpinBlockedProductIds.has(id))
+      ),
+    [luckySpinRecord, luckySpinBlockedProductIds]
   )
 
   const { promoItems, normalItems, promoSubtotalHuf, normalSubtotalHuf } = useMemo(() => {

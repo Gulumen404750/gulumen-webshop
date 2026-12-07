@@ -48,6 +48,7 @@ import {
 } from '@/lib/gamification/constants'
 import { validatePurchasePoints } from '@/lib/gamification/purchase-points'
 import { getLuckySpinForCheckout } from '@/lib/gamification/lucky-spin'
+import { findAuctionBlockedShopProductIds } from '@/lib/gamification/lucky-spin-auction-block'
 import { getMaxQty } from '@/lib/data'
 import {
   computeCheckoutTotals,
@@ -357,6 +358,11 @@ export async function POST(request: Request) {
   const luckySpin = checkoutUserId ? await getLuckySpinForCheckout(checkoutUserId, now) : null
   const lines = resolveCartLines(items, productMap)
 
+  const luckySpinBlockedProductIds = await findAuctionBlockedShopProductIds([
+    ...lines.map((l) => l.productId),
+    ...(luckySpin?.productIds ?? []),
+  ])
+
   if (lines.length === 0) {
     return NextResponse.json({ error: 'No valid items' }, { status: 400 })
   }
@@ -532,6 +538,7 @@ export async function POST(request: Request) {
     abandonedCart: abandonedCartOffer,
     now,
     shippingQuote,
+    luckySpinBlockedProductIds,
   })
 
   let validatedPointsHuf = 0
@@ -557,6 +564,7 @@ export async function POST(request: Request) {
     loyaltyPercent,
     abandonedCart: abandonedCartOffer,
     shippingQuote,
+    luckySpinBlockedProductIds,
     points:
       validatedPointsHuf > 0 && checkoutUserId
         ? {
