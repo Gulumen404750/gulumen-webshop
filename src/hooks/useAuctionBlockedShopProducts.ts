@@ -2,6 +2,8 @@
 
 import useSWR from 'swr'
 
+const EMPTY_BLOCKED = new Set<string>()
+
 async function fetchBlocked(productIds: string[]): Promise<Set<string>> {
   if (productIds.length === 0) return new Set()
   const res = await fetch('/api/shop/auction-blocked-products', {
