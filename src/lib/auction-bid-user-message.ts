@@ -22,6 +22,8 @@ const MESSAGES_HU: Record<string, string> = {
   proxy_max_too_low:
     'Az automatikus maximum túl alacsony. Növeld legalább a következő megengedett licit összegére.',
   bid_failed: 'A licit sikertelen. Próbáld újra.',
+  auction_terms_required:
+    'A licitáláshoz, hirdetéshez és aukciós vásárláshoz fogadd el a Gulumen Aukció feltételeit.',
 }
 
 export type AuctionBidTranslateFn = (

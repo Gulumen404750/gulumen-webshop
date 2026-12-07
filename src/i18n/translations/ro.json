@@ -133,6 +133,21 @@
       "endingFavoriteLabel": "Favorit care expiră curând",
       "endingFavoriteHint": "O dată, cu ~1 oră înainte de expirare, pentru anunțurile favorite."
     },
+    "terms": {
+      "pageTitle": "Termeni Gulumen Licitație",
+      "versionLabel": "Versiune",
+      "intro": "Acești termeni se aplică pieței Gulumen Licitație. Cumpărăturile din magazin au termeni separați.",
+      "bulletBrowse": "Poți naviga și adăuga favorite fără să accepți termenii licitației.",
+      "bulletTransact": "Publicarea, licitarea și cumpărăturile pe licitație necesită acceptarea termenilor o singură dată.",
+      "bulletFees": "Comisioanele apar la publicare și la plată.",
+      "bulletDisputes": "Pentru dispute: formular de contact și suport.",
+      "legalDraftNotice": "Text informativ – în așteptarea revizuirii juridice.",
+      "modalTitle": "Termeni licitație",
+      "modalLead": "Acceptă termenii Gulumen Licitație pentru a licita, publica sau cumpăra.",
+      "acceptBtn": "Accept și continuu",
+      "mustCheck": "Bifează că accepți termenii.",
+      "saveFailed": "Nu s-a putut salva acceptarea. Încearcă din nou."
+    },
     "messages": {
       "pageTitle": "Mesaje private",
       "pageLead": "Criptare end-to-end – serverul stochează doar date criptate.",
@@ -205,7 +220,8 @@
         "bid_storage_failed": "Licitația nu a putut fi salvată din cauza unei erori tehnice. Încearcă mai târziu.",
         "proxy_failed": "Setarea licitației automate a eșuat.",
         "proxy_max_too_low": "Plafonul automat este prea mic. Mărește-l cel puțin la următoarea licitație permisă.",
-        "bid_failed": "Licitația a eșuat. Încearcă din nou."
+        "bid_failed": "Licitația a eșuat. Încearcă din nou.",
+        "auction_terms_required": "Acceptă termenii Gulumen Licitație pentru a licita, publica sau cumpăra."
       }
     },
     "hero": {
@@ -743,7 +759,12 @@
     "errorOffers": "Acceptă ofertele de produse pentru a activa cuponul.",
     "couponGranted": "✅ Cupon unic activat! Se aplică automat în coș la prima achiziție.",
     "withGoogle": "Înregistrare cu Google",
-    "termsLink": "Termeni"
+    "termsLink": "Termeni",
+    "auctionSectionTitle": "Gulumen Licitație (opțional acum)",
+    "auctionTermsCheckbox": "Accept termenii Gulumen Licitație",
+    "auctionTermsLink": "Termeni licitație",
+    "auctionTermsHint": "Dacă nu bifezi acum, îți cerem o dată înainte de prima licitație, anunț sau cumpărare pe licitație.",
+    "auctionEmailTitle": "Alerte e-mail licitație (opționale)"
   },
   "aiTrainingConsent": {
     "title": "Ajută la îmbunătățirea GULUMEN AI!",

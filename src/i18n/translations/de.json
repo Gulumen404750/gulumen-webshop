@@ -133,6 +133,21 @@
       "endingFavoriteLabel": "Favorit endet bald",
       "endingFavoriteHint": "Einmal, ca. 1 Stunde vor Ende, für Merkliste-Einträge."
     },
+    "terms": {
+      "pageTitle": "Gulumen Auktion – Bedingungen",
+      "versionLabel": "Version",
+      "intro": "Diese Bedingungen gelten für den Gulumen-Auktionsmarktplatz. Shop-Käufe sind separat geregelt.",
+      "bulletBrowse": "Stöbern und Merkliste ohne Annahme der Auktionsbedingungen möglich.",
+      "bulletTransact": "Inserieren, Bieten und Auktionskäufe erfordern einmalige Annahme der aktuellen Bedingungen.",
+      "bulletFees": "Gebühren werden beim Inserieren und bei der Zahlung angezeigt.",
+      "bulletDisputes": "Bei Streitfällen: Kontaktformular und Kundenservice.",
+      "legalDraftNotice": "Informationsentwurf – juristische Prüfung ausstehend.",
+      "modalTitle": "Auktionsbedingungen",
+      "modalLead": "Bitte akzeptieren Sie die Gulumen-Auktionsbedingungen zum Bieten, Inserieren oder Kaufen.",
+      "acceptBtn": "Akzeptieren und fortfahren",
+      "mustCheck": "Bitte Häkchen setzen.",
+      "saveFailed": "Speichern fehlgeschlagen. Bitte erneut versuchen."
+    },
     "messages": {
       "pageTitle": "Private Nachrichten",
       "pageLead": "Ende-zu-Ende-Verschlüsselung – der Server speichert nur verschlüsselte Daten.",
@@ -205,7 +220,8 @@
         "bid_storage_failed": "Gebot konnte wegen eines technischen Fehlers nicht gespeichert werden. Bitte später erneut versuchen.",
         "proxy_failed": "Auto-Gebot konnte nicht gesetzt werden.",
         "proxy_max_too_low": "Auto-Gebot-Maximum zu niedrig. Mindestens das nächste zulässige Gebot.",
-        "bid_failed": "Gebot fehlgeschlagen. Bitte erneut versuchen."
+        "bid_failed": "Gebot fehlgeschlagen. Bitte erneut versuchen.",
+        "auction_terms_required": "Bitte akzeptieren Sie die Gulumen-Auktionsbedingungen zum Bieten, Inserieren oder Kaufen."
       }
     },
     "hero": {
@@ -758,7 +774,12 @@
     "errorOffers": "Bitte stimme den Produktangeboten zu, um den Gutschein zu aktivieren.",
     "couponGranted": "✅ Einmaliger Gutschein aktiviert! Er gilt automatisch im Warenkorb beim ersten Einkauf.",
     "withGoogle": "Mit Google registrieren",
-    "termsLink": "AGB"
+    "termsLink": "AGB",
+    "auctionSectionTitle": "Gulumen Auktion (jetzt optional)",
+    "auctionTermsCheckbox": "Ich akzeptiere die Gulumen-Auktionsbedingungen",
+    "auctionTermsLink": "Auktionsbedingungen",
+    "auctionTermsHint": "Wenn du jetzt nicht haktst, fragen wir einmal vor dem ersten Gebot, Inserat oder Auktionskauf.",
+    "auctionEmailTitle": "Auktions-E-Mail-Hinweise (optional)"
   },
   "aiTrainingConsent": {
     "title": "Hilf mit, GULUMEN AI zu verbessern!",

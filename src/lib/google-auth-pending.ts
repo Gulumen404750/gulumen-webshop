@@ -6,17 +6,26 @@ export type GoogleAuthPending = {
   acceptPrivacy: boolean
   /** Opcionális kupon + ajánlat e-mailek. */
   acceptOffers: boolean
+  acceptAuctionTerms?: boolean
+  auctionEmailOutbid?: boolean
+  auctionEmailEndingFavorite?: boolean
   at: number
 }
 
 export function saveGoogleAuthPending(options: {
   acceptPrivacy?: boolean
   acceptOffers?: boolean
+  acceptAuctionTerms?: boolean
+  auctionEmailOutbid?: boolean
+  auctionEmailEndingFavorite?: boolean
 }): void {
   if (typeof window === 'undefined') return
   const payload: GoogleAuthPending = {
     acceptPrivacy: options.acceptPrivacy === true,
     acceptOffers: options.acceptOffers === true,
+    acceptAuctionTerms: options.acceptAuctionTerms === true,
+    auctionEmailOutbid: options.auctionEmailOutbid === true,
+    auctionEmailEndingFavorite: options.auctionEmailEndingFavorite === true,
     at: Date.now(),
   }
   sessionStorage.setItem(GOOGLE_AUTH_PENDING_KEY, JSON.stringify(payload))
@@ -36,6 +45,9 @@ export function readGoogleAuthPending(): GoogleAuthPending | null {
     return {
       acceptPrivacy: parsed.acceptPrivacy === true,
       acceptOffers: parsed.acceptOffers === true,
+      acceptAuctionTerms: parsed.acceptAuctionTerms === true,
+      auctionEmailOutbid: parsed.auctionEmailOutbid === true,
+      auctionEmailEndingFavorite: parsed.auctionEmailEndingFavorite === true,
       at: parsed.at,
     }
   } catch {
