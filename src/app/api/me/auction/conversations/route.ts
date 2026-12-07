@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSession, resolveSessionUserId } from '@/lib/auth'
-import {
-  getOrCreateAuctionConversation,
-  listMyAuctionConversations,
-} from '@/lib/auction-direct-messaging'
+import { getOrCreateAuctionConversation } from '@/lib/auction-direct-messaging'
+import { countAuctionDirectUnreadTotal, listAuctionInboxSummaries } from '@/lib/auction-direct-inbox'
 import { isAuctionE2eMessagingLive } from '@/lib/auction-messaging-feature'
 
 export async function GET(request: Request) {
@@ -15,23 +13,9 @@ export async function GET(request: Request) {
   const userId = await resolveSessionUserId(session)
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
-  const rows = await listMyAuctionConversations(userId)
-  return NextResponse.json({
-    conversations: rows.map((c) => ({
-      id: c.id,
-      sellerProfileId: c.sellerProfileId,
-      sellerDisplayName: c.sellerProfile.displayName,
-      buyerUserId: c.buyerUserId,
-      sellerUserId: c.sellerUserId,
-      updatedAt: c.updatedAt,
-      counterpartyLabel:
-        userId === c.buyerUserId
-          ? c.sellerProfile.displayName
-          : c.buyer.name?.trim() || 'Vásárló',
-      contextListingId: c.contextListingId,
-      contextListingTitle: c.contextListingTitle,
-    })),
-  })
+  const conversations = await listAuctionInboxSummaries(userId)
+  const totalUnread = await countAuctionDirectUnreadTotal(userId)
+  return NextResponse.json({ conversations, totalUnread })
 }
 
 export async function POST(request: Request) {
