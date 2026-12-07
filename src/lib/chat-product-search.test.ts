@@ -241,6 +241,50 @@ describe('buildRecommendedProductsChatBlock', () => {
   })
 })
 
+describe('attachableChatProducts', async () => {
+  const { attachableChatProducts } = await import('./chat-product-search')
+  const sample: ChatRecommendedProduct[] = [
+    {
+      id: 'p1',
+      slug: 'a',
+      name: 'A',
+      priceHuf: 100,
+      discountPriceHuf: null,
+      onSale: false,
+      saleStartAt: null,
+      saleEndAt: null,
+      image: '/a.jpg',
+      category: 'X',
+    },
+  ]
+
+  it('returns nothing when exact match was missing', () => {
+    expect(
+      attachableChatProducts(
+        { products: sample, matchKind: 'none', missingExactMatch: true },
+        sample
+      )
+    ).toEqual([])
+  })
+
+  it('returns verified hits for keyword search', () => {
+    expect(
+      attachableChatProducts(
+        { products: sample, matchKind: 'keyword', missingExactMatch: false },
+        sample
+      )
+    ).toEqual(sample)
+  })
+})
+
+describe('isReferringToPriorProductRecommendation', async () => {
+  const { isReferringToPriorProductRecommendation } = await import('./chat-product-search')
+  it('detects Hungarian follow-ups', () => {
+    expect(isReferringToPriorProductRecommendation('Az előbbit szeretném')).toBe(true)
+    expect(isReferringToPriorProductRecommendation('vízibiciklit keresek')).toBe(false)
+  })
+})
+
 describe('dismissed products stay out of chat recommendations', () => {
   it('filters excluded ids when merging recommend results', async () => {
     const { excludeDismissedItems } = await import('./wishlist-sync')

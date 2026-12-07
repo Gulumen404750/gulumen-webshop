@@ -18,7 +18,7 @@ const SPEECH_LANG: Record<Locale, string> = {
   ro: 'ro-RO',
 }
 
-export type VoiceConversationPhase = 'idle' | 'speaking' | 'listening' | 'thinking'
+export type VoiceConversationPhase = 'idle' | 'speaking' | 'listening' | 'capturing' | 'thinking'
 
 export type VoiceAutoEndReason = 'max_duration' | 'silence'
 
@@ -181,14 +181,24 @@ export function useChatVoiceConversation({
       recognition.interimResults = true
       recognition.maxAlternatives = 1
 
+      let bargeSubmitted = false
+
       recognition.onresult = (event) => {
-        if (sessionRef.current !== session || !activeRef.current) return
+        if (sessionRef.current !== session || !activeRef.current || bargeSubmitted) return
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const row = event.results[i]
-          if (!row?.isFinal) continue
+          if (!row) continue
           const text = row[0]?.transcript?.trim() ?? ''
           if (!text || text.length < 2) continue
           if (speechTranscriptLikelyEcho(text, spokenText, charIndexRef.current)) continue
+
+          if (!row.isFinal) {
+            stopAllSpeechSynthesis()
+            setPhase('capturing')
+            continue
+          }
+
+          bargeSubmitted = true
           stopAllSpeechSynthesis()
           stopListening()
           setPhase('thinking')

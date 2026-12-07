@@ -45,6 +45,7 @@ describe('isCasualChatGreeting', () => {
   it('treats Hy/Hallo as greetings that must follow the UI locale', () => {
     expect(isCasualChatGreeting('Hy')).toBe(true)
     expect(isCasualChatGreeting('Hallo!')).toBe(true)
+    expect(isCasualChatGreeting('Helló!')).toBe(true)
     expect(isCasualChatGreeting('Lámpát keresek')).toBe(false)
   })
 })

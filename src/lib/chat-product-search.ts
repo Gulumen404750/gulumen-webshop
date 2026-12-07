@@ -727,28 +727,79 @@ export async function searchProductsForChat(
   try {
     if (isDbConfigured()) {
       const dbHits = await searchProductsInDb(searchKeywords, take, excludeProductIds, locale)
-      const primary = resultFromHits(dbHits, intent.recommendOnly)
-      if (!primary.missingExactMatch) return primary
-      const popular = await searchProductsInDb([], take, excludeProductIds, locale)
-      return {
-        products: popular,
-        matchKind: popular.length > 0 ? 'alternatives' : 'none',
-        missingExactMatch: true,
-      }
+      return resultFromHits(dbHits, intent.recommendOnly)
     }
   } catch {
     // fallback memóriára
   }
 
   const memoryHits = await searchProductsInMemory(searchKeywords, take, excludeProductIds, locale)
-  const primary = resultFromHits(memoryHits, intent.recommendOnly)
-  if (!primary.missingExactMatch) return primary
-  const popularMemory = await searchProductsInMemory([], take, excludeProductIds, locale)
-  return {
-    products: popularMemory,
-    matchKind: popularMemory.length > 0 ? 'alternatives' : 'none',
-    missingExactMatch: true,
+  return resultFromHits(memoryHits, intent.recommendOnly)
+}
+
+/** Nyilvános katalógusban ellenőrzött, aktív termékek (chat válaszhoz). */
+export async function verifyChatCatalogProducts(
+  products: ChatRecommendedProduct[],
+  locale: Locale = DEFAULT_LOCALE
+): Promise<ChatRecommendedProduct[]> {
+  if (products.length === 0) return []
+  const ids = [...new Set(products.map((p) => p.id).filter(Boolean))]
+  if (ids.length === 0) return []
+
+  if (isDbConfigured()) {
+    const rows = await prisma.product.findMany({
+      where: { id: { in: ids }, active: true, archived: false },
+      select: productSelect,
+    })
+    const byId = new Map(rows.map((row) => [row.id, mapDbRowToRecommended(row, locale)]))
+    return ids.map((id) => byId.get(id)).filter((p): p is ChatRecommendedProduct => !!p)
   }
+
+  const all = await getAllProductsAsync()
+  const byId = new Map(
+    all
+      .filter((p) => p.active !== false && p.archived !== true)
+      .map((p) => [p.id, mapProductToRecommended(p, locale)])
+  )
+  return ids.map((id) => byId.get(id)).filter((p): p is ChatRecommendedProduct => !!p)
+}
+
+export async function verifyChatCatalogProductIds(
+  productIds: string[],
+  locale: Locale = DEFAULT_LOCALE
+): Promise<ChatRecommendedProduct[]> {
+  const unique = [...new Set(productIds.filter(Boolean))].slice(0, CHAT_PRODUCT_RECOMMENDATION_LIMIT)
+  if (unique.length === 0) return []
+  const stubs: ChatRecommendedProduct[] = unique.map((id) => ({
+    id,
+    slug: '',
+    name: '',
+    priceHuf: 0,
+    discountPriceHuf: null,
+    onSale: false,
+    saleStartAt: null,
+    saleEndAt: null,
+    image: '',
+    category: '',
+  }))
+  return verifyChatCatalogProducts(stubs, locale)
+}
+
+/** Visszautalás korábban ajánlott (ellenőrzött) termékre. */
+export function isReferringToPriorProductRecommendation(message: string): boolean {
+  return /\b(ezt|azt|ezt a|azt a|az előbb|előbb|előbbit|elobb|korább|korabban|említett|említetted|ajánlottad|ajanlottad|amit mondtál|the one|that one|this one|diesen|dieses|acela|aceea)\b/i.test(
+    message.trim()
+  )
+}
+
+export function attachableChatProducts(
+  search: ChatProductSearchResult,
+  verified: ChatRecommendedProduct[]
+): ChatRecommendedProduct[] {
+  if (verified.length === 0) return []
+  if (search.missingExactMatch) return []
+  if (search.matchKind === 'none') return []
+  return verified.slice(0, CHAT_PRODUCT_RECOMMENDATION_LIMIT)
 }
 
 function formatProductLines(

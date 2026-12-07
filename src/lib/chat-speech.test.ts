@@ -25,4 +25,10 @@ describe('speechTranscriptLikelyEcho', () => {
   it('treats novel user phrase as not echo', () => {
     expect(speechTranscriptLikelyEcho('másik termék ára', line, 10)).toBe(false)
   })
+
+  it('treats early TTS prefix as echo when charIndex is still zero', () => {
+    const spoken = 'Helló, Guluman vagyok. Miben segíthetek?'
+    expect(speechTranscriptLikelyEcho('guluman vagyok', spoken, 0)).toBe(true)
+    expect(speechTranscriptLikelyEcho('vízibiciklit keresek', spoken, 0)).toBe(false)
+  })
 })
