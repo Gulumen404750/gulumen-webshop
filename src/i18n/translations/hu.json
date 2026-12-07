@@ -1236,6 +1236,7 @@
     "voiceConversationFallback": "A hangbeszélgetés nem elérhető ebben a böngészőben. Írd be a kérdésed a szöveges chatbe.",
     "voiceConversationDenied": "A mikrofon engedélye kell a hangbeszélgetéshez. Addig használd a szöveges chatet lent.",
     "voiceConversationError": "A hangbeszélgetés megszakadt. Próbáld újra, vagy írj szöveget.",
+    "voiceConversationRepeat": "Nem értettem tisztán. Ismételd meg kérlek.",
     "viewProduct": "Megnézem",
     "addedToCart": "Hozzáadva a kosárhoz",
     "missingProduct": "Sajnos pontosan ilyen termék most nincs a kínálatunkban.",

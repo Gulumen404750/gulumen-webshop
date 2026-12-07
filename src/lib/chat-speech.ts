@@ -48,6 +48,36 @@ export function stopAllSpeechSynthesis(): void {
 }
 
 /** True when transcript likely echoes TTS of the given spoken line (not a user barge-in). */
+/** Összefűzi a végleges (isFinal) felismerési sorokat — Android gyakran több sorban küldi. */
+export function mergeSpeechRecognitionFinalTranscript(
+  results: SpeechRecognitionResultList,
+  fromIndex = 0
+): string {
+  const parts: string[] = []
+  for (let i = fromIndex; i < results.length; i++) {
+    const row = results[i]
+    if (!row?.isFinal) continue
+    const t = row[0]?.transcript?.trim() ?? ''
+    if (t) parts.push(t)
+  }
+  return parts.join(' ').replace(/\s+/g, ' ').trim()
+}
+
+/** Utolsó nem-végleges sor a felismert szövegből (barge-in közben). */
+export function latestSpeechRecognitionInterim(
+  results: SpeechRecognitionResultList,
+  fromIndex: number
+): string {
+  let interim = ''
+  for (let i = fromIndex; i < results.length; i++) {
+    const row = results[i]
+    if (!row || row.isFinal) continue
+    const t = row[0]?.transcript?.trim() ?? ''
+    if (t) interim = t
+  }
+  return interim
+}
+
 export function speechTranscriptLikelyEcho(transcript: string, spokenText: string, charIndex: number): boolean {
   const t = transcript.trim().toLowerCase()
   if (t.length < 2) return true

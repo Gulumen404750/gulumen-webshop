@@ -1218,6 +1218,7 @@
     "voiceConversationFallback": "Conversația vocală nu e disponibilă în acest browser. Folosește chatul text de mai jos.",
     "voiceConversationDenied": "Accesul la microfon e necesar pentru voce. Folosește chatul text de mai jos.",
     "voiceConversationError": "Conversația vocală s-a întrerupt. Încearcă din nou sau scrie text.",
+    "voiceConversationRepeat": "Nu am înțeles bine. Te rog repetă.",
     "viewProduct": "Vezi produsul",
     "addedToCart": "Adăugat în coș",
     "missingProduct": "Din păcate nu am găsit exact acest produs în oferta noastră. Poți răsfoi magazinul sau spune-mi ce cauți – îți propun cu drag o alternativă potrivită.",
