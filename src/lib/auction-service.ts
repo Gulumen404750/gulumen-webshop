@@ -99,6 +99,9 @@ export async function getAuctionListingPublic(id: string): Promise<
       reservePriceHuf: number | null
       listingCreatedAt: Date
       version: number
+      sourceLocale: string
+      originalTitle: string
+      originalDescription: string
       bids: { amountHuf: number; createdAt: Date; bidderUserId: string }[]
     })
   | null
@@ -123,6 +126,9 @@ export async function getAuctionListingPublic(id: string): Promise<
     reservePriceHuf: row.reservePriceHuf,
     listingCreatedAt: row.createdAt,
     version: row.version,
+    sourceLocale: row.sourceLocale ?? 'hu',
+    originalTitle: row.title,
+    originalDescription: row.description,
     bids: row.bids.map((b) => ({
       amountHuf: b.amountHuf,
       createdAt: b.createdAt,
@@ -179,10 +185,17 @@ export async function createAuctionListing(input: {
     images: input.images,
   })
 
+  const { detectAuctionListingSourceLocale } = await import('@/lib/auction-listing-locale-detect')
+  const { auctionListingTextFingerprint } = await import('@/lib/auction-listing-translate')
+  const sourceLocale = detectAuctionListingSourceLocale(input.title, input.description)
+  const translationFingerprint = auctionListingTextFingerprint(input.title, input.description)
+
   const listingData = {
     sellerProfileId: seller.id,
     title: input.title,
     description: input.description,
+    sourceLocale,
+    translationFingerprint,
     saleMode,
     startPriceHuf: input.startPriceHuf,
     currentPriceHuf: saleMode === 'fixed_price' ? input.startPriceHuf : 0,

@@ -34,6 +34,7 @@ type ListingRow = {
   sellerProfileId: string
   title: string
   description: string
+  sourceLocale?: string | null
   coverImage: string | null
   images: string[]
   brand: string | null

@@ -1,6 +1,11 @@
 import { notFound } from 'next/navigation'
 import { getAuctionListingPublic, getViewerAutoBidMax } from '@/lib/auction-service'
 import { getServerSession, resolveSessionUserId } from '@/lib/auth'
+import { getServerLocale } from '@/lib/server-locale'
+import { getLocalizedAuctionListingFields } from '@/lib/auction-listing-translate'
+import { getTranslations, t } from '@/i18n/translations'
+import { LOCALE_LABELS, isValidLocale, type Locale } from '@/i18n/locales'
+import { AuctionListingTranslationBanner } from '@/components/auction/AuctionListingTranslationBanner'
 import { AuctionFixedPriceBuyPanel } from '@/components/auction/AuctionFixedPriceBuyPanel'
 import { AuctionListingBidLive } from '@/components/auction/AuctionListingBidLive'
 import Link from 'next/link'
@@ -14,11 +19,32 @@ import {
   buildAuctionListingLivePublic,
   buildAuctionListingLiveViewer,
 } from '@/lib/auction-listing-live'
-type Props = { params: { id: string } }
+type Props = { params: { id: string }; searchParams: { view?: string } }
 
-export default async function AuctionDetailPage({ params }: Props) {
+export default async function AuctionDetailPage({ params, searchParams }: Props) {
   const listing = await getAuctionListingPublic(params.id)
   if (!listing) notFound()
+
+  const locale = getServerLocale()
+  const localized = await getLocalizedAuctionListingFields(
+    {
+      id: listing.id,
+      title: listing.originalTitle,
+      description: listing.originalDescription,
+      sourceLocale: listing.sourceLocale,
+    },
+    locale
+  )
+  const forceOriginal = searchParams.view === 'original'
+  const displayTitle = forceOriginal || !localized.translated ? listing.originalTitle : localized.title
+  const displayDescription =
+    forceOriginal || !localized.translated ? listing.originalDescription : localized.description
+  const showingTranslation = localized.translated && !forceOriginal
+
+  const dict = getTranslations(locale)
+  const sourceLabel = isValidLocale(listing.sourceLocale)
+    ? LOCALE_LABELS[listing.sourceLocale as Locale]
+    : listing.sourceLocale
 
   const session = await getServerSession()
   const viewerUserId = session ? await resolveSessionUserId(session) : null
@@ -58,8 +84,26 @@ export default async function AuctionDetailPage({ params }: Props) {
 
   return (
     <div className="max-w-3xl space-y-6">
-      {gallery.length > 0 && <ProductImageGallery images={gallery} alt={listing.title} />}
-      <h1 className="font-heading text-2xl font-bold text-foreground">{listing.title}</h1>
+      {gallery.length > 0 && <ProductImageGallery images={gallery} alt={displayTitle} />}
+      <h1 className="font-heading text-2xl font-bold text-foreground">{displayTitle}</h1>
+      {showingTranslation && (
+        <AuctionListingTranslationBanner
+          listingId={listing.id}
+          showingTranslation
+          disclaimer={t(dict, 'auction.listing.autoTranslationDisclaimer')}
+          viewOriginalLabel={t(dict, 'auction.listing.viewOriginal', { language: sourceLabel })}
+          viewTranslationLabel={t(dict, 'auction.listing.viewTranslation')}
+        />
+      )}
+      {localized.translated && forceOriginal && (
+        <AuctionListingTranslationBanner
+          listingId={listing.id}
+          showingTranslation={false}
+          disclaimer=""
+          viewOriginalLabel=""
+          viewTranslationLabel={t(dict, 'auction.listing.viewTranslation')}
+        />
+      )}
       <p className="text-sm text-muted">
         Eladó:{' '}
         <Link
@@ -74,7 +118,7 @@ export default async function AuctionDetailPage({ params }: Props) {
         sellerUserId={listing.sellerUserId}
         viewerUserId={viewerUserId}
       />
-      <p className="text-muted whitespace-pre-wrap">{listing.description || '—'}</p>
+      <p className="text-muted whitespace-pre-wrap">{displayDescription || '—'}</p>
       <AuctionListingShippingSummary
         shippingOptions={listing.shippingOptions}
         listingCurrency={listing.currency}

@@ -102,7 +102,10 @@
       "customSizePlaceholder": "ex. 38/40 sau M/L",
       "addBrand": "Marcă nouă: {name}",
       "needTitle": "Introdu un titlu pentru anunț.",
-      "needDescription": "Introdu o descriere pentru anunț."
+      "needDescription": "Introdu o descriere pentru anunț.",
+      "autoTranslationDisclaimer": "Traducere automată; pot exista diferențe.",
+      "viewOriginal": "Vezi originalul ({language})",
+      "viewTranslation": "Vezi traducerea"
     },
     "detail": {
       "currencyHint": "Moneda afișată este informativă (licitațiile merg în moneda originală a licitației).",
