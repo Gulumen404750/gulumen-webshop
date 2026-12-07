@@ -124,6 +124,15 @@
       "listingContextBefore": "Întrebare despre anunțul",
       "listingContextAfter": ""
     },
+    "emailPrefs": {
+      "title": "Alerte e-mail (licitație)",
+      "lead": "Notificările în aplicație rămân neschimbate. E-mailurile tranzacționale merg doar la adresa verificată.",
+      "notVerified": "Verifică e-mailul contului pentru a activa alertele.",
+      "outbidLabel": "Depășit la licitație",
+      "outbidHint": "E-mail când pierzi efectiv conducerea (protecția auto-nu se consideră depășire).",
+      "endingFavoriteLabel": "Favorit care expiră curând",
+      "endingFavoriteHint": "O dată, cu ~1 oră înainte de expirare, pentru anunțurile favorite."
+    },
     "messages": {
       "pageTitle": "Mesaje private",
       "pageLead": "Criptare end-to-end – serverul stochează doar date criptate.",

@@ -140,6 +140,7 @@ DATABASE_URL="postgresql://user:password@host:5432/dbname?sslmode=require"
 | `CRYPTO_DEMO_MODE` | éles | Demo CoinGate rekord token nélkül (nem fizetett rendelés). |
 | `STAGING_DATABASE_CONFIRM` | **csak** staging Postgres service | `1` seed futtatás előtt (nincs éles megkerülő flag). |
 | `STAGING_AUCTION_SEED` | egyedi shell / one-off | `npm run seed:auction-staging` |
+| `AUCTION_EMAIL_TEST_ONLY` | dev / CI | `1` = aukciós tranzakciós levél csak `e2e-*@test.local` címre (élesen ne állítsd). |
 | `DEEPL_API_KEY` vagy `OPENAI_API_KEY` | staging / éles | Hirdetés automatikus fordítás (cache DB-ben). |
 | `OPENAI_TRANSLATION_MODEL` | opcionális | Fordítás modell (pl. `gpt-4o-mini`). |
 | `OPENAI_API_KEY` | éles | **Központi GULUMEN AI** – webshop chat, fordítás, aukció képfelismerés (`gpt-4o-mini` vision). |

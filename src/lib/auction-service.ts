@@ -7,6 +7,8 @@ import {
   registerDbInventoryChannelLock,
 } from '@/lib/inventory-channel-lock-db'
 import { notifyAuctionWonAndPayment } from '@/lib/auction-notification-jobs'
+import { shouldNotifyPreviousLeaderOutbid } from '@/lib/auction-outbid-notify'
+import { sendAuctionOutbidEmailAsync } from '@/lib/auction-email-send'
 import { shouldMarkAuctionRecordsAsBetaTest } from '@/lib/auction-beta'
 import {
   buildAuctionListingGallery,
@@ -345,15 +347,18 @@ export async function placeAuctionBid(input: {
     const newHighUserId = result.listing.highBidderUserId
     const listingHref = `/auction/${listing.id}`
 
+    let outbidRecipientId: string | null = null
     if (
-      previousHighBidderId &&
-      newHighUserId &&
-      previousHighBidderId !== newHighUserId &&
-      previousHighBidderId !== input.bidderUserId
+      shouldNotifyPreviousLeaderOutbid({
+        previousHighBidderId,
+        newHighBidderId: newHighUserId,
+        triggeringBidderUserId: input.bidderUserId,
+      })
     ) {
+      outbidRecipientId = previousHighBidderId
       await tx.auctionNotification.create({
         data: {
-          userId: previousHighBidderId,
+          userId: previousHighBidderId!,
           kind: 'outbid',
           title: 'Túllicitáltak',
           body: `„${listing.title}” – új leading licit: ${result.listing.currentPriceHuf.toLocaleString('hu-HU')} Ft`,
@@ -376,7 +381,25 @@ export async function placeAuctionBid(input: {
       })
     }
 
-    return { ok: true as const, bidId: lastBid?.id ?? '', duplicate: false }
+    return {
+      ok: true as const,
+      bidId: lastBid?.id ?? '',
+      duplicate: false,
+      outbidEmail:
+        outbidRecipientId && lastBid?.id
+          ? {
+              userId: outbidRecipientId,
+              listingId: listing.id,
+              listingTitle: listing.title,
+              winningBidId: lastBid.id,
+            }
+          : undefined,
+    }
+  }).then((result) => {
+    if (result.ok && !result.duplicate && result.outbidEmail) {
+      void sendAuctionOutbidEmailAsync(result.outbidEmail)
+    }
+    return result
   })
 }
 

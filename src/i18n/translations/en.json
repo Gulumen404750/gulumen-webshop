@@ -124,6 +124,15 @@
       "listingContextBefore": "Question about the",
       "listingContextAfter": "listing"
     },
+    "emailPrefs": {
+      "title": "Email alerts (auction)",
+      "lead": "In-app notifications stay the same. Transactional emails go only to your registered, verified address.",
+      "notVerified": "Verify your account email to enable auction email alerts.",
+      "outbidLabel": "Outbid",
+      "outbidHint": "Email when you actually lose the lead (auto-bid protection does not count as outbid).",
+      "endingFavoriteLabel": "Favorite ending soon",
+      "endingFavoriteHint": "Once, about 1 hour before end, for watchlisted listings."
+    },
     "messages": {
       "pageTitle": "Private messages",
       "pageLead": "End-to-end encryption – the server only stores encrypted payloads.",

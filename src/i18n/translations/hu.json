@@ -127,6 +127,15 @@
       "listingContextBefore": "Kérdés a",
       "listingContextAfter": "hirdetésről"
     },
+    "emailPrefs": {
+      "title": "E-mail értesítések (aukció)",
+      "lead": "A webes értesítések változatlanok maradnak. Tranzakciós levelet csak a regisztrált, ellenőrzött e-mail-címedre küldünk.",
+      "notVerified": "Az e-mail értesítésekhez előbb érvényesítsd vagy használd a regisztrált fiókod e-mail címét.",
+      "outbidLabel": "Túllicitáltak",
+      "outbidHint": "Levél, ha valóban elvesztetted a vezetést (a robot megvédése nem számít túllicitálásnak).",
+      "endingFavoriteLabel": "Hamarosan lejár egy kedvenced",
+      "endingFavoriteHint": "Egyszer, kb. 1 órával lejárat előtt, ha kedvencnek jelölted a hirdetést."
+    },
     "messages": {
       "pageTitle": "Privát üzenetek",
       "pageLead": "Végpontok közötti titkosítás – a szerver csak titkosított csomagot tárol.",

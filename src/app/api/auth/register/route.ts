@@ -75,6 +75,7 @@ export async function POST(request: Request) {
             marketingOptIn: wantsMarketing,
             marketingOptInAt: wantsMarketing ? now : null,
             marketingOptInSource: wantsMarketing ? 'registration' : null,
+            emailVerifiedAt: now,
           },
         })
       } catch (createError) {

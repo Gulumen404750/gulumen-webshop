@@ -156,6 +156,7 @@ function buildAuthOptions(): NextAuthOptions {
                   email: emailNorm,
                   name: user.name ?? null,
                   passwordHash: null,
+                  emailVerifiedAt: new Date(),
                 },
               })
             } catch (createError) {
@@ -172,6 +173,12 @@ function buildAuthOptions(): NextAuthOptions {
           }
           if (dbUser.failedLoginCount > 0 || dbUser.lockedUntil) {
             await clearUserLockout(dbUser.id)
+          }
+          if (!dbUser.emailVerifiedAt) {
+            await prisma.user.update({
+              where: { id: dbUser.id },
+              data: { emailVerifiedAt: new Date() },
+            })
           }
           console.error('[auth] signIn callback success', {
             userId: dbUser.id,

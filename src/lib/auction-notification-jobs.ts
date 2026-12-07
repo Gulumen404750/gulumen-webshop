@@ -1,5 +1,6 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import { createAuctionNotification } from '@/lib/auction-notifications'
+import { sendAuctionEndingFavoriteEmail } from '@/lib/auction-email-send'
 
 const ENDING_SOON_MS = 60 * 60 * 1000
 
@@ -50,6 +51,38 @@ export async function processEndingSoonAuctionNotifications(now = new Date()) {
     }
   }
   return { notified }
+}
+
+/** E-mail: csak kedvenc (watchlist), egyszer / hirdetés, ~1 órával lejárat előtt. */
+export async function processEndingSoonFavoriteEmails(now = new Date()) {
+  if (!isDbConfigured()) return { emailed: 0 }
+  const windowEnd = new Date(now.getTime() + ENDING_SOON_MS)
+  const listings = await prisma.auctionListing.findMany({
+    where: {
+      status: 'active',
+      endsAt: { gt: now, lte: windowEnd },
+    },
+    select: {
+      id: true,
+      title: true,
+      endsAt: true,
+      watchlists: { select: { userId: true } },
+    },
+  })
+
+  let emailed = 0
+  for (const listing of listings) {
+    for (const w of listing.watchlists) {
+      const r = await sendAuctionEndingFavoriteEmail({
+        userId: w.userId,
+        listingId: listing.id,
+        listingTitle: listing.title,
+        endsAt: listing.endsAt,
+      })
+      if (r.sent) emailed += 1
+    }
+  }
+  return { emailed }
 }
 
 export async function notifyAuctionWonAndPayment(params: {

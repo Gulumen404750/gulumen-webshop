@@ -141,6 +141,12 @@ model Setting {
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
+  /// Regisztrált / OAuth e-mail megerősítve (tranzakciós aukciós levelekhez).
+  emailVerifiedAt DateTime?
+  /// E-mail: túllicitálás (csak ha ténylegesen elvesztette a vezetést).
+  auctionEmailOutbidEnabled Boolean @default(false)
+  /// E-mail: kedvenc aukció 1 órával lejárat előtt (egyszer / hirdetés).
+  auctionEmailEndingFavoriteEnabled Boolean @default(false)
   passwordHash String?  // null = OAuth (pl. Google) felhasználó
   name      String?
   /// A chatben / profilon megjelenő avatar az admin alapkészletéből.
@@ -196,7 +202,22 @@ model User {
   sellerRatingsGiven      SellerRating[]    @relation("SellerRatingReviewer")
   auctionWatchlists       AuctionWatchlist[]
   auctionNotifications    AuctionNotification[]
+  auctionEmailDeliveries  AuctionEmailDelivery[]
   aiTrainingConsent       GulumenAiTrainingConsent?
+}
+
+/// Aukciós tranzakciós e-mail kézbesítés napló (dupla küldés ellen).
+model AuctionEmailDelivery {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind         String
+  listingId    String
+  referenceKey String
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, kind, referenceKey])
+  @@index([listingId])
 }
 
 /// Aktuális AI-tanítási hozzájárulás (shop + auction közös).

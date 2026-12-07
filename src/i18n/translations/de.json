@@ -124,6 +124,15 @@
       "listingContextBefore": "Frage zum Angebot",
       "listingContextAfter": ""
     },
+    "emailPrefs": {
+      "title": "E-Mail-Benachrichtigungen (Auktion)",
+      "lead": "In-App-Benachrichtigungen bleiben unverändert. Transaktions-E-Mails nur an deine verifizierte Adresse.",
+      "notVerified": "Bitte bestätige deine E-Mail, um Auktions-Mails zu aktivieren.",
+      "outbidLabel": "Überboten",
+      "outbidHint": "E-Mail nur bei echtem Verlust der Führung (Auto-Gebot-Schutz zählt nicht).",
+      "endingFavoriteLabel": "Favorit endet bald",
+      "endingFavoriteHint": "Einmal, ca. 1 Stunde vor Ende, für Merkliste-Einträge."
+    },
     "messages": {
       "pageTitle": "Private Nachrichten",
       "pageLead": "Ende-zu-Ende-Verschlüsselung – der Server speichert nur verschlüsselte Daten.",
