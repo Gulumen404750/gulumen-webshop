@@ -47,7 +47,63 @@ export function stopAllSpeechSynthesis(): void {
   window.speechSynthesis.cancel()
 }
 
-/** True when transcript likely echoes TTS of the given spoken line (not a user barge-in). */
+/** Felolvasás után ennyi ideig még szűrjük a mikrofon visszhangját (ms). */
+export const POST_TTS_ECHO_GUARD_MS = 2_800
+
+export function normalizeForSpeechEcho(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9à-ž\s]/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function compactSpeechEcho(text: string): string {
+  return normalizeForSpeechEcho(text).replace(/\s+/g, '')
+}
+
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0
+  if (a.length === 0) return b.length
+  if (b.length === 0) return a.length
+  let prev = new Array(b.length + 1).fill(0).map((_, i) => i)
+  for (let i = 0; i < a.length; i++) {
+    const cur = [i + 1]
+    for (let j = 0; j < b.length; j++) {
+      const cost = a[i] === b[j] ? 0 : 1
+      cur[j + 1] = Math.min(cur[j]! + 1, prev[j + 1]! + 1, prev[j]! + cost)
+    }
+    prev = cur
+  }
+  return prev[b.length]!
+}
+
+function fuzzyCompactSubstringEcho(transcript: string, spokenCompact: string): boolean {
+  const ct = compactSpeechEcho(transcript)
+  if (ct.length < 2) return true
+  if (!spokenCompact) return false
+  if (spokenCompact.includes(ct)) return true
+  if (ct.length < 4) return spokenCompact.includes(ct)
+  const maxDist = Math.max(1, Math.floor(ct.length / 7))
+  for (let wlen = Math.max(3, ct.length - 2); wlen <= ct.length + 2 && wlen <= spokenCompact.length; wlen++) {
+    for (let i = 0; i <= spokenCompact.length - wlen; i++) {
+      const slice = spokenCompact.slice(i, i + wlen)
+      if (levenshtein(ct, slice) <= maxDist) return true
+    }
+  }
+  return false
+}
+
+function spokenWindowText(spokenText: string, charIndex: number): string {
+  const from = Math.max(0, charIndex - 40)
+  const to = Math.min(spokenText.length, charIndex + 160)
+  return spokenText.slice(from, to)
+}
+
+export type SpeechEchoVerdict = 'echo' | 'user' | 'uncertain'
+
 /** Összefűzi a végleges (isFinal) felismerési sorokat — Android gyakran több sorban küldi. */
 export function mergeSpeechRecognitionFinalTranscript(
   results: SpeechRecognitionResultList,
@@ -78,19 +134,76 @@ export function latestSpeechRecognitionInterim(
   return interim
 }
 
-export function speechTranscriptLikelyEcho(transcript: string, spokenText: string, charIndex: number): boolean {
-  const t = transcript.trim().toLowerCase()
-  if (t.length < 2) return true
-  const full = spokenText.toLowerCase()
-  if (!full.includes(t)) return false
-  // TTS elején a boundary gyakran 0 – a saját felolvasás visszhangja teljes prefixként jön.
-  if (charIndex < 24) {
-    const head = full.slice(0, Math.min(full.length, 100))
-    if (head.includes(t) && t.length >= 3) return true
+export function classifySpeechTranscriptEcho(
+  transcript: string,
+  spokenText: string,
+  charIndex: number,
+  opts?: { postTtsTail?: boolean }
+): SpeechEchoVerdict {
+  const raw = transcript.trim()
+  if (raw.length < 2) return 'echo'
+  const spoken = spokenText.trim()
+  if (!spoken) return 'user'
+
+  const normalizedTranscript = normalizeForSpeechEcho(raw)
+  const normalizedSpoken = normalizeForSpeechEcho(spoken)
+  const spokenCompact = normalizedSpoken.replace(/\s+/g, '')
+
+  if (normalizedSpoken.includes(normalizedTranscript)) return 'echo'
+  if (fuzzyCompactSubstringEcho(raw, spokenCompact)) return 'echo'
+
+  const transcriptNoDigits = normalizedTranscript.replace(/\d+/g, ' ').replace(/\s+/g, ' ').trim()
+  if (transcriptNoDigits.length >= 4) {
+    if (normalizedSpoken.includes(transcriptNoDigits)) return 'echo'
+    const tdCompact = transcriptNoDigits.replace(/\s+/g, '')
+    if (spokenCompact.includes(tdCompact) || fuzzyCompactSubstringEcho(transcriptNoDigits, spokenCompact)) {
+      return 'echo'
+    }
   }
-  const from = Math.max(0, charIndex - 30)
-  const windowText = spokenText.slice(from, Math.min(spokenText.length, charIndex + 120)).toLowerCase()
-  return windowText.includes(t)
+
+  const indexForWindow = opts?.postTtsTail ? spoken.length : charIndex
+  const windowNorm = normalizeForSpeechEcho(spokenWindowText(spoken, indexForWindow))
+  const windowCompact = windowNorm.replace(/\s+/g, '')
+  if (normalizedTranscript.length >= 3 && windowNorm.includes(normalizedTranscript)) return 'echo'
+  if (fuzzyCompactSubstringEcho(raw, windowCompact)) return 'echo'
+
+  if (indexForWindow < 32) {
+    const head = normalizedSpoken.slice(0, Math.min(normalizedSpoken.length, 140))
+    if (head.includes(normalizedTranscript) && normalizedTranscript.length >= 3) return 'echo'
+    const headCompact = head.replace(/\s+/g, '')
+    if (fuzzyCompactSubstringEcho(raw, headCompact)) return 'echo'
+  }
+
+  const tokens = normalizedTranscript.split(' ').filter((w) => w.length >= 2)
+  if (tokens.length === 0) return 'echo'
+  const spokenWords = new Set(normalizedSpoken.split(' '))
+  let matched = 0
+  for (const tok of tokens) {
+    if (spokenWords.has(tok)) {
+      matched += 1
+      continue
+    }
+    for (const sw of spokenWords) {
+      if (sw.length >= 4 && levenshtein(tok, sw) <= 1) {
+        matched += 1
+        break
+      }
+    }
+  }
+  const ratio = matched / tokens.length
+  if (ratio >= 0.85) return 'echo'
+  if (ratio <= 0.45) return 'user'
+  return 'uncertain'
+}
+
+/** True when transcript likely echoes TTS (uncertain → echo, ne menjen API-ra / buborékba). */
+export function speechTranscriptLikelyEcho(transcript: string, spokenText: string, charIndex: number): boolean {
+  const verdict = classifySpeechTranscriptEcho(transcript, spokenText, charIndex)
+  return verdict !== 'user'
+}
+
+export function speechTranscriptLikelyEchoAfterTts(transcript: string, spokenText: string): boolean {
+  return classifySpeechTranscriptEcho(transcript, spokenText, spokenText.length, { postTtsTail: true }) !== 'user'
 }
 
 export function speakChatText(text: string, locale: Locale): Promise<SpeakResult> {
