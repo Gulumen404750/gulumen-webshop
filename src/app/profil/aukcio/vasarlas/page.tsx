@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
 import { MarketplaceDisputeForm } from '@/components/MarketplaceDisputeForm'
+import { AuctionOrderRatingSection } from '@/components/auction/AuctionOrderRatingSection'
 
 type OrderRow = {
   id: string
@@ -11,7 +12,15 @@ type OrderRow = {
   finalPriceHuf: number
   sellerFeeHuf: number
   buyerFeeHuf: number
-  listing: { title: string }
+  buyerUserId: string
+  buyerConfirmedReceiptAt: string | null
+  sellerRating: { id: string } | null
+  listing: {
+    title: string
+    id: string
+    sellerProfileId: string
+    seller: { userId: string }
+  }
 }
 
 export default function ProfilAuctionOrdersPage() {
@@ -21,6 +30,13 @@ export default function ProfilAuctionOrdersPage() {
   const [orders, setOrders] = useState<OrderRow[]>([])
   const [loading, setLoading] = useState(true)
   const [paying, setPaying] = useState<string | null>(null)
+  const [viewerUserId, setViewerUserId] = useState<string | null>(null)
+
+  const reload = useCallback(() => {
+    fetch('/api/me/auction/orders')
+      .then((r) => r.json())
+      .then((d) => setOrders(d.orders ?? []))
+  }, [])
 
   useEffect(() => {
     if (!authChecked) return
@@ -28,11 +44,12 @@ export default function ProfilAuctionOrdersPage() {
       router.replace('/profil?login=1')
       return
     }
-    fetch('/api/me/auction/orders')
+    fetch('/api/me/profile')
       .then((r) => r.json())
-      .then((d) => setOrders(d.orders ?? []))
-      .finally(() => setLoading(false))
-  }, [isLoggedIn, authChecked, router])
+      .then((d) => setViewerUserId(d.user?.id ?? null))
+    reload()
+    setLoading(false)
+  }, [isLoggedIn, authChecked, router, reload])
 
   async function pay(orderId: string) {
     setPaying(orderId)
@@ -43,6 +60,7 @@ export default function ProfilAuctionOrdersPage() {
     })
     const data = await res.json()
     if (data.checkoutUrl) window.location.href = data.checkoutUrl
+    else if (data.simulated) reload()
     else alert(data.note ?? data.code ?? 'Fizetés nem indítható')
     setPaying(null)
   }
@@ -74,6 +92,13 @@ export default function ProfilAuctionOrdersPage() {
                 >
                   Fizetés (aukciós checkout)
                 </button>
+              )}
+              {viewerUserId && (
+                <AuctionOrderRatingSection
+                  order={o}
+                  viewerUserId={viewerUserId}
+                  onUpdated={reload}
+                />
               )}
               <MarketplaceDisputeForm auctionOrderId={o.id} />
             </li>

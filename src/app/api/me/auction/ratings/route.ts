@@ -2,10 +2,8 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { createSellerRating } from '@/lib/auction-service'
-import { prisma } from '@/lib/prisma'
-
 const schema = z.object({
-  listingId: z.string(),
+  auctionOrderId: z.string(),
   stars: z.number().int().min(1).max(5),
   comment: z.string().max(2000).optional(),
 })
@@ -20,22 +18,22 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: 'validation' }, { status: 400 })
 
-  const listing = await prisma.auctionListing.findUnique({
-    where: { id: parsed.data.listingId },
-    select: { sellerProfileId: true },
-  })
-  if (!listing) return NextResponse.json({ error: 'not_found' }, { status: 404 })
-
   try {
     const rating = await createSellerRating({
       reviewerUserId: userId,
-      sellerProfileId: listing.sellerProfileId,
-      listingId: parsed.data.listingId,
+      auctionOrderId: parsed.data.auctionOrderId,
       stars: parsed.data.stars,
       comment: parsed.data.comment,
     })
     return NextResponse.json({ rating }, { status: 201 })
-  } catch {
-    return NextResponse.json({ error: 'duplicate_or_invalid' }, { status: 409 })
+  } catch (e) {
+    const code = e instanceof Error ? e.message : 'invalid'
+    const status =
+      code === 'order_not_found'
+        ? 404
+        : code === 'already_rated' || code === 'receipt_not_confirmed' || code === 'payment_required'
+          ? 409
+          : 403
+    return NextResponse.json({ error: code }, { status })
   }
 }

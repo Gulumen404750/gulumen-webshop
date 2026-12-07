@@ -93,6 +93,8 @@ export async function getAuctionListingPublic(id: string): Promise<
   | (PublicAuctionListing & {
       currency: string
       sellerUserId: string
+      sellerProfileId: string
+      sellerDisplayName: string
       bidIncrementHuf: number | null
       reservePriceHuf: number | null
       listingCreatedAt: Date
@@ -105,7 +107,7 @@ export async function getAuctionListingPublic(id: string): Promise<
   const row = await prisma.auctionListing.findUnique({
     where: { id },
     include: {
-      seller: { select: { userId: true } },
+      seller: { select: { userId: true, id: true, displayName: true } },
       _count: { select: { bids: true } },
       bids: { orderBy: { createdAt: 'desc' }, take: 20 },
     },
@@ -115,6 +117,8 @@ export async function getAuctionListingPublic(id: string): Promise<
     ...mapListing(row),
     currency: row.currency ?? 'HUF',
     sellerUserId: row.seller.userId,
+    sellerProfileId: row.seller.id,
+    sellerDisplayName: row.seller.displayName,
     bidIncrementHuf: row.bidIncrementHuf,
     reservePriceHuf: row.reservePriceHuf,
     listingCreatedAt: row.createdAt,
@@ -541,7 +545,17 @@ export async function getMyAuctionOrders(userId: string) {
   return prisma.auctionOrder.findMany({
     where: { buyerUserId: userId },
     orderBy: { createdAt: 'desc' },
-    include: { listing: { select: { title: true } } },
+    include: {
+      listing: {
+        select: {
+          title: true,
+          id: true,
+          sellerProfileId: true,
+          seller: { select: { userId: true } },
+        },
+      },
+      sellerRating: { select: { id: true } },
+    },
   })
 }
 
@@ -557,13 +571,28 @@ export async function createMarketplaceDispute(input: {
 
 export async function createSellerRating(input: {
   reviewerUserId: string
-  sellerProfileId: string
-  listingId: string
+  auctionOrderId: string
   stars: number
   comment?: string
 }) {
+  const { evaluateAuctionRatingEligibility, getAuctionOrderForBuyer } = await import(
+    '@/lib/auction-rating-eligibility'
+  )
+  const order = await getAuctionOrderForBuyer(input.auctionOrderId, input.reviewerUserId)
+  if (!order) throw new Error('order_not_found')
+  const gate = evaluateAuctionRatingEligibility(order, input.reviewerUserId)
+  if (!gate.ok) throw new Error(gate.code)
   if (input.stars < 1 || input.stars > 5) throw new Error('invalid_stars')
-  return prisma.sellerRating.create({ data: input })
+  return prisma.sellerRating.create({
+    data: {
+      auctionOrderId: order.id,
+      sellerProfileId: order.listing.sellerProfileId,
+      listingId: order.listing.id,
+      reviewerUserId: input.reviewerUserId,
+      stars: input.stars,
+      comment: input.comment,
+    },
+  })
 }
 
 export async function purchaseFixedPriceListing(input: {

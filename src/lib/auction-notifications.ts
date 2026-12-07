@@ -8,6 +8,7 @@ export type AuctionNotificationKind =
   | 'seller_new_bid'
   | 'sale_complete'
   | 'shipping_status'
+  | 'direct_message'
 
 export async function createAuctionNotification(input: {
   userId: string
