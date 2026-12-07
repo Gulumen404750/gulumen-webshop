@@ -23,9 +23,11 @@ function formatCountdown(endsAt: string): string {
 
 type Props = {
   listing: AuctionListingCardData
+  /** Eladói profil oldalon ne ismételjük a fejléc alatt. */
+  showSellerMeta?: boolean
 }
 
-export function AuctionListingCard({ listing }: Props) {
+export function AuctionListingCard({ listing, showSellerMeta = true }: Props) {
   const [countdown, setCountdown] = useState(() => formatCountdown(listing.endsAt))
   const isFixed = listing.saleMode === 'fixed_price'
   const hasBids = listing.bidCount > 0
@@ -136,6 +138,22 @@ export function AuctionListingCard({ listing }: Props) {
         <Link href={`/auction/${listing.id}`} className="font-semibold text-sm sm:text-base text-foreground line-clamp-2 group-hover:text-violet-500 dark:group-hover:text-violet-300">
           {listing.title}
         </Link>
+        {showSellerMeta && listing.sellerProfileId && listing.sellerName && (
+          <p className="text-xs text-muted leading-snug">
+            <Link
+              href={`/auction/seller/${listing.sellerProfileId}`}
+              className="font-medium text-violet-700 underline underline-offset-2 hover:text-violet-600 dark:text-violet-300"
+            >
+              {listing.sellerName}
+            </Link>
+            {listing.sellerRatingAvg != null && (
+              <span aria-label={`Átlag ${listing.sellerRatingAvg.toFixed(1)} csillag`}>
+                {' '}
+                ★ {listing.sellerRatingAvg.toFixed(1)}
+              </span>
+            )}
+          </p>
+        )}
         {(listing.brand || listing.size) && (
           <p className="text-xs text-muted">
             {[listing.brand, listing.size && `Méret: ${listing.size}`].filter(Boolean).join(' · ')}
@@ -151,11 +169,7 @@ export function AuctionListingCard({ listing }: Props) {
           </div>
           {!isFixed && <p className="text-xs text-muted">{listing.bidCount} licit</p>}
         </div>
-        <p className="text-xs text-muted truncate">
-          {listing.sellerName}
-          {listing.sellerRatingAvg != null ? ` ★ ${listing.sellerRatingAvg.toFixed(1)}` : ''}
-        </p>
-        <div className="flex gap-2 pt-2">
+        <div className="flex gap-2 pt-2 mt-auto">
           <Link
             href={`/auction/${listing.id}`}
             className="flex-1 text-center rounded-xl bg-violet-600 text-white text-sm font-semibold py-2"

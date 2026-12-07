@@ -40,6 +40,7 @@ export default async function AuctionSellerPublicPage({ params }: Props) {
               <li key={l.id}>
                 <Link href={`/auction/${l.id}`}>
                   <AuctionListingCard
+                    showSellerMeta={false}
                     listing={{
                       id: l.id,
                       title: l.title,
@@ -56,6 +57,7 @@ export default async function AuctionSellerPublicPage({ params }: Props) {
                       bidCount: 0,
                       saleMode: l.saleMode === 'fixed_price' ? 'fixed_price' : 'auction',
                       listingKind: 'user',
+                      sellerProfileId: profile.id,
                       sellerName: profile.displayName,
                       sellerRatingAvg: profile.averageStars,
                       category: null,
