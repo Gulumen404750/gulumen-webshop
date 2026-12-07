@@ -123,6 +123,15 @@
       "listingContextBefore": "Frage zum Angebot",
       "listingContextAfter": ""
     },
+    "emailPrefs": {
+      "title": "E-Mail-Benachrichtigungen (Auktion)",
+      "lead": "In-App-Benachrichtigungen bleiben unverändert. Transaktions-E-Mails nur an deine verifizierte Adresse.",
+      "notVerified": "Bitte bestätige deine E-Mail, um Auktions-Mails zu aktivieren.",
+      "outbidLabel": "Überboten",
+      "outbidHint": "E-Mail nur bei echtem Verlust der Führung (Auto-Gebot-Schutz zählt nicht).",
+      "endingFavoriteLabel": "Favorit endet bald",
+      "endingFavoriteHint": "Einmal, ca. 1 Stunde vor Ende, für Merkliste-Einträge."
+    },
     "detail": {
       "currencyHint": "Anzeigewährung nur zur Orientierung (Gebote in der Ursprungswährung der Auktion).",
       "displayLabel": "Anzeige",
