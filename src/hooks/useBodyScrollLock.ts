@@ -1,24 +1,15 @@
 'use client'
 
 import { useEffect } from 'react'
+import { acquireBodyScrollLock, releaseBodyScrollLock } from '@/lib/body-scroll-lock'
 
-/** Megnyitott modál / panel alatt a háttér ne görgessen és ne kapjon kattintást. */
+/** Megnyitott modál / panel alatt a háttér ne görgessen. */
 export function useBodyScrollLock(locked: boolean) {
   useEffect(() => {
     if (!locked || typeof document === 'undefined') return
-    const html = document.documentElement
-    const body = document.body
-    const prevHtml = html.style.overflow
-    const prevBody = body.style.overflow
-    const prevPad = body.style.paddingRight
-    const scrollBar = window.innerWidth - html.clientWidth
-    html.style.overflow = 'hidden'
-    body.style.overflow = 'hidden'
-    if (scrollBar > 0) body.style.paddingRight = `${scrollBar}px`
+    acquireBodyScrollLock()
     return () => {
-      html.style.overflow = prevHtml
-      body.style.overflow = prevBody
-      body.style.paddingRight = prevPad
+      releaseBodyScrollLock()
     }
   }, [locked])
 }
