@@ -102,7 +102,10 @@
       "customSizePlaceholder": "z. B. 38/40 oder M/L",
       "addBrand": "Marke hinzufügen: {name}",
       "needTitle": "Bitte einen Titel eingeben.",
-      "needDescription": "Bitte eine Beschreibung eingeben."
+      "needDescription": "Bitte eine Beschreibung eingeben.",
+      "autoTranslationDisclaimer": "Automatische Übersetzung – Abweichungen sind möglich.",
+      "viewOriginal": "Original anzeigen ({language})",
+      "viewTranslation": "Übersetzung anzeigen"
     },
     "sellerProfile": {
       "verified": "Verifizierter Verkäufer",

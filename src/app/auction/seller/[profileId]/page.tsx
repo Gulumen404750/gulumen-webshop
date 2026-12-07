@@ -6,6 +6,7 @@ import { getServerLocale } from '@/lib/server-locale'
 import { getTranslations, t } from '@/i18n/translations'
 import { AuctionSellerMessageButton } from '@/components/auction/AuctionSellerMessageButton'
 import { AuctionSellerProfileRatingPanel } from '@/components/auction/AuctionSellerProfileRatingPanel'
+import Link from 'next/link'
 import { AuctionListingCard } from '@/components/auction/AuctionListingCard'
 
 type Props = { params: { profileId: string } }
@@ -107,28 +108,32 @@ export default async function AuctionSellerPublicPage({ params }: Props) {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {profile.listings.map((l) => (
               <li key={l.id}>
-                <AuctionListingCard
-                  listing={{
-                    id: l.id,
-                    title: l.title,
-                    coverImage: l.coverImage,
-                    images: l.coverImage ? [l.coverImage] : [],
-                    brand: null,
-                    size: null,
-                    conditionLabel: null,
-                    currentPriceHuf: l.currentPriceHuf,
-                    startPriceHuf: l.startPriceHuf,
-                    bidIncrementHuf: null,
-                    buyNowPriceHuf: null,
-                    endsAt: typeof l.endsAt === 'string' ? l.endsAt : l.endsAt.toISOString(),
-                    bidCount: 0,
-                    saleMode: l.saleMode === 'fixed_price' ? 'fixed_price' : 'auction',
-                    listingKind: 'user',
-                    sellerName: profile.displayName,
-                    sellerRatingAvg: profile.averageStars,
-                    category: null,
-                  }}
-                />
+                <Link href={`/auction/${l.id}`}>
+                  <AuctionListingCard
+                    showSellerMeta={false}
+                    listing={{
+                      id: l.id,
+                      title: l.title,
+                      coverImage: l.coverImage,
+                      images: l.coverImage ? [l.coverImage] : [],
+                      brand: null,
+                      size: null,
+                      conditionLabel: null,
+                      currentPriceHuf: l.currentPriceHuf,
+                      startPriceHuf: l.startPriceHuf,
+                      bidIncrementHuf: null,
+                      buyNowPriceHuf: null,
+                      endsAt: typeof l.endsAt === 'string' ? l.endsAt : l.endsAt.toISOString(),
+                      bidCount: 0,
+                      saleMode: l.saleMode === 'fixed_price' ? 'fixed_price' : 'auction',
+                      listingKind: 'user',
+                      sellerProfileId: profile.id,
+                      sellerName: profile.displayName,
+                      sellerRatingAvg: profile.averageStars,
+                      category: null,
+                    }}
+                  />
+                </Link>
               </li>
             ))}
           </ul>

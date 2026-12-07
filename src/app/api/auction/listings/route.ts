@@ -8,7 +8,7 @@ import { getFreeShippingRulesFromDb } from '@/lib/shipping/free-shipping-setting
 import { mergeFreeShippingRules } from '@/lib/shipping/free-shipping-settings'
 import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 import { auctionExperienceOpenForRequest } from '@/lib/auction-access'
-import { ensureAuctionListingTranslations } from '@/lib/auction-listing-translate'
+import { scheduleAuctionListingTranslations } from '@/lib/auction-listing-translate'
 import { getIdempotencyKey, getIdempotentResponse, setIdempotentResponse } from '@/lib/idempotency'
 
 export async function GET(request: Request) {
@@ -137,8 +137,8 @@ export async function POST(request: Request) {
     }
   }
 
-  const translations = await ensureAuctionListingTranslations(listing.id)
-  const responseBody = { listing, translations }
+  scheduleAuctionListingTranslations(listing.id)
+  const responseBody = { listing, translations: { status: 'scheduled' as const } }
   if (idemStoreKey) {
     await setIdempotentResponse(idemStoreKey, responseBody, 201)
   }

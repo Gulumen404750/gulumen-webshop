@@ -19,6 +19,7 @@ function card(id: string, title: string): AuctionListingCardData {
     endsAt: new Date().toISOString(),
     bidCount: 0,
     listingKind: 'user',
+    sellerProfileId: 'seller-test',
     sellerName: 'S',
     sellerRatingAvg: null,
     category: null,
