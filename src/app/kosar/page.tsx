@@ -16,6 +16,7 @@ import { useToast } from '@/context/ToastContext'
 import { useEuroRate } from '@/context/EuroRateContext'
 import { useDisplayMoney } from '@/hooks/useDisplayMoney'
 import { useLuckySpin } from '@/hooks/useLuckySpin'
+import { useAuctionBlockedShopProducts } from '@/hooks/useAuctionBlockedShopProducts'
 import { usePointWallet } from '@/hooks/usePointWallet'
 import { CheckoutSourcingModal } from '@/components/CheckoutSourcingModal'
 import { CartEmptyState } from '@/components/empty-states/CartEmptyState'
@@ -84,9 +85,21 @@ export default function CartPage() {
     }
   }, [luckySpinData, userId])
 
+  const cartProductIdsForBlock = useMemo(
+    () => [...new Set([...items.map((i) => i.productId), ...(luckySpinRecord?.productIds ?? [])])],
+    [items, luckySpinRecord]
+  )
+  const { blocked: luckySpinBlockedProductIds } = useAuctionBlockedShopProducts(
+    cartProductIdsForBlock,
+    Boolean(userId)
+  )
+
   const spinProductIds = useMemo(
-    () => new Set(luckySpinRecord?.productIds ?? []),
-    [luckySpinRecord]
+    () =>
+      new Set(
+        (luckySpinRecord?.productIds ?? []).filter((id) => !luckySpinBlockedProductIds.has(id))
+      ),
+    [luckySpinRecord, luckySpinBlockedProductIds]
   )
 
   const isPromoItem = useCallback(
@@ -146,8 +159,9 @@ export default function CartPage() {
       coupon: cartCouponInputs.coupon,
       abandonedCart: cartCouponInputs.abandonedCart,
       luckySpin: luckySpinRecord,
+      luckySpinBlockedProductIds,
     })
-  }, [items, getProductById, luckySpinRecord, locale, cartCouponInputs])
+  }, [items, getProductById, luckySpinRecord, locale, cartCouponInputs, luckySpinBlockedProductIds])
 
   const {
     subtotalHuf,

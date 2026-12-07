@@ -349,7 +349,8 @@ export function computeLuckySpinDiscount(
   items: CartItemForDiscount[],
   spin: LuckySpinRecord | null,
   now: Date = new Date(),
-  usePoints = false
+  usePoints = false,
+  blockedProductIds: ReadonlySet<string> = new Set()
 ): LuckySpinDiscountResult {
   const empty: LuckySpinDiscountResult = {
     active: false,
@@ -367,8 +368,7 @@ export function computeLuckySpinDiscount(
 
   for (const item of items) {
     if (!spinSet.has(item.productId)) continue
-    const lockedPrice = spin.priceSnapshot?.[item.productId]
-    const unitPrice = lockedPrice != null && lockedPrice > 0 ? lockedPrice : item.priceHuf
+    if (blockedProductIds.has(item.productId)) continue
     qualifyingItemCount += item.qty
   }
 
@@ -380,6 +380,7 @@ export function computeLuckySpinDiscount(
 
   for (const item of items) {
     if (!spinSet.has(item.productId)) continue
+    if (blockedProductIds.has(item.productId)) continue
     const lockedPrice = spin.priceSnapshot?.[item.productId]
     const unitPrice = lockedPrice != null && lockedPrice > 0 ? lockedPrice : item.priceHuf
     discountHuf += Math.round(unitPrice * item.qty * discountPercent)

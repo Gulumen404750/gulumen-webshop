@@ -573,6 +573,38 @@ describe('computeCheckoutTotals', () => {
     expect(totals.merchandiseTotalHuf).toBe(19_000)
   })
 
+  it('blocks Lucky Spin discount on auction-linked shop product ids', () => {
+    const spin = {
+      id: 'spin-1',
+      userId: 'u1',
+      weekId: '2026-W01',
+      productIds: ['shop-a', 'shop-b'],
+      priceSnapshot: { 'shop-a': 10_000, 'shop-b': 5_000 },
+      generatedAt: new Date('2026-01-01'),
+      expiresAt: new Date('2099-01-01'),
+    }
+    const lines = [
+      line('shop-a', 1, 10_000, 'stock'),
+      line('shop-b', 1, 5_000, 'stock'),
+    ]
+    const blocked = new Set(['shop-b'])
+    const totals = computeCheckoutTotals({
+      lines,
+      coupon: { percent: 0 },
+      luckySpin: spin,
+      luckySpinBlockedProductIds: blocked,
+    })
+    expect(totals.luckySpin.qualifyingItemCount).toBe(1)
+    expect(totals.luckySpinDiscountHuf).toBeGreaterThan(0)
+    const withoutAuctionLine = computeCheckoutTotals({
+      lines: [line('shop-a', 1, 10_000, 'stock')],
+      coupon: { percent: 0 },
+      luckySpin: spin,
+      luckySpinBlockedProductIds: blocked,
+    })
+    expect(withoutAuctionLine.luckySpinDiscountHuf).toBe(totals.luckySpinDiscountHuf)
+  })
+
   it('skips Lucky Spin when points are the chosen extra', () => {
     const spin = {
       id: 'spin-1',

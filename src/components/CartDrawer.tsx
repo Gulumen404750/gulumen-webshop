@@ -12,6 +12,7 @@ import { useDisplayMoney } from '@/hooks/useDisplayMoney'
 import { useAuth } from '@/context/AuthContext'
 import { useCatCoupon } from '@/context/CatCouponContext'
 import { useLuckySpin } from '@/hooks/useLuckySpin'
+import { useAuctionBlockedShopProducts } from '@/hooks/useAuctionBlockedShopProducts'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { CheckoutSourcingModal } from '@/components/CheckoutSourcingModal'
 import {
@@ -62,9 +63,21 @@ export function CartDrawer({ isOpen, onClose }: Props) {
     }
   }, [luckySpinData, userId])
 
+  const cartProductIdsForBlock = useMemo(
+    () => [...new Set([...items.map((i) => i.productId), ...(luckySpinRecord?.productIds ?? [])])],
+    [items, luckySpinRecord]
+  )
+  const { blocked: luckySpinBlockedProductIds } = useAuctionBlockedShopProducts(
+    cartProductIdsForBlock,
+    Boolean(userId)
+  )
+
   const spinProductIds = useMemo(
-    () => new Set(luckySpinRecord?.productIds ?? []),
-    [luckySpinRecord]
+    () =>
+      new Set(
+        (luckySpinRecord?.productIds ?? []).filter((id) => !luckySpinBlockedProductIds.has(id))
+      ),
+    [luckySpinRecord, luckySpinBlockedProductIds]
   )
 
   const cartCouponInputs = useMemo(
@@ -97,8 +110,9 @@ export function CartDrawer({ isOpen, onClose }: Props) {
       coupon: cartCouponInputs.coupon,
       abandonedCart: cartCouponInputs.abandonedCart,
       luckySpin: luckySpinRecord,
+      luckySpinBlockedProductIds,
     })
-  }, [items, getProductById, luckySpinRecord, locale, cartCouponInputs])
+  }, [items, getProductById, luckySpinRecord, locale, cartCouponInputs, luckySpinBlockedProductIds])
 
   const {
     subtotalHuf,

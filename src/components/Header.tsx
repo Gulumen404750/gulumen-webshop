@@ -504,7 +504,7 @@ export function Header() {
                 </li>
                 <li>
                   <Link
-                    href="/kedvencek"
+                    href="/kedvencek?tab=shop"
                     className="flex items-center gap-2 px-3 py-3 rounded-lg text-sm font-medium text-foreground hover:bg-[var(--border)]"
                     onClick={closeMobileNav}
                   >

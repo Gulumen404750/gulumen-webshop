@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState, useRef, useEffect } from 'react'
-import { Search, Bell, User, Menu, X } from 'lucide-react'
+import { Search, Bell, User, Menu, X, Heart } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { GulumenChannelSwitcher } from '@/components/channel/GulumenChannelSwitcher'
 import { GulumenLogo } from '@/components/GulumenLogo'
@@ -13,6 +13,8 @@ import { LOCALES, type Locale } from '@/i18n/locales'
 import { ThemePreferenceMenu } from '@/components/ThemePreferenceMenu'
 import { useSyncSiteHeaderHeight } from '@/hooks/useSyncSiteHeaderHeight'
 import { AuctionBetaBanner } from '@/components/auction/AuctionBetaBanner'
+import { WishlistNavLink } from '@/components/WishlistNavLink'
+import { wishlistPageHref } from '@/lib/wishlist-page-tabs'
 
 export function AuctionHeader() {
   const pathname = usePathname()
@@ -165,6 +167,11 @@ export function AuctionHeader() {
                 </ul>
               )}
             </div>
+            <WishlistNavLink
+              tab="auction"
+              className="hidden md:flex p-2 rounded-lg text-muted hover:text-violet-500"
+              onNavigate={() => setMenuOpen(false)}
+            />
             <Link href="/profil/aukcio/ertesitesek" className="p-2 rounded-lg text-muted hover:text-violet-500" aria-label={t('auction.nav.notifications')}>
               <Bell className="w-5 h-5" />
             </Link>
@@ -209,6 +216,14 @@ export function AuctionHeader() {
               {t(item.labelKey)}
             </Link>
           ))}
+          <Link
+            href={wishlistPageHref('auction')}
+            className="flex items-center gap-2 py-3 text-sm font-medium"
+            onClick={() => setMenuOpen(false)}
+          >
+            <Heart className="w-5 h-5" />
+            {t('wishlist.title')}
+          </Link>
           <Link href="/auction/create?new=1" className="block py-3 text-center rounded-xl bg-violet-600 text-white font-semibold">
             {t('auction.cta.sell')}
           </Link>

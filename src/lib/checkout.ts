@@ -458,6 +458,8 @@ export type ComputeCheckoutTotalsParams = {
     carrierId?: ShippingCarrierId
     rules?: FreeShippingRulesConfig
   }
+  /** Webshop Szerencsekerék nem érvényesül ezekre (aukcióhoz kötött shopProductId). */
+  luckySpinBlockedProductIds?: ReadonlySet<string>
 }
 
 /**
@@ -473,13 +475,26 @@ export function computeCheckoutTotals(params: ComputeCheckoutTotalsParams): Chec
     now = new Date(),
     abandonedCart,
     shippingQuote,
+    luckySpinBlockedProductIds = new Set(),
   } = params
-  const lines = applyLuckySpinLockedPrices(rawLines, luckySpin)
+  const effectiveLuckySpin =
+    luckySpin && luckySpinBlockedProductIds.size > 0
+      ? {
+          ...luckySpin,
+          productIds: luckySpin.productIds.filter((id) => !luckySpinBlockedProductIds.has(id)),
+          priceSnapshot: Object.fromEntries(
+            Object.entries(luckySpin.priceSnapshot ?? {}).filter(
+              ([id]) => !luckySpinBlockedProductIds.has(id)
+            )
+          ),
+        }
+      : luckySpin
+  const lines = applyLuckySpinLockedPrices(rawLines, effectiveLuckySpin)
 
   const subtotalHuf = lineSubtotalHuf(lines)
   const loyaltyFraction = capLoyaltyPercent(loyaltyPercent ?? 0)
   const loyaltyDiscountHuf = loyaltyFraction > 0 ? roundHuf(subtotalHuf * loyaltyFraction) : 0
-  const spinProductIds = new Set(luckySpin?.productIds ?? [])
+  const spinProductIds = new Set(effectiveLuckySpin?.productIds ?? [])
   const fullPriceSubtotal = lineSubtotalHuf(filterLinesBySpin(lines, spinProductIds, false))
   const afterLoyaltyHuf = Math.max(0, subtotalHuf - loyaltyDiscountHuf)
   const hasCouponExtra = hasCouponExtraDiscount(coupon)
@@ -536,7 +551,13 @@ export function computeCheckoutTotals(params: ComputeCheckoutTotalsParams): Chec
     qty: l.qty,
     priceHuf: l.priceHuf,
   }))
-  const luckySpinResult = computeLuckySpinDiscount(discountItems, luckySpin, now, false)
+  const luckySpinResult = computeLuckySpinDiscount(
+    discountItems,
+    effectiveLuckySpin,
+    now,
+    false,
+    luckySpinBlockedProductIds
+  )
   const applyLuckySpin = luckySpinResult.active && !hasCouponExtra && !wantsPoints
   const luckySpinDiscountHuf =
     !applyLuckySpin
