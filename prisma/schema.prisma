@@ -147,6 +147,10 @@ model User {
   auctionEmailOutbidEnabled Boolean @default(false)
   /// E-mail: kedvenc aukció 1 órával lejárat előtt (egyszer / hirdetés).
   auctionEmailEndingFavoriteEnabled Boolean @default(false)
+  /// Aukciós piactér feltételeinek elfogadása (licit / hirdetés / aukciós vásárlás előtt kötelező).
+  auctionTermsAcceptedAt DateTime?
+  /// Elfogadott aukciós feltételek verziója (pl. `2026-12-07`).
+  auctionTermsVersion String?
   passwordHash String?  // null = OAuth (pl. Google) felhasználó
   name      String?
   /// A chatben / profilon megjelenő avatar az admin alapkészletéből.

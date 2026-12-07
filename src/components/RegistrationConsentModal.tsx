@@ -3,11 +3,18 @@
 import { useEffect, useState } from 'react'
 import { useLocale } from '@/context/LocaleContext'
 import { RegistrationConsentFields } from '@/components/RegistrationConsentFields'
+import { RegistrationAuctionSection } from '@/components/auction/RegistrationAuctionSection'
 import { localeNoticeText, type LocaleNotice } from '@/lib/locale-notice'
 
 type Props = {
   open: boolean
-  onConfirm: (result: { acceptPrivacy: true; acceptOffers: boolean }) => void
+  onConfirm: (result: {
+    acceptPrivacy: true
+    acceptOffers: boolean
+    acceptAuctionTerms: boolean
+    auctionEmailOutbid: boolean
+    auctionEmailEndingFavorite: boolean
+  }) => void
 }
 
 /**
@@ -18,12 +25,18 @@ export function RegistrationConsentModal({ open, onConfirm }: Props) {
   const { t } = useLocale()
   const [acceptPrivacy, setAcceptPrivacy] = useState(false)
   const [acceptOffers, setAcceptOffers] = useState(false)
+  const [acceptAuctionTerms, setAcceptAuctionTerms] = useState(false)
+  const [auctionEmailOutbid, setAuctionEmailOutbid] = useState(false)
+  const [auctionEmailEndingFavorite, setAuctionEmailEndingFavorite] = useState(false)
   const [error, setError] = useState<LocaleNotice | null>(null)
 
   useEffect(() => {
     if (!open) return
     setAcceptPrivacy(false)
     setAcceptOffers(false)
+    setAcceptAuctionTerms(false)
+    setAuctionEmailOutbid(false)
+    setAuctionEmailEndingFavorite(false)
     setError(null)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -40,7 +53,13 @@ export function RegistrationConsentModal({ open, onConfirm }: Props) {
       setError({ key: 'register.errorPrivacy' })
       return
     }
-    onConfirm({ acceptPrivacy: true, acceptOffers })
+    onConfirm({
+      acceptPrivacy: true,
+      acceptOffers,
+      acceptAuctionTerms,
+      auctionEmailOutbid,
+      auctionEmailEndingFavorite,
+    })
   }
 
   return (
@@ -64,6 +83,15 @@ export function RegistrationConsentModal({ open, onConfirm }: Props) {
             acceptOffers={acceptOffers}
             onPrivacyChange={setAcceptPrivacy}
             onOffersChange={setAcceptOffers}
+          />
+          <RegistrationAuctionSection
+            idPrefix="consent-modal"
+            acceptAuctionTerms={acceptAuctionTerms}
+            auctionEmailOutbid={auctionEmailOutbid}
+            auctionEmailEndingFavorite={auctionEmailEndingFavorite}
+            onAcceptAuctionTermsChange={setAcceptAuctionTerms}
+            onOutbidEmailChange={setAuctionEmailOutbid}
+            onEndingFavoriteEmailChange={setAuctionEmailEndingFavorite}
           />
           {error && (
             <p className="text-sm text-red-600 dark:text-red-400" role="alert">

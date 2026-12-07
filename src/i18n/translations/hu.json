@@ -136,6 +136,21 @@
       "endingFavoriteLabel": "Hamarosan lejár egy kedvenced",
       "endingFavoriteHint": "Egyszer, kb. 1 órával lejárat előtt, ha kedvencnek jelölted a hirdetést."
     },
+    "terms": {
+      "pageTitle": "Gulumen Aukció feltételei",
+      "versionLabel": "Verzió",
+      "intro": "Ezek a feltételek a Gulumen Aukció piactér használatára vonatkoznak (licit, eladás, megnyert tétel kifizetése). A webshop vásárlást külön ÁSZF szabályozza.",
+      "bulletBrowse": "Böngészhetsz és kedvenceket jelölhetsz bejelentkezés után is anélkül, hogy elfogadnád a feltételeket.",
+      "bulletTransact": "Hirdetés feladásához, licitáláshoz és aukciós vásárláshoz egyszer el kell fogadnod az aktuális feltételeket.",
+      "bulletFees": "A díjak és jutalékok a hirdetés és a fizetés lépéseinél jelennek meg.",
+      "bulletDisputes": "Viták esetén a kapcsolat űrlapon és az ügyfélszolgálaton keresztül jelezhetsz.",
+      "legalDraftNotice": "Ez a szöveg ügyvédi ellenőrzésre váró tájékoztató; a jogi véglegesítés folyamatban van.",
+      "modalTitle": "Aukciós feltételek",
+      "modalLead": "A licitáláshoz, hirdetéshez vagy aukciós vásárláshoz fogadd el a Gulumen Aukció feltételeit. A böngészéshez nem kell elfogadnod.",
+      "acceptBtn": "Elfogadom és folytatom",
+      "mustCheck": "Jelöld be, hogy elfogadod a feltételeket.",
+      "saveFailed": "Az elfogadás mentése nem sikerült. Próbáld újra."
+    },
     "messages": {
       "pageTitle": "Privát üzenetek",
       "pageLead": "Végpontok közötti titkosítás – a szerver csak titkosított csomagot tárol.",
@@ -208,7 +223,8 @@
         "bid_storage_failed": "A licit mentése technikai hiba miatt sikertelen. Próbáld újra később.",
         "proxy_failed": "A robot licit beállítása sikertelen.",
         "proxy_max_too_low": "Az automatikus maximum túl alacsony. Növeld legalább a következő megengedett licit összegére.",
-        "bid_failed": "A licit sikertelen. Próbáld újra."
+        "bid_failed": "A licit sikertelen. Próbáld újra.",
+        "auction_terms_required": "A licitáláshoz, hirdetéshez és aukciós vásárláshoz fogadd el a Gulumen Aukció feltételeit."
       }
     },
     "hero": {
@@ -726,7 +742,12 @@
     "errorOffers": "A kuponhoz jelöld be a termékajánlatok elfogadását.",
     "couponGranted": "✅ Egyszeri kedvezménykupon aktiválva! A kosárban automatikusan érvényesül az első vásárlásnál.",
     "withGoogle": "Regisztráció Google-lel",
-    "termsLink": "ÁSZF"
+    "termsLink": "ÁSZF",
+    "auctionSectionTitle": "Gulumen Aukció (opcionális most)",
+    "auctionTermsCheckbox": "Elfogadom a Gulumen Aukció feltételeit",
+    "auctionTermsLink": "Aukciós feltételek",
+    "auctionTermsHint": "Ha most nem pipálod be, később az első licitnél, hirdetésnél vagy aukciós vásárlásnál kérjük egyszer.",
+    "auctionEmailTitle": "Aukciós e-mail értesítések (opcionális)"
   },
   "aiTrainingConsent": {
     "title": "Segíts fejleszteni a GULUMEN AI-t!",

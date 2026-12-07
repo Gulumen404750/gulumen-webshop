@@ -133,6 +133,21 @@
       "endingFavoriteLabel": "Favorite ending soon",
       "endingFavoriteHint": "Once, about 1 hour before end, for watchlisted listings."
     },
+    "terms": {
+      "pageTitle": "Gulumen Auction terms",
+      "versionLabel": "Version",
+      "intro": "These terms apply to the Gulumen Auction marketplace (bidding, selling, paying for won items). Webshop purchases are covered by separate shop terms.",
+      "bulletBrowse": "You may browse and watchlist without accepting auction terms.",
+      "bulletTransact": "Listing, bidding, and auction purchases require accepting the current terms once.",
+      "bulletFees": "Fees and commissions are shown when listing and at payment.",
+      "bulletDisputes": "For disputes, contact us via the support form and customer service.",
+      "legalDraftNotice": "This is an informational draft pending legal review.",
+      "modalTitle": "Auction terms",
+      "modalLead": "Accept Gulumen Auction terms to bid, list, or buy. Browsing does not require acceptance.",
+      "acceptBtn": "I accept and continue",
+      "mustCheck": "Check the box to accept the terms.",
+      "saveFailed": "Could not save acceptance. Please try again."
+    },
     "messages": {
       "pageTitle": "Private messages",
       "pageLead": "End-to-end encryption – the server only stores encrypted payloads.",
@@ -205,7 +220,8 @@
         "bid_storage_failed": "Could not save your bid due to a technical error. Try again later.",
         "proxy_failed": "Could not set auto-bid.",
         "proxy_max_too_low": "Auto-bid maximum too low. Raise it to at least the next allowed bid.",
-        "bid_failed": "Bid failed. Please try again."
+        "bid_failed": "Bid failed. Please try again.",
+        "auction_terms_required": "Accept Gulumen Auction terms to bid, list, or buy in the auction."
       }
     },
     "hero": {
@@ -758,7 +774,12 @@
     "errorOffers": "Please accept product offers to activate the coupon.",
     "couponGranted": "✅ One-time coupon activated! It applies automatically in your cart on your first purchase.",
     "withGoogle": "Sign up with Google",
-    "termsLink": "Terms"
+    "termsLink": "Terms",
+    "auctionSectionTitle": "Gulumen Auction (optional for now)",
+    "auctionTermsCheckbox": "I accept the Gulumen Auction terms",
+    "auctionTermsLink": "Auction terms",
+    "auctionTermsHint": "If you skip this now, we will ask once before your first bid, listing, or auction purchase.",
+    "auctionEmailTitle": "Auction email alerts (optional)"
   },
   "aiTrainingConsent": {
     "title": "Help improve GULUMEN AI!",

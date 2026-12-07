@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AuctionBetaActionNotice } from '@/components/auction/AuctionBetaActionNotice'
+import { useAuctionTermsRetry } from '@/context/AuctionTermsContext'
 
 export function AuctionFixedPriceBuyPanel({
   listingId,
@@ -14,6 +15,7 @@ export function AuctionFixedPriceBuyPanel({
   status: string
 }) {
   const router = useRouter()
+  const retryOnTerms = useAuctionTermsRetry()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
@@ -31,7 +33,8 @@ export function AuctionFixedPriceBuyPanel({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data.code ?? 'purchase_failed')
+        if (await retryOnTerms(res, data, purchase)) return
+        setError(data.code ?? data.error ?? 'purchase_failed')
         return
       }
       setDone(true)

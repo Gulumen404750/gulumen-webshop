@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { setAuctionAutoBid } from '@/lib/auction-service'
-import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
+import { blockAuctionActionWithoutTerms, blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 import { auctionBidErrorBody } from '@/lib/auction-bid-user-message'
 
 type Params = { params: { id: string } }
@@ -17,6 +17,8 @@ export async function PUT(request: Request, { params }: Params) {
   if (!userId) {
     return NextResponse.json(auctionBidErrorBody('session_user_missing'), { status: 401 })
   }
+  const termsBlock = await blockAuctionActionWithoutTerms(userId)
+  if (termsBlock) return termsBlock
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
   const maxAmountHuf = Number(body?.maxAmountHuf)

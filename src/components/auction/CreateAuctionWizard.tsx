@@ -16,6 +16,7 @@ import {
   type ListingProductDraft,
 } from '@/components/auction/AuctionListingProductStep'
 import { useLocale } from '@/context/LocaleContext'
+import { useAuctionTermsRetry } from '@/context/AuctionTermsContext'
 import { colorLabel, conditionLabel } from '@/lib/auction-listing-taxonomy'
 import {
   AUCTION_CREATE_DRAFT_KEY,
@@ -129,6 +130,7 @@ export function CreateAuctionWizard() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { t, locale } = useLocale()
+  const retryOnTerms = useAuctionTermsRetry()
   const [step, setStep] = useState(0)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<Draft>(emptyDraft)
@@ -383,12 +385,14 @@ export function CreateAuctionWizard() {
     }
     const data: {
       error?: string
+      code?: string
       wizardStep?: number
       field?: AuctionListingProductField
       listing?: { id: string }
     } = await res.json()
     if (!res.ok) {
-      const code = data.error ?? 'publish_failed'
+      if (await retryOnTerms(res, data, publish)) return
+      const code = data.error ?? data.code ?? 'publish_failed'
       const target =
         typeof data.wizardStep === 'number'
           ? { wizardStep: data.wizardStep, field: data.field }

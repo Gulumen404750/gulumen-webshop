@@ -13,6 +13,7 @@ import {
 } from '@/lib/user-email'
 import { grantBirthdayCouponForUser, isBirthdayToday, parseBirthDateInput } from '@/lib/birthday-coupon'
 import { rateLimit } from '@/lib/rate-limit'
+import { AUCTION_TERMS_VERSION } from '@/lib/auction-terms'
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -20,6 +21,9 @@ const registerSchema = z.object({
   name: z.string().max(200).optional(),
   acceptOffers: z.boolean().optional(),
   birthDate: z.union([z.string(), z.null()]).optional(),
+  acceptAuctionTerms: z.boolean().optional(),
+  auctionEmailOutbid: z.boolean().optional(),
+  auctionEmailEndingFavorite: z.boolean().optional(),
 })
 
 const EMAIL_ALREADY_REGISTERED = 'Ezzel az e-mail címmel már regisztráltak. Jelentkezz be.'
@@ -47,7 +51,16 @@ export async function POST(request: Request) {
       { status: 400 }
     )
   }
-  const { email, password, name, acceptOffers, birthDate: birthDateRaw } = parsed.data
+  const {
+    email,
+    password,
+    name,
+    acceptOffers,
+    birthDate: birthDateRaw,
+    acceptAuctionTerms,
+    auctionEmailOutbid,
+    auctionEmailEndingFavorite,
+  } = parsed.data
   const emailNorm = normalizeEmail(email)
   const birthParsed = parseBirthDateInput(birthDateRaw)
   if (birthParsed === 'invalid') {
@@ -76,6 +89,14 @@ export async function POST(request: Request) {
             marketingOptInAt: wantsMarketing ? now : null,
             marketingOptInSource: wantsMarketing ? 'registration' : null,
             emailVerifiedAt: now,
+            auctionEmailOutbidEnabled: auctionEmailOutbid === true,
+            auctionEmailEndingFavoriteEnabled: auctionEmailEndingFavorite === true,
+            ...(acceptAuctionTerms === true
+              ? {
+                  auctionTermsAcceptedAt: now,
+                  auctionTermsVersion: AUCTION_TERMS_VERSION,
+                }
+              : {}),
           },
         })
       } catch (createError) {

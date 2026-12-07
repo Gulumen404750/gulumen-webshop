@@ -16,28 +16,34 @@ test.describe('Kedvencek', () => {
     await page.goto(`/termek/${TEST_LIKE_PRODUCT_SLUG}`)
     await dismissDealPopup(page)
 
-    const likeButton = page.locator('button.text-sm.font-medium.text-accent').filter({ hasText: 'Kedvencekhez' })
+    // Több „Kedvencekhez” gomb is lehet (kapcsolódó kártyák) — DOM-ban az első a fő termék melletti.
+    const likeButton = page.getByRole('main').getByRole('button', { name: 'Kedvencekhez' }).first()
+    const unlikeButton = page
+      .getByRole('main')
+      .getByRole('button', { name: 'Eltávolítás a kedvencekből' })
+      .first()
     await expect(likeButton).toBeVisible()
 
     const likeResponse = page.waitForResponse(
-      (res) => res.url().includes('/like') && res.request().method() === 'POST' && res.ok()
+      (res) => /\/api\/products\/[^/]+\/like$/.test(res.url()) && res.request().method() === 'POST' && res.ok(),
+      { timeout: 20_000 }
     )
     await likeButton.click()
     await likeResponse
 
-    await expect(
-      page.locator('button.text-sm.font-medium.text-accent').filter({ hasText: 'Eltávolítás a kedvencekből' })
-    ).toBeVisible()
+    await expect(unlikeButton).toBeVisible()
 
     const unlikeResponse = page.waitForResponse(
-      (res) => res.url().includes('/like') && res.request().method() === 'POST' && res.ok()
+      (res) => /\/api\/products\/[^/]+\/like$/.test(res.url()) && res.request().method() === 'POST' && res.ok(),
+      { timeout: 20_000 }
     )
-    await page.locator('button.text-sm.font-medium.text-accent').filter({ hasText: 'Eltávolítás a kedvencekből' }).click()
+    await unlikeButton.click()
     await unlikeResponse
     await expect(likeButton).toBeVisible()
 
     const likeAgainResponse = page.waitForResponse(
-      (res) => res.url().includes('/like') && res.request().method() === 'POST' && res.ok()
+      (res) => /\/api\/products\/[^/]+\/like$/.test(res.url()) && res.request().method() === 'POST' && res.ok(),
+      { timeout: 20_000 }
     )
     await likeButton.click()
     await likeAgainResponse

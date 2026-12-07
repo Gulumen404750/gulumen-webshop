@@ -14,6 +14,7 @@ import {
   hasRegistrationConsent,
   markRegistrationConsent,
 } from '@/lib/registration-consent'
+import { applyRegistrationAuctionPreferencesClient } from '@/lib/registration-auction-preferences-client'
 
 /**
  * Google első belépésnél (új fiók): kötelező ÁSZF modal, ha még nem fogadták el.
@@ -48,6 +49,11 @@ export function NewUserConsentGate() {
       if (pending.acceptOffers) {
         claimRegistrationCoupon(userId)
       }
+      void applyRegistrationAuctionPreferencesClient({
+        acceptAuctionTerms: pending.acceptAuctionTerms,
+        auctionEmailOutbid: pending.auctionEmailOutbid,
+        auctionEmailEndingFavorite: pending.auctionEmailEndingFavorite,
+      })
       clearGoogleAuthPending()
       setNeedsConsent(false)
       return
@@ -56,12 +62,28 @@ export function NewUserConsentGate() {
     setNeedsConsent(true)
   }, [authChecked, userId, isNewUser, claimRegistrationCoupon])
 
-  const handleConfirm = ({ acceptOffers }: { acceptPrivacy: true; acceptOffers: boolean }) => {
+  const handleConfirm = ({
+    acceptOffers,
+    acceptAuctionTerms,
+    auctionEmailOutbid,
+    auctionEmailEndingFavorite,
+  }: {
+    acceptPrivacy: true
+    acceptOffers: boolean
+    acceptAuctionTerms: boolean
+    auctionEmailOutbid: boolean
+    auctionEmailEndingFavorite: boolean
+  }) => {
     if (!userId) return
     markRegistrationConsent(userId, acceptOffers)
     if (acceptOffers) {
       claimRegistrationCoupon(userId)
     }
+    void applyRegistrationAuctionPreferencesClient({
+      acceptAuctionTerms,
+      auctionEmailOutbid,
+      auctionEmailEndingFavorite,
+    })
     clearGoogleAuthPending()
     setNeedsConsent(false)
   }

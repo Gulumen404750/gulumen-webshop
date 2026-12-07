@@ -8,6 +8,7 @@ import { useCatCoupon } from '@/context/CatCouponContext'
 import { useLocale } from '@/context/LocaleContext'
 import { GoogleSignInButton } from '@/components/GoogleSignInButton'
 import { RegistrationConsentFields } from '@/components/RegistrationConsentFields'
+import { RegistrationAuctionSection } from '@/components/auction/RegistrationAuctionSection'
 import { localeNoticeText, type LocaleNotice } from '@/lib/locale-notice'
 
 function safeNextPath(): string | null {
@@ -27,6 +28,9 @@ export default function RegistrationPage() {
   const [name, setName] = useState('')
   const [acceptPrivacy, setAcceptPrivacy] = useState(false)
   const [acceptOffers, setAcceptOffers] = useState(false)
+  const [acceptAuctionTerms, setAcceptAuctionTerms] = useState(false)
+  const [auctionEmailOutbid, setAuctionEmailOutbid] = useState(false)
+  const [auctionEmailEndingFavorite, setAuctionEmailEndingFavorite] = useState(false)
   const [birthDate, setBirthDate] = useState('')
   const [error, setError] = useState<LocaleNotice | null>(null)
   const [couponGranted, setCouponGranted] = useState(false)
@@ -50,6 +54,9 @@ export default function RegistrationPage() {
     await loginWithGoogle({
       acceptPrivacy: true,
       ...(acceptOffers ? { acceptOffers: true } : {}),
+      ...(acceptAuctionTerms ? { acceptAuctionTerms: true } : {}),
+      ...(auctionEmailOutbid ? { auctionEmailOutbid: true } : {}),
+      ...(auctionEmailEndingFavorite ? { auctionEmailEndingFavorite: true } : {}),
       callbackUrl:
         typeof window !== 'undefined'
           ? `${window.location.origin}${safeNextPath() || '/termekek'}`
@@ -79,7 +86,12 @@ export default function RegistrationPage() {
       password,
       name.trim() || undefined,
       acceptOffers,
-      birthDate.trim() || null
+      birthDate.trim() || null,
+      {
+        acceptAuctionTerms,
+        auctionEmailOutbid,
+        auctionEmailEndingFavorite,
+      }
     )
     if (!result.ok) {
       setError({
@@ -190,6 +202,16 @@ export default function RegistrationPage() {
           acceptOffers={acceptOffers}
           onPrivacyChange={setAcceptPrivacy}
           onOffersChange={setAcceptOffers}
+        />
+
+        <RegistrationAuctionSection
+          idPrefix="reg"
+          acceptAuctionTerms={acceptAuctionTerms}
+          auctionEmailOutbid={auctionEmailOutbid}
+          auctionEmailEndingFavorite={auctionEmailEndingFavorite}
+          onAcceptAuctionTermsChange={setAcceptAuctionTerms}
+          onOutbidEmailChange={setAuctionEmailOutbid}
+          onEndingFavoriteEmailChange={setAuctionEmailEndingFavorite}
         />
 
         {error && (

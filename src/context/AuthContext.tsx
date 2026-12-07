@@ -13,6 +13,9 @@ export type GoogleAuthOptions = {
   acceptPrivacy?: boolean
   /** Új regisztráció: opcionális 10% kupon + ajánlat e-mailek */
   acceptOffers?: boolean
+  acceptAuctionTerms?: boolean
+  auctionEmailOutbid?: boolean
+  auctionEmailEndingFavorite?: boolean
   callbackUrl?: string
 }
 
@@ -30,7 +33,12 @@ type AuthContextValue = {
     password: string,
     name?: string,
     acceptOffers?: boolean,
-    birthDate?: string | null
+    birthDate?: string | null,
+    auctionPrefs?: {
+      acceptAuctionTerms?: boolean
+      auctionEmailOutbid?: boolean
+      auctionEmailEndingFavorite?: boolean
+    }
   ) => Promise<{ ok: boolean; error?: string; email?: string }>
   logout: () => Promise<void>
 }
@@ -88,7 +96,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     password: string,
     name?: string,
     acceptOffers?: boolean,
-    birthDate?: string | null
+    birthDate?: string | null,
+    auctionPrefs?: {
+      acceptAuctionTerms?: boolean
+      auctionEmailOutbid?: boolean
+      auctionEmailEndingFavorite?: boolean
+    }
   ) => {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
@@ -100,6 +113,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         name: name?.trim() || undefined,
         acceptOffers: acceptOffers === true,
         ...(birthDate ? { birthDate } : {}),
+        acceptAuctionTerms: auctionPrefs?.acceptAuctionTerms === true,
+        auctionEmailOutbid: auctionPrefs?.auctionEmailOutbid === true,
+        auctionEmailEndingFavorite: auctionPrefs?.auctionEmailEndingFavorite === true,
       }),
     })
     const data = await res.json().catch(() => ({}))
@@ -128,10 +144,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Meglévő fiók belépés: ne vigyünk át régi kupon-pendinget.
     // Új regisztráció: mentsük a hozzájárulásokat OAuth előtt.
-    if (options?.acceptPrivacy === true || options?.acceptOffers === true) {
+    if (
+      options?.acceptPrivacy === true ||
+      options?.acceptOffers === true ||
+      options?.acceptAuctionTerms === true ||
+      options?.auctionEmailOutbid === true ||
+      options?.auctionEmailEndingFavorite === true
+    ) {
       saveGoogleAuthPending({
         acceptPrivacy: options.acceptPrivacy === true,
         acceptOffers: options.acceptOffers === true,
+        acceptAuctionTerms: options.acceptAuctionTerms === true,
+        auctionEmailOutbid: options.auctionEmailOutbid === true,
+        auctionEmailEndingFavorite: options.auctionEmailEndingFavorite === true,
       })
     } else {
       clearGoogleAuthPending()

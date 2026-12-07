@@ -14,6 +14,7 @@ import {
 } from '@/lib/auction-display-currency'
 import type { AuctionFxRates } from '@/lib/auction-fx-rates'
 import { useLocale } from '@/context/LocaleContext'
+import { useAuctionTermsRetry } from '@/context/AuctionTermsContext'
 
 type Props = {
   listingId: string
@@ -34,6 +35,7 @@ export function AuctionBidPanel({
   fx,
 }: Props) {
   const { locale, t } = useLocale()
+  const retryOnTerms = useAuctionTermsRetry()
   const listingCurrency = normalizeAuctionListingCurrency(live.currency)
   const createdAt = useMemo(() => new Date(live.listingCreatedAt), [live.listingCreatedAt])
   const minBid = live.minimumNextBidHuf
@@ -117,6 +119,7 @@ export function AuctionBidPanel({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
+        if (await retryOnTerms(res, data, placeBid)) return
         setError(auctionBidUserMessage(data, t))
         return
       }
@@ -149,6 +152,7 @@ export function AuctionBidPanel({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
+        if (await retryOnTerms(res, data, saveProxy)) return
         setError(auctionBidUserMessage(data, t))
         return
       }

@@ -6,7 +6,7 @@ import { parseAuctionShippingOptions } from '@/lib/shipping/auction-shipping-opt
 import { validateMarketplaceShippingOffers } from '@/lib/shipping/marketplace-shipping-catalog'
 import { getFreeShippingRulesFromDb } from '@/lib/shipping/free-shipping-settings-db'
 import { mergeFreeShippingRules } from '@/lib/shipping/free-shipping-settings'
-import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
+import { blockAuctionActionWithoutTerms, blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 import { auctionExperienceOpenForRequest } from '@/lib/auction-access'
 import { scheduleAuctionListingTranslations } from '@/lib/auction-listing-translate'
 import { getIdempotencyKey, getIdempotentResponse, setIdempotentResponse } from '@/lib/idempotency'
@@ -28,6 +28,8 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const userId = await resolveSessionUserId(session)
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  const termsBlock = await blockAuctionActionWithoutTerms(userId)
+  if (termsBlock) return termsBlock
 
   let body: unknown
   try {
