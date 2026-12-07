@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
 export const TEST_PRODUCT_SLUG = 'rolltop-hatizsak-fekete-1'
 /** type: 'stock' – like API csak stock/sourcing termékekre működik. */
@@ -50,10 +50,24 @@ export async function registerUser(
   await page.locator('#reg-email').fill(email)
   await page.locator('#reg-password').fill(password)
   await page.locator('#reg-privacy').check()
-  await page.getByRole('button', { name: 'Regisztráció', exact: true }).click()
+  const registerBtn = page.getByRole('button', { name: 'Regisztráció', exact: true })
+  await registerBtn.scrollIntoViewIfNeeded()
+  await registerBtn.click()
   // Sikeres regisztráció után a page `/termekek`-re pushol, de az isLoggedIn
   // effect gyakran `/profil`-ra cseréli — mindkettő sikeres session.
-  await page.waitForURL(/\/(termekek|profil)(\?.*)?$/)
+  await page.waitForURL(/\/(termekek|profil)(\?.*)?$/, { timeout: 30_000 })
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(async () => {
+          const res = await fetch('/api/auth/session', { credentials: 'include' })
+          if (!res.ok) return false
+          const data = (await res.json()) as { user?: { email?: string } }
+          return Boolean(data.user?.email)
+        }),
+      { timeout: 15_000 }
+    )
+    .toBe(true)
 }
 
 export async function loginUser(
