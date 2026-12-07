@@ -16,8 +16,12 @@ test.describe('Kedvencek', () => {
     await page.goto(`/termek/${TEST_LIKE_PRODUCT_SLUG}`)
     await dismissDealPopup(page)
 
-    const likeButton = page.getByRole('button', { name: 'Kedvencekhez' })
-    const unlikeButton = page.getByRole('button', { name: 'Eltávolítás a kedvencekből' })
+    // Több „Kedvencekhez” gomb is lehet (kapcsolódó kártyák) — DOM-ban az első a fő termék melletti.
+    const likeButton = page.getByRole('main').getByRole('button', { name: 'Kedvencekhez' }).first()
+    const unlikeButton = page
+      .getByRole('main')
+      .getByRole('button', { name: 'Eltávolítás a kedvencekből' })
+      .first()
     await expect(likeButton).toBeVisible()
 
     const likeResponse = page.waitForResponse(
