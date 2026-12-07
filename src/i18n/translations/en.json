@@ -14,6 +14,7 @@
       "myBids": "My bids",
       "won": "Won items",
       "notifications": "Notifications",
+      "messages": "Messages",
       "profile": "Auction profile"
     },
     "comingSoon": {
@@ -131,6 +132,20 @@
       "outbidHint": "Email when you actually lose the lead (auto-bid protection does not count as outbid).",
       "endingFavoriteLabel": "Favorite ending soon",
       "endingFavoriteHint": "Once, about 1 hour before end, for watchlisted listings."
+    },
+    "messages": {
+      "pageTitle": "Private messages",
+      "pageLead": "End-to-end encryption – the server only stores encrypted payloads.",
+      "loading": "Loading…",
+      "unavailable": "Messaging is not available right now. Please try again later.",
+      "emptyInbox": "No conversations yet.",
+      "selectConversation": "Select a conversation.",
+      "lastFromYou": "You sent",
+      "lastFromThem": "They replied",
+      "composePlaceholder": "Write a message…",
+      "send": "Send",
+      "decryptError": "[Encrypted message – cannot decrypt]",
+      "cryptoSetupError": "Could not set up local encryption keys."
     },
     "detail": {
       "currencyHint": "Display currency is indicative only (bids use the listing’s original currency).",

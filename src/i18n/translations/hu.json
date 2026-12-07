@@ -17,6 +17,7 @@
       "myBids": "Licitjeim",
       "won": "Megnyert",
       "notifications": "Értesítések",
+      "messages": "Üzenetek",
       "profile": "Aukciós profil"
     },
     "comingSoon": {
@@ -134,6 +135,20 @@
       "outbidHint": "Levél, ha valóban elvesztetted a vezetést (a robot megvédése nem számít túllicitálásnak).",
       "endingFavoriteLabel": "Hamarosan lejár egy kedvenced",
       "endingFavoriteHint": "Egyszer, kb. 1 órával lejárat előtt, ha kedvencnek jelölted a hirdetést."
+    },
+    "messages": {
+      "pageTitle": "Privát üzenetek",
+      "pageLead": "Végpontok közötti titkosítás – a szerver csak titkosított csomagot tárol.",
+      "loading": "Betöltés…",
+      "unavailable": "Az üzenetküldés jelenleg nem elérhető. Próbáld újra később.",
+      "emptyInbox": "Még nincs beszélgetés.",
+      "selectConversation": "Válassz beszélgetést.",
+      "lastFromYou": "Te írtál",
+      "lastFromThem": "Válasz érkezett",
+      "composePlaceholder": "Írj üzenetet…",
+      "send": "Küldés",
+      "decryptError": "[Titkosított üzenet – nem olvasható]",
+      "cryptoSetupError": "Helyi titkosítási kulcs nem állítható be."
     },
     "detail": {
       "currencyHint": "Tájékoztató megjelenítési pénznem (a licit az aukció eredeti pénznemében megy).",

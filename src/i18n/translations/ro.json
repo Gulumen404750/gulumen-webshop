@@ -14,6 +14,7 @@
       "myBids": "Ofertele mele",
       "won": "Câștigate",
       "notifications": "Notificări",
+      "messages": "Mesaje",
       "profile": "Profil licitații"
     },
     "comingSoon": {
@@ -131,6 +132,20 @@
       "outbidHint": "E-mail când pierzi efectiv conducerea (protecția auto-nu se consideră depășire).",
       "endingFavoriteLabel": "Favorit care expiră curând",
       "endingFavoriteHint": "O dată, cu ~1 oră înainte de expirare, pentru anunțurile favorite."
+    },
+    "messages": {
+      "pageTitle": "Mesaje private",
+      "pageLead": "Criptare end-to-end – serverul stochează doar date criptate.",
+      "loading": "Se încarcă…",
+      "unavailable": "Mesageria nu este disponibilă momentan. Încercați din nou mai târziu.",
+      "emptyInbox": "Încă nu există conversații.",
+      "selectConversation": "Alegeți o conversație.",
+      "lastFromYou": "Ați trimis",
+      "lastFromThem": "Răspuns primit",
+      "composePlaceholder": "Scrieți un mesaj…",
+      "send": "Trimite",
+      "decryptError": "[Mesaj criptat – nu poate fi citit]",
+      "cryptoSetupError": "Cheile locale de criptare nu au putut fi configurate."
     },
     "detail": {
       "currencyHint": "Moneda afișată este informativă (licitațiile merg în moneda originală a licitației).",

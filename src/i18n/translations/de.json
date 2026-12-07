@@ -14,6 +14,7 @@
       "myBids": "Meine Gebote",
       "won": "Gewonnen",
       "notifications": "Benachrichtigungen",
+      "messages": "Nachrichten",
       "profile": "Auktionsprofil"
     },
     "comingSoon": {
@@ -131,6 +132,20 @@
       "outbidHint": "E-Mail nur bei echtem Verlust der Führung (Auto-Gebot-Schutz zählt nicht).",
       "endingFavoriteLabel": "Favorit endet bald",
       "endingFavoriteHint": "Einmal, ca. 1 Stunde vor Ende, für Merkliste-Einträge."
+    },
+    "messages": {
+      "pageTitle": "Private Nachrichten",
+      "pageLead": "Ende-zu-Ende-Verschlüsselung – der Server speichert nur verschlüsselte Daten.",
+      "loading": "Laden…",
+      "unavailable": "Nachrichten sind derzeit nicht verfügbar. Bitte später erneut versuchen.",
+      "emptyInbox": "Noch keine Unterhaltungen.",
+      "selectConversation": "Unterhaltung auswählen.",
+      "lastFromYou": "Du hast geschrieben",
+      "lastFromThem": "Antwort erhalten",
+      "composePlaceholder": "Nachricht schreiben…",
+      "send": "Senden",
+      "decryptError": "[Verschlüsselte Nachricht – nicht lesbar]",
+      "cryptoSetupError": "Lokale Verschlüsselungsschlüssel konnten nicht eingerichtet werden."
     },
     "detail": {
       "currencyHint": "Anzeigewährung nur zur Orientierung (Gebote in der Ursprungswährung der Auktion).",

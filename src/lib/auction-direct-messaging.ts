@@ -127,8 +127,8 @@ export async function listMyAuctionConversations(userId: string) {
     orderBy: { updatedAt: 'desc' },
     include: {
       sellerProfile: { select: { displayName: true } },
-      buyer: { select: { id: true, name: true, email: true } },
-      seller: { select: { id: true, name: true, email: true } },
+      buyer: { select: { id: true, name: true } },
+      seller: { select: { id: true, name: true } },
     },
   })
 }
@@ -136,6 +136,8 @@ export async function listMyAuctionConversations(userId: string) {
 export async function listAuctionConversationMessages(conversationId: string, userId: string) {
   const conv = await findAuctionConversationForUser(conversationId, userId)
   if (!conv) return null
+  const { markAuctionConversationRead } = await import('@/lib/auction-direct-inbox')
+  await markAuctionConversationRead(conversationId, userId)
   return prisma.auctionDirectMessage.findMany({
     where: { conversationId },
     orderBy: { createdAt: 'asc' },
