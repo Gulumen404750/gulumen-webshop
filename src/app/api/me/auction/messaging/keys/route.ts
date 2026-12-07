@@ -3,6 +3,8 @@ import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import { isAuctionE2eMessagingLive } from '@/lib/auction-messaging-feature'
 
+export const runtime = 'nodejs'
+
 export async function PUT(request: Request) {
   if (!(await isAuctionE2eMessagingLive())) {
     return NextResponse.json({ error: 'messaging_not_live' }, { status: 503 })
