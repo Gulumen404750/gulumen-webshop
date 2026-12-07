@@ -27,7 +27,12 @@ export function AuctionSellerMessageButton({
     setBusy(true)
     try {
       const { ensureAuctionMessagingKeysPublished } = await import('@/lib/auction-messaging-client')
-      await ensureAuctionMessagingKeysPublished()
+      try {
+        await ensureAuctionMessagingKeysPublished()
+      } catch {
+        alert('Az üzenetküldés hamarosan elérhető – a titkosítás még nincs élesítve ezen a környezeten.')
+        return
+      }
       const res = await fetch('/api/me/auction/conversations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

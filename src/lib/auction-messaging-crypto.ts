@@ -73,17 +73,12 @@ export async function decryptAuctionMessagePayload(
 }
 
 function bufferToBase64(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf)
-  let bin = ''
-  for (const b of bytes) bin += String.fromCharCode(b)
-  return btoa(bin)
+  return Buffer.from(buf).toString('base64')
 }
 
 function base64ToBuffer(b64: string): ArrayBuffer {
-  const bin = atob(b64)
-  const bytes = new Uint8Array(bin.length)
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-  return bytes.buffer
+  const buf = Buffer.from(b64, 'base64')
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
 }
 
 /** CI / élesítés előtt – ha ez false, az üzenetküldés nem kapcsolható be. */
