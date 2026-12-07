@@ -47,7 +47,8 @@ CRITICAL: Describe ONLY the item being sold. Ignore room decor, background furni
 Read care labels, brand tags, size tags, barcodes, and price tags ON THE PRODUCT when visible.
 If a field cannot be verified from the images, OMIT it — never invent.
 Mark fields you are unsure about in "reviewFields" (use keys: title, brand, size, colors, materials, category, condition, defects).
-Use Hungarian in title/description when writing listing copy.
+Do NOT output listing description text — only structured fields below.
+Use Hungarian in title when writing listing copy.
 categoryPathSlugs: array of taxonomy slugs from root to leaf, e.g. ["women_fashion","clothing","jackets_coats","bomber_jackets"].
 conditionId one of: new_with_tags, new_without_tags, very_good, good, satisfactory, damaged — only if assessable.
 gender: women | men | kids | unisex
@@ -56,7 +57,6 @@ materials: Hungarian names when possible (Pamut, PU műbőr, Poliészter, …) �
 Respond JSON only:
 {
   "title": string?,
-  "description": string?,
   "brand": string?,
   "productModel": string?,
   "size": string?,
@@ -132,7 +132,6 @@ async function buildSuggestionFromJson(
 
     return {
       title: typeof parsed.title === 'string' ? parsed.title : undefined,
-      description: typeof parsed.description === 'string' ? parsed.description : undefined,
       brand: typeof parsed.brand === 'string' ? parsed.brand : undefined,
       productModel: typeof parsed.productModel === 'string' ? parsed.productModel : undefined,
       size: typeof parsed.size === 'string' ? parsed.size : undefined,
@@ -156,16 +155,23 @@ async function buildSuggestionFromJson(
     }
 }
 
+export type ListingVisionAnalyzeOutcome =
+  | { ok: true; suggestion: ListingVisionSuggestion }
+  | { ok: false; code: 'no_readable_images' | 'openai_failed' | 'vision_failed'; detail?: string }
+
 export async function analyzeListingFromImages(
   imageUrls: string[],
   opts?: { sellerHint?: string; userId?: string }
-): Promise<ListingVisionSuggestion | null> {
+): Promise<ListingVisionAnalyzeOutcome> {
   const inputRefs = filterVisionInputImageRefs(imageUrls).slice(0, 5)
   const urls = await resolveVisionImagesForOpenAi(inputRefs)
-  if (urls.length === 0) return null
+  if (urls.length === 0) {
+    return { ok: false, code: 'no_readable_images' }
+  }
 
   const config = await getGulumenAiConfig()
   const started = Date.now()
+  let lastOpenAiError: string | undefined
 
   if (config.openaiApiKey) {
     const hint = opts?.sellerHint?.trim()
@@ -200,9 +206,10 @@ export async function analyzeListingFromImages(
         latencyMs,
         estimatedCostUsd: estimateOpenAiCostUsd(vision.model, pt, ct),
       })
-      return suggestion
+      return { ok: true, suggestion }
     }
 
+    lastOpenAiError = vision.error
     await logGulumenAiRequest({
       feature: 'auction_listing_vision',
       userId: opts?.userId,
@@ -225,11 +232,14 @@ export async function analyzeListingFromImages(
       latencyMs: Date.now() - started,
     })
     return {
-      brand: ext.brand,
-      categoryPathSlugs: ext.category ? [ext.category] : undefined,
-      title: ext.titleHint,
-      provider: ext.provider,
-      reviewFields: ['title', 'description', 'category', 'materials', 'size', 'colors'],
+      ok: true,
+      suggestion: {
+        brand: ext.brand,
+        categoryPathSlugs: ext.category ? [ext.category] : undefined,
+        title: ext.titleHint,
+        provider: ext.provider,
+        reviewFields: ['title', 'category', 'materials', 'size', 'colors'],
+      },
     }
   }
 
@@ -242,8 +252,14 @@ export async function analyzeListingFromImages(
       errorCode: 'gulumen_ai_not_configured',
       latencyMs: Date.now() - started,
     })
+    return { ok: false, code: 'vision_failed', detail: 'gulumen_ai_not_configured' }
   }
-  return null
+
+  return {
+    ok: false,
+    code: lastOpenAiError ? 'openai_failed' : 'vision_failed',
+    detail: lastOpenAiError,
+  }
 }
 
 /** @deprecated Use logGulumenAiRequest – megtartva a BÉTA dashboard kompatibilitására. */

@@ -16,6 +16,31 @@ const EXT_MIME: Record<string, string> = {
   '.gif': 'image/gif',
 }
 
+const VISION_FETCH_MAX_BYTES = 4_500_000
+const VISION_FETCH_TIMEOUT_MS = 20_000
+
+/** Nyilvános CDN – szerverről beolvassuk, OpenAI nem függ külső hotlinktől. */
+async function fetchHttpsImageAsDataUrl(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(VISION_FETCH_TIMEOUT_MS),
+      headers: { 'User-Agent': 'GulumenAuctionVision/1.0 (+https://www.gulumen.com)' },
+      redirect: 'follow',
+    })
+    if (!res.ok) return null
+    const buf = Buffer.from(await res.arrayBuffer())
+    if (buf.length === 0 || buf.length > VISION_FETCH_MAX_BYTES) return null
+    const ct =
+      res.headers.get('content-type')?.split(';')[0]?.trim() ||
+      EXT_MIME[path.extname(new URL(url).pathname).toLowerCase()] ||
+      'image/jpeg'
+    if (!ct.startsWith('image/')) return null
+    return `data:${ct};base64,${buf.toString('base64')}`
+  } catch {
+    return null
+  }
+}
+
 async function readLocalUploadAsDataUrl(uploadPathname: string): Promise<string | null> {
   const base = path.basename(uploadPathname)
   if (!base || base.includes('..')) return null
@@ -45,7 +70,11 @@ export async function resolveVisionImageForOpenAi(rawUrl: string): Promise<strin
 
   const accessible = toVisionAccessibleImageUrl(rawUrl)
   if (!accessible) return null
-  if (isVisionFetchableUrl(accessible)) return accessible
+  if (isVisionFetchableUrl(accessible)) {
+    const embedded = await fetchHttpsImageAsDataUrl(accessible)
+    if (embedded) return embedded
+    return accessible
+  }
   return null
 }
 

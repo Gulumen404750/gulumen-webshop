@@ -13,11 +13,13 @@ describe('auction AI listing wiring', () => {
     'utf-8'
   )
 
-  it('wizard uses vision product step instead of keyword ai-suggest', () => {
+  it('wizard auto-runs vision without manual recognize button', () => {
     expect(wizard).toContain('AuctionListingProductStep')
     expect(wizard).not.toContain('/api/auction/ai-suggest')
-    expect(step).toContain('auction.listing.aiRecognize')
-    expect(step).toContain('/api/me/auction/vision/analyze')
+    expect(wizard).toContain('useAuctionListingVisionAuto')
+    expect(step).not.toContain('auction.listing.aiRecognize')
+    expect(step).not.toContain('/api/me/auction/vision/analyze')
+    expect(step).toContain('auction.listing.aiRunning')
   })
 
   it('vision analyze refuses without API configuration', () => {

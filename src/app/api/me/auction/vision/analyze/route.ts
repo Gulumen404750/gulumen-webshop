@@ -84,10 +84,25 @@ export async function POST(request: Request) {
   }
 
   const sellerHint = typeof body.sellerHint === 'string' ? body.sellerHint : undefined
-  const suggestion = await analyzeListingFromImages(inputRefs, { sellerHint, userId })
-  if (!suggestion) {
-    return NextResponse.json({ ok: false, error: 'vision_unavailable' }, { status: 503 })
+  const analyzed = await analyzeListingFromImages(inputRefs, { sellerHint, userId })
+  if (!analyzed.ok) {
+    const error =
+      analyzed.code === 'no_readable_images' ? 'vision_unavailable' : analyzed.code === 'openai_failed' ? 'vision_unavailable' : 'vision_unavailable'
+    return NextResponse.json(
+      {
+        ok: false,
+        error,
+        code: analyzed.code,
+        detail: analyzed.detail,
+        message:
+          analyzed.code === 'no_readable_images'
+            ? 'A feltöltött képek nem olvashatók. Próbáld újra a feltöltést.'
+            : undefined,
+      },
+      { status: 503 }
+    )
   }
+  const suggestion = analyzed.suggestion
 
   await setCachedListingVision(fingerprint, suggestion, suggestion.provider)
   await logAuctionVisionUsage({
