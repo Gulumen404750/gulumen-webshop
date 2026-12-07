@@ -28,6 +28,8 @@ export async function GET(request: Request) {
         userId === c.buyerUserId
           ? c.sellerProfile.displayName
           : c.buyer.name?.trim() || 'Vásárló',
+      contextListingId: c.contextListingId,
+      contextListingTitle: c.contextListingTitle,
     })),
   })
 }
@@ -41,7 +43,7 @@ export async function POST(request: Request) {
   const userId = await resolveSessionUserId(session)
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
-  let body: { sellerProfileId?: string }
+  let body: { sellerProfileId?: string; contextListingId?: string }
   try {
     body = await request.json()
   } catch {
@@ -54,6 +56,7 @@ export async function POST(request: Request) {
   const result = await getOrCreateAuctionConversation({
     buyerUserId: userId,
     sellerProfileId: body.sellerProfileId,
+    contextListingId: body.contextListingId,
   })
   if (!result.ok) {
     return NextResponse.json({ error: result.code }, { status: result.code === 'seller_not_found' ? 404 : 409 })

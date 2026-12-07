@@ -17,11 +17,15 @@ export async function getAuctionOrderForBuyer(orderId: string, buyerUserId: stri
 
 export function evaluateAuctionRatingEligibility(order: {
   status: string
+  isBetaTest?: boolean
   buyerConfirmedReceiptAt: Date | null
   buyerUserId: string
   sellerRating: { id: string } | null
   listing: { seller: { userId: string } }
 }, reviewerUserId: string): AuctionRatingEligibility {
+  if (order.isBetaTest) {
+    return { ok: false, code: 'beta_test' }
+  }
   if (reviewerUserId === order.listing.seller.userId) {
     return { ok: false, code: 'own_listing' }
   }

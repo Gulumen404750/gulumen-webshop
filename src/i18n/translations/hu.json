@@ -110,6 +110,22 @@
       "viewOriginal": "Eredeti megtekintése ({language})",
       "viewTranslation": "Fordítás megtekintése"
     },
+    "sellerProfile": {
+      "verified": "Ellenőrzött eladó",
+      "memberSince": "Tag ekkortól: {date}",
+      "completedSales": "Teljesített eladások: {count}",
+      "ratingsSummary": "Értékelés: {average} · {count} db",
+      "noRatingsYet": "Még nincs értékelés",
+      "messageSeller": "Üzenet az eladónak",
+      "messagingUnavailable": "Az üzenetküldés jelenleg nem elérhető. Próbáld újra később.",
+      "activeListings": "Aktív hirdetések",
+      "noActiveListings": "Nincs aktív hirdetés.",
+      "buyerReviewsTitle": "Vásárlói értékelések",
+      "rateSellerTitle": "Eladó értékelése",
+      "ratingForOrder": "Rendelés",
+      "listingContextBefore": "Kérdés a",
+      "listingContextAfter": "hirdetésről"
+    },
     "detail": {
       "currencyHint": "Tájékoztató megjelenítési pénznem (a licit az aukció eredeti pénznemében megy).",
       "displayLabel": "Megjelenítés",

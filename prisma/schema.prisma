@@ -794,11 +794,15 @@ model AuctionDirectConversation {
   seller          User     @relation("AuctionConvSeller", fields: [sellerUserId], references: [id], onDelete: Cascade)
   sellerProfileId String
   sellerProfile   SellerProfile @relation(fields: [sellerProfileId], references: [id], onDelete: Cascade)
+  /// Ha hirdetésről indították a beszélgetést (általános thread ugyanaz marad).
+  contextListingId    String?
+  contextListingTitle String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   messages        AuctionDirectMessage[]
 
   @@unique([buyerUserId, sellerUserId])
+  @@index([contextListingId])
   @@index([sellerUserId, updatedAt])
   @@index([buyerUserId, updatedAt])
 }

@@ -107,6 +107,22 @@
       "viewOriginal": "Vezi originalul ({language})",
       "viewTranslation": "Vezi traducerea"
     },
+    "sellerProfile": {
+      "verified": "Vânzător verificat",
+      "memberSince": "Membru din {date}",
+      "completedSales": "Vânzări finalizate: {count}",
+      "ratingsSummary": "Evaluare: {average} · {count} recenzii",
+      "noRatingsYet": "Încă nu există evaluări",
+      "messageSeller": "Mesaj către vânzător",
+      "messagingUnavailable": "Mesageria nu este disponibilă momentan. Încearcă din nou mai târziu.",
+      "activeListings": "Anunțuri active",
+      "noActiveListings": "Nu există anunțuri active.",
+      "buyerReviewsTitle": "Evaluări ale cumpărătorilor",
+      "rateSellerTitle": "Evaluează vânzătorul",
+      "ratingForOrder": "Comandă",
+      "listingContextBefore": "Întrebare despre anunțul",
+      "listingContextAfter": ""
+    },
     "detail": {
       "currencyHint": "Moneda afișată este informativă (licitațiile merg în moneda originală a licitației).",
       "displayLabel": "Afișare",

@@ -117,6 +117,9 @@ export default async function AuctionDetailPage({ params, searchParams }: Props)
         sellerProfileId={listing.sellerProfileId}
         sellerUserId={listing.sellerUserId}
         viewerUserId={viewerUserId}
+        contextListingId={listing.id}
+        label={t(dict, 'auction.sellerProfile.messageSeller')}
+        unavailableMessage={t(dict, 'auction.sellerProfile.messagingUnavailable')}
       />
       <p className="text-muted whitespace-pre-wrap">{displayDescription || '—'}</p>
       <AuctionListingShippingSummary

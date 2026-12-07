@@ -14,6 +14,7 @@ export async function findAuctionConversationForUser(conversationId: string, use
 export async function getOrCreateAuctionConversation(input: {
   buyerUserId: string
   sellerProfileId: string
+  contextListingId?: string | null
 }) {
   const profile = await prisma.sellerProfile.findUnique({
     where: { id: input.sellerProfileId },
@@ -24,6 +25,21 @@ export async function getOrCreateAuctionConversation(input: {
     return { ok: false as const, code: 'self_message_forbidden' }
   }
 
+  let contextListingTitle: string | null = null
+  if (input.contextListingId?.trim()) {
+    const listing = await prisma.auctionListing.findFirst({
+      where: {
+        id: input.contextListingId.trim(),
+        sellerProfileId: profile.id,
+        status: 'active',
+      },
+      select: { id: true, title: true },
+    })
+    if (listing) {
+      contextListingTitle = listing.title
+    }
+  }
+
   const existing = await prisma.auctionDirectConversation.findUnique({
     where: {
       buyerUserId_sellerUserId: {
@@ -32,13 +48,27 @@ export async function getOrCreateAuctionConversation(input: {
       },
     },
   })
-  if (existing) return { ok: true as const, conversation: existing }
+  if (existing) {
+    if (contextListingTitle && input.contextListingId) {
+      const updated = await prisma.auctionDirectConversation.update({
+        where: { id: existing.id },
+        data: {
+          contextListingId: input.contextListingId,
+          contextListingTitle,
+        },
+      })
+      return { ok: true as const, conversation: updated }
+    }
+    return { ok: true as const, conversation: existing }
+  }
 
   const conversation = await prisma.auctionDirectConversation.create({
     data: {
       buyerUserId: input.buyerUserId,
       sellerUserId: profile.userId,
       sellerProfileId: profile.id,
+      contextListingId: contextListingTitle ? input.contextListingId!.trim() : null,
+      contextListingTitle,
     },
   })
   return { ok: true as const, conversation }
