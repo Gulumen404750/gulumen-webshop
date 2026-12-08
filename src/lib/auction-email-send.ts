@@ -6,9 +6,11 @@ import {
   maySendAuctionTransactionalEmail,
 } from '@/lib/auction-email-eligibility'
 import {
+  buildAuctionDeliveryReceiptEmail,
   buildAuctionEndingFavoriteEmail,
   buildAuctionOutbidEmail,
 } from '@/lib/auction-email-templates'
+import { resolvePublicAppUrl } from '@/lib/bootstrap-auth-env'
 
 async function loadUserForAuctionEmail(userId: string) {
   if (!isDbConfigured()) return null
@@ -41,6 +43,7 @@ async function sendAuctionEmail(
   if (kind === 'ending_favorite' && !user.auctionEmailEndingFavoriteEnabled) {
     return { sent: false, skipped: 'pref_off' }
   }
+  // A kézbesítési levél tranzakciós: a licitértesítő kapcsolók nem tiltják.
   if (!maySendAuctionTransactionalEmail(user.email)) {
     return { sent: false, skipped: 'test_only_gate' }
   }
@@ -88,6 +91,28 @@ export async function sendAuctionOutbidEmailAsync(input: {
   } catch (e) {
     console.error('[auction-email] outbid unexpected', e)
   }
+}
+
+export async function sendAuctionDeliveryReceiptEmail(input: {
+  userId: string
+  listingId: string
+  listingTitle: string
+  orderId: string
+  deadlineLabel: string
+}): Promise<{ sent: boolean; skipped?: string }> {
+  const mail = buildAuctionDeliveryReceiptEmail({
+    listingTitle: input.listingTitle,
+    orderId: input.orderId,
+    deadlineLabel: input.deadlineLabel,
+    baseUrl: resolvePublicAppUrl(),
+  })
+  return sendAuctionEmail(
+    input.userId,
+    'delivery_receipt',
+    input.listingId,
+    `delivered:${input.orderId}`,
+    mail
+  )
 }
 
 export async function sendAuctionEndingFavoriteEmail(input: {

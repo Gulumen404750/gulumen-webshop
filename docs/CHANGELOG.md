@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-08 (Aukció – átvétel, értékelés, eladói kifizetés)
+
+- Igazolt kézbesítéskor a vevő e-mailt kap a bejelentkezett rendelés linkjével. A link megnyitása nem igazol átvételt. A rendelésen: „Megkaptam, rendben van” és „Problémát jelentek”. A jóváhagyás szimulált eladói kifizetést indít, ha a rendelés fizetett és nincs nyitott vita. Probléma vagy vita megállítja. Válasz nélkül csak a beállított határidő után zárul automatikusan, igazolt kézbesítés nélkül nem. Értékelés egyszer, csillag és opcionális szöveg, a kifizetést nem blokkolja. Valódi Stripe-utalás nincs bekötve.
+
 ## 2026-12-08 (Fejléc – pénznemgomb)
 
 - A „Ft HU” pénznemválasztó gomb és a lenyíló menü kikerült a webshop és az aukció fejlécéből, mobilon és asztalon. A nyelvválasztó marad. Az automatikus országfelismerés és az ármegjelenítés a háttérben tovább működik.

@@ -8,8 +8,8 @@ describe('auction seller public stats filters', () => {
     expect(COMPLETED_AUCTION_ORDER_WHERE.buyerConfirmedReceiptAt).toEqual({ not: null })
   })
 
-  it('public ratings require paid non-beta orders', () => {
-    expect(PUBLIC_SELLER_RATING_ORDER_WHERE.isBetaTest).toBe(false)
+  it('public ratings require a paid order, including the public beta', () => {
     expect(PUBLIC_SELLER_RATING_ORDER_WHERE.status).toBe('paid')
+    expect(PUBLIC_SELLER_RATING_ORDER_WHERE).not.toHaveProperty('isBetaTest')
   })
 })

@@ -13,6 +13,10 @@ type OrderRow = {
   sellerFeeHuf: number
   buyerFeeHuf: number
   buyerUserId: string
+  deliveredAt: string | null
+  receiptDeadlineAt: string | null
+  receiptDecision: string | null
+  payoutStatus: string | null
   buyerConfirmedReceiptAt: string | null
   sellerRating: { id: string } | null
   listing: {
@@ -31,11 +35,16 @@ export default function ProfilAuctionOrdersPage() {
   const [loading, setLoading] = useState(true)
   const [paying, setPaying] = useState<string | null>(null)
   const [viewerUserId, setViewerUserId] = useState<string | null>(null)
+  const [simulatedDelivery, setSimulatedDelivery] = useState(false)
+  const focusOrder = searchParams.get('order')
 
   const reload = useCallback(() => {
     fetch('/api/me/auction/orders')
       .then((r) => r.json())
-      .then((d) => setOrders(d.orders ?? []))
+      .then((d) => {
+        setOrders(d.orders ?? [])
+        setSimulatedDelivery(Boolean(d.simulatedDelivery))
+      })
   }, [])
 
   useEffect(() => {
@@ -78,7 +87,11 @@ export default function ProfilAuctionOrdersPage() {
       ) : (
         <ul className="space-y-6">
           {orders.map((o) => (
-            <li key={o.id} className="rounded-xl border border-[var(--border)] p-4 space-y-3">
+            <li
+              key={o.id}
+              id={`order-${o.id}`}
+              className={`rounded-xl border p-4 space-y-3 ${focusOrder === o.id ? 'border-violet-500' : 'border-[var(--border)]'}`}
+            >
               <p className="font-semibold">{o.listing.title}</p>
               <p className="text-sm text-muted">
                 {o.finalPriceHuf.toLocaleString('hu-HU')} Ft + díjak · {o.status}
@@ -97,6 +110,7 @@ export default function ProfilAuctionOrdersPage() {
                 <AuctionOrderRatingSection
                   order={o}
                   viewerUserId={viewerUserId}
+                  simulatedDelivery={simulatedDelivery}
                   onUpdated={reload}
                 />
               )}

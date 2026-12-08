@@ -671,7 +671,18 @@ model AuctionOrder {
   buyerFeeHuf     Int      @default(0)
   /// pending_payment | paid | refunded | cancelled
   status          String   @default("pending_payment")
+  /// Futár vagy rendszer által igazolt kézbesítés. Nem a vevő kattintása.
+  deliveredAt     DateTime?
+  /// Igazolt kézbesítés + beállított napok. Előtte nincs automatikus kifizetés.
+  receiptDeadlineAt DateTime?
+  /// accepted | problem | auto_accepted
+  receiptDecision String?
+  receiptDecidedAt DateTime?
   buyerConfirmedReceiptAt DateTime?
+  /// not_due | held | released_simulated | live_unwired
+  payoutStatus    String   @default("not_due")
+  payoutReleasedAt DateTime?
+  payoutReference String?
   isBetaTest      Boolean  @default(false)
   /// simulated | stripe | null
   paymentProvider String?

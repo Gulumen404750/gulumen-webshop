@@ -18,14 +18,12 @@ export async function getAuctionOrderForBuyer(orderId: string, buyerUserId: stri
 export function evaluateAuctionRatingEligibility(order: {
   status: string
   isBetaTest?: boolean
+  deliveredAt?: Date | null
   buyerConfirmedReceiptAt: Date | null
   buyerUserId: string
   sellerRating: { id: string } | null
   listing: { seller: { userId: string } }
 }, reviewerUserId: string): AuctionRatingEligibility {
-  if (order.isBetaTest) {
-    return { ok: false, code: 'beta_test' }
-  }
   if (reviewerUserId === order.listing.seller.userId) {
     return { ok: false, code: 'own_listing' }
   }
@@ -38,7 +36,7 @@ export function evaluateAuctionRatingEligibility(order: {
   if (order.status !== 'paid') {
     return { ok: false, code: 'payment_required' }
   }
-  if (!order.buyerConfirmedReceiptAt) {
+  if (!order.deliveredAt && !order.buyerConfirmedReceiptAt) {
     return { ok: false, code: 'receipt_not_confirmed' }
   }
   if (order.sellerRating) {
@@ -50,11 +48,15 @@ export function evaluateAuctionRatingEligibility(order: {
 export function canConfirmAuctionReceipt(order: {
   status: string
   buyerUserId: string
+  deliveredAt?: Date | null
+  receiptDecision?: string | null
   buyerConfirmedReceiptAt: Date | null
 }, buyerUserId: string): boolean {
   return (
     order.buyerUserId === buyerUserId &&
     order.status === 'paid' &&
+    order.deliveredAt != null &&
+    order.receiptDecision == null &&
     order.buyerConfirmedReceiptAt == null
   )
 }

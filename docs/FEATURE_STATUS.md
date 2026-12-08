@@ -31,7 +31,8 @@ Utolsó frissítés: 2026-12-08
 | Megjelenítési pénznem (eredeti + tájékoztató) | COMPLETE | `AuctionMoneyLine`, `formatAuctionDualMoney` |
 | Vevői/eladói dashboard | PARTIAL | `/profil/aukcio/*` |
 | Panasz / értékelés | PARTIAL | `MarketplaceDispute`, `SellerRating` |
-| Stripe Connect éles | MISSING | teszt Checkout előkészítve |
+| Átvétel és eladói kifizetés | PARTIAL | szimulált kifizetés; `auction-receipt-payout.ts`. Éles utalás nincs |
+| Stripe Connect éles | MISSING | késleltetett eladói utalás nincs bekötve |
 
 ## SZÁLLÍTÁS (központi – fejlesztés alatt)
 

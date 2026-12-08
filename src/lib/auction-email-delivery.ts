@@ -1,6 +1,6 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
 
-export type AuctionEmailKind = 'outbid' | 'ending_favorite'
+export type AuctionEmailKind = 'outbid' | 'ending_favorite' | 'delivery_receipt'
 
 export async function tryClaimAuctionEmailDelivery(input: {
   userId: string

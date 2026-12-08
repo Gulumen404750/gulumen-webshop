@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server'
 import { assertCronAuthorized } from '@/lib/cron-auth'
 import { closeExpiredAuctions } from '@/lib/auction-service'
+import { closeExpiredAuctionReceipts } from '@/lib/auction-receipt-service'
 
 async function runCloseAuctions() {
   const { closed } = await closeExpiredAuctions()
-  return NextResponse.json({ closed })
+  const receipts = await closeExpiredAuctionReceipts()
+  return NextResponse.json({ closed, receipts })
 }
 
 /** GET – Railway cron (CRON_SECRET Bearer). */

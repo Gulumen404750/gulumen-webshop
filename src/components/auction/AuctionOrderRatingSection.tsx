@@ -10,6 +10,10 @@ type OrderRow = {
   id: string
   status: string
   buyerUserId: string
+  deliveredAt?: string | null
+  receiptDeadlineAt?: string | null
+  receiptDecision?: string | null
+  payoutStatus?: string | null
   buyerConfirmedReceiptAt: string | null
   sellerRating: { id: string } | null
   listing: { id: string; sellerProfileId: string; seller: { userId: string } }
@@ -18,23 +22,29 @@ type OrderRow = {
 export function AuctionOrderRatingSection({
   order,
   viewerUserId,
+  simulatedDelivery = false,
   onUpdated,
 }: {
   order: OrderRow
   viewerUserId: string
+  simulatedDelivery?: boolean
   onUpdated: () => void
 }) {
   const [stars, setStars] = useState(5)
   const [comment, setComment] = useState('')
+  const [problemNote, setProblemNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(Boolean(order.sellerRating))
+  const [message, setMessage] = useState('')
 
   const receiptAt = order.buyerConfirmedReceiptAt
     ? new Date(order.buyerConfirmedReceiptAt)
     : null
+  const deliveredAt = order.deliveredAt ? new Date(order.deliveredAt) : null
   const gate = evaluateAuctionRatingEligibility(
     {
       status: order.status,
+      deliveredAt,
       buyerConfirmedReceiptAt: receiptAt,
       buyerUserId: order.buyerUserId,
       sellerRating: order.sellerRating,
@@ -47,16 +57,31 @@ export function AuctionOrderRatingSection({
     {
       status: order.status,
       buyerUserId: order.buyerUserId,
+      deliveredAt,
+      receiptDecision: order.receiptDecision ?? null,
       buyerConfirmedReceiptAt: receiptAt,
     },
     viewerUserId
   )
+  const deadlineLabel = order.receiptDeadlineAt
+    ? new Intl.DateTimeFormat('hu-HU', {
+        timeZone: 'Europe/Budapest',
+        dateStyle: 'long',
+        timeStyle: 'short',
+      }).format(new Date(order.receiptDeadlineAt)) + ' (Európa/Budapest)'
+    : null
 
-  async function confirmReceipt() {
+  async function post(path: string, body?: unknown) {
     setBusy(true)
+    setMessage('')
     try {
-      const res = await fetch(`/api/me/auction/orders/${order.id}/confirm-receipt`, { method: 'POST' })
+      const res = await fetch(path, {
+        method: 'POST',
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      })
       if (res.ok) onUpdated()
+      else setMessage('A művelet nem sikerült.')
     } finally {
       setBusy(false)
     }
@@ -86,16 +111,69 @@ export function AuctionOrderRatingSection({
 
   return (
     <div className="space-y-3 border-t border-[var(--border)] pt-3">
-      {canConfirm && (
+      {simulatedDelivery && order.status === 'paid' && !deliveredAt && (
         <button
           type="button"
           disabled={busy}
-          onClick={() => void confirmReceipt()}
-          className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium"
+          onClick={() => void post(`/api/me/auction/orders/${order.id}/simulate-delivery`)}
+          className="rounded-lg border border-dashed border-[var(--border)] px-3 py-2 text-sm"
         >
-          Csomag átvétele megtörtént
+          Próba: kézbesítés igazolása
         </button>
       )}
+      {deliveredAt && deadlineLabel && !order.receiptDecision && (
+        <p className="text-sm text-foreground">
+          Átvétel határideje: {deadlineLabel}. Ha addig nem jelzel, a rendelés automatikusan lezárul.
+          Igazolt kézbesítés nélkül automatikus kifizetés nincs.
+        </p>
+      )}
+      {canConfirm && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void post(`/api/me/auction/orders/${order.id}/confirm-receipt`)}
+            className="rounded-lg bg-violet-600 px-3 py-2 text-sm font-medium text-white"
+          >
+            Megkaptam, rendben van
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              void post(`/api/me/auction/orders/${order.id}/report-problem`, { note: problemNote })
+            }
+            className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium"
+          >
+            Problémát jelentek
+          </button>
+        </div>
+      )}
+      {canConfirm && (
+        <textarea
+          placeholder="Probléma leírása (nem kötelező)"
+          className="w-full rounded border px-2 py-1 text-sm min-h-[64px]"
+          value={problemNote}
+          onChange={(e) => setProblemNote(e.target.value)}
+        />
+      )}
+      {order.receiptDecision === 'accepted' && (
+        <p className="text-sm text-foreground">
+          Átvétel rögzítve.
+          {order.payoutStatus === 'released_simulated'
+            ? ' Az eladó kifizetése szimulálva elindult. Valódi utalás nincs, a késleltetett Stripe-kifizetés nincs bekötve.'
+            : order.payoutStatus === 'held'
+              ? ' A kifizetés nyitott vita miatt áll.'
+              : null}
+        </p>
+      )}
+      {order.receiptDecision === 'auto_accepted' && (
+        <p className="text-sm text-foreground">A határidő lejárt, a rendelés automatikusan lezárult.</p>
+      )}
+      {order.receiptDecision === 'problem' && (
+        <p className="text-sm text-foreground">Probléma rögzítve. Az eladó kifizetése az ügy rendezéséig áll.</p>
+      )}
+      {message && <p className="text-sm text-red-600">{message}</p>}
       {!done && gate.ok && (
         <form onSubmit={submitRating} className="space-y-2">
           <p className="text-sm font-semibold">Eladó értékelése</p>

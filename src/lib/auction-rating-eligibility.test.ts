@@ -41,16 +41,30 @@ describe('auction rating eligibility', () => {
     expect(evaluateAuctionRatingEligibility(baseOrder, 'buyer-1').ok).toBe(true)
   })
 
-  it('confirm receipt only for paid buyer', () => {
+  it('allows a rating after verified delivery even before the buyer accepts', () => {
+    const r = evaluateAuctionRatingEligibility(
+      { ...baseOrder, buyerConfirmedReceiptAt: null, deliveredAt: new Date('2026-12-02') },
+      'buyer-1'
+    )
+    expect(r.ok).toBe(true)
+  })
+
+  it('confirm receipt only after verified delivery', () => {
     expect(
       canConfirmAuctionReceipt(
-        { status: 'paid', buyerUserId: 'buyer-1', buyerConfirmedReceiptAt: null },
+        {
+          status: 'paid',
+          buyerUserId: 'buyer-1',
+          deliveredAt: new Date('2026-12-02'),
+          receiptDecision: null,
+          buyerConfirmedReceiptAt: null,
+        },
         'buyer-1'
       )
     ).toBe(true)
     expect(
       canConfirmAuctionReceipt(
-        { status: 'pending_payment', buyerUserId: 'buyer-1', buyerConfirmedReceiptAt: null },
+        { status: 'paid', buyerUserId: 'buyer-1', deliveredAt: null, buyerConfirmedReceiptAt: null },
         'buyer-1'
       )
     ).toBe(false)
