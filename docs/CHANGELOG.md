@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-08 (Aukció – eladói profil fejléc)
+
+- A nyilvános eladói profil (`/auction/seller/…`) lila fejlécet, monogramot vagy profilképet, ikonos statisztikát és szélesebb hirdetésrácsot kap. A megszólítási név szabálya és a kártyák licit- és kedvencgombjai változatlanok.
+
 ## 2026-12-08 (Aukció – nyilvános eladónév a megszólítási névből)
 
 - A hirdetéskártya, a hirdetésoldal és az eladói profil a profil „Megszólítási név” mezőjét mutatja. Üres vagy csak szóköz esetén marad az automatikus eladónév. A profilazonosító nem változik, a hirdetéseket nem kell újra feladni. E-mail nem jelenik meg tartalék névként.

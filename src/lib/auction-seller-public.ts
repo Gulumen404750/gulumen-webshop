@@ -1,5 +1,10 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import { resolvePublicAuctionSellerName } from '@/lib/auction-card-seller'
+import {
+  buildProfileAvatarCatalog,
+  getAdminAvatarExtraUrls,
+  resolveProfileAvatar,
+} from '@/lib/profile-avatars'
 import { COMPLETED_AUCTION_ORDER_WHERE, PUBLIC_SELLER_RATING_ORDER_WHERE } from '@/lib/auction-seller-stats'
 
 export async function getPublicSellerProfile(sellerProfileId: string) {
@@ -10,7 +15,7 @@ export async function getPublicSellerProfile(sellerProfileId: string) {
       id: true,
       userId: true,
       displayName: true,
-      user: { select: { name: true } },
+      user: { select: { name: true, avatarId: true } },
       sellerType: true,
       verified: true,
       createdAt: true,
@@ -27,6 +32,7 @@ export async function getPublicSellerProfile(sellerProfileId: string) {
           saleMode: true,
           endsAt: true,
           currency: true,
+          _count: { select: { bids: true } },
         },
       },
       ratings: {
@@ -53,6 +59,8 @@ export async function getPublicSellerProfile(sellerProfileId: string) {
       greetingName: user?.name,
       automaticName: profile.displayName,
     }) ?? 'Eladó'
+  const catalog = buildProfileAvatarCatalog(await getAdminAvatarExtraUrls())
+  const avatarUrl = resolveProfileAvatar(user?.avatarId, catalog)?.url ?? null
 
   const completedSalesCount = await prisma.auctionOrder.count({
     where: {
@@ -68,6 +76,7 @@ export async function getPublicSellerProfile(sellerProfileId: string) {
   return {
     ...seller,
     displayName,
+    avatarUrl,
     ratingCount: stars.length,
     averageStars: avgStars,
     completedSalesCount,
