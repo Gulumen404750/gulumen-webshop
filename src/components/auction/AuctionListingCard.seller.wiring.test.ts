@@ -12,7 +12,7 @@ describe('AuctionListingCard seller row', () => {
     expect(card).not.toMatch(/bidCount[\s\S]{0,120}listing\.sellerName/)
     const titleIdx = card.indexOf('listing.title')
     const eladoIdx = card.indexOf('Eladó:')
-    const priceIdx = card.indexOf('toLocaleString')
+    const priceIdx = card.indexOf('<AuctionMoneyLine')
     expect(eladoIdx).toBeGreaterThan(titleIdx)
     expect(eladoIdx).toBeLessThan(priceIdx)
   })

@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-08 (CI – eladónév és kártyaár teszt)
+
+- A kártyaár teszt a helyi pénznem sorát nézi. Az eladónév ellenőrzés elfogadja a profilkép mezőt a megszólítási név mellett, e-mailt továbbra sem.
+
 ## 2026-12-08 (Pénznem – ország, nem nyelv)
 
 - Az automatikus pénznem a látogató országát követi, a felület nyelvétől függetlenül: Magyarország Ft, Románia lej, eurózóna euró. Sorrend: kézi pénznem, profilban vagy a fejléc országválasztójában megadott ország, geo ország, egyértelmű böngészőrégió, majd Ft. A nyelvváltás nem írja felül a kézi választást. A kártyán és a részleteken a helyi összeg van elöl. Aukción az eredeti összeg és pénznem megmarad, az átváltás ≈ jelöléssel tájékoztató. A licit, a robotplafon és a fizetés pénzneme nem változik. Megbízható árfolyam nélkül az eredeti összeg látszik.

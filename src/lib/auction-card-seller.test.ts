@@ -103,7 +103,7 @@ describe('auction card seller resolution', () => {
     const listing = readFileSync(join(process.cwd(), 'src/lib/auction-service.ts'), 'utf-8')
     const profile = readFileSync(join(process.cwd(), 'src/lib/auction-seller-public.ts'), 'utf-8')
     for (const src of [catalog, listing, profile]) {
-      expect(src).toContain('user: { select: { name: true } }')
+      expect(src).toMatch(/user:\s*\{\s*select:\s*\{[^}]*name:\s*true/)
       expect(src).toContain('greetingName:')
       expect(src).not.toContain('select: { email: true }')
     }
