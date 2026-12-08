@@ -6,7 +6,7 @@ import { formatAuctionCountdown, isOneMinuteExtension } from '@/lib/auction-coun
 import { useAuctionListingLive } from '@/components/auction/AuctionListingLiveProvider'
 
 export function AuctionListingTitle({ title, showClock }: { title: string; showClock: boolean }) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const { live } = useAuctionListingLive()
   const [now, setNow] = useState(() => Date.now())
   const [notice, setNotice] = useState(false)
@@ -30,7 +30,7 @@ export function AuctionListingTitle({ title, showClock }: { title: string; showC
     sessionStorage.setItem(`gulumen-auction-ends-${live.listingId}`, String(endsAtMs))
   }, [endsAtMs, live.listingId, showClock])
 
-  const remaining = formatAuctionCountdown(endsAtMs, now)
+  const remaining = formatAuctionCountdown(endsAtMs, now, locale)
 
   return (
     <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
@@ -38,7 +38,7 @@ export function AuctionListingTitle({ title, showClock }: { title: string; showC
       {showClock && (
         <div className="flex flex-wrap items-center gap-2">
           <p
-            className="rounded-xl bg-violet-600 px-3 py-1.5 font-mono text-xl font-bold tabular-nums text-white shadow-sm"
+            className="max-w-full rounded-xl bg-violet-600 px-3 py-1.5 text-sm font-bold leading-snug text-white shadow-sm sm:text-lg"
             aria-live="polite"
             data-testid="auction-countdown"
           >

@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-08 (Aukció – visszaszámláló formátum)
+
+- A termék neve melletti lila óra 24 órától napot, 1–24 óra között órát és percet, 1 óra alatt percet és másodpercet, 1 perc alatt csak másodpercet mutat. Lejáratkor „Lejárt”. A szöveg a felület nyelvét követi. A +1 perces hosszabbítás szabálya változatlan.
+
 ## 2026-12-08 (Pénznem és nyelv – IP-ország az első belépéskor)
 
 - Az automatikus mód a CDN országjelzéséből becsüli az országot, vendégnél is. Ha ilyen fejléc nincs, a szerver csak az országkódot kéri le, a nyers IP-t nem tárolja. Magyarország: magyar és Ft, Románia: román és lej, Németország és Ausztria: német és euró. A felismert ország „Románia (automatikus)” formában látszik. A kézi nyelv, ország és pénznem megmarad. Ismeretlen országnál a böngésző nyelve és a meglévő pénznem-alapértelmezés érvényes. A licit és a fizetés pénzneme nem változik.
