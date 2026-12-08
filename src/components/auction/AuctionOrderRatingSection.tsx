@@ -184,7 +184,7 @@ export function AuctionOrderRatingSection({
       )}
       {confirmOpen &&
         createPortal(
-          <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center" role="presentation">
+          <div className="fixed inset-0 z-[400] flex items-end justify-center sm:items-center" role="presentation">
             <button
               type="button"
               className="absolute inset-0 bg-black/65"
@@ -195,7 +195,7 @@ export function AuctionOrderRatingSection({
               role="dialog"
               aria-modal="true"
               aria-labelledby="receipt-payout-title"
-              className="relative z-10 flex max-h-[90vh] w-full flex-col rounded-t-2xl bg-white text-foreground shadow-xl dark:bg-[#0c1222] sm:max-w-md sm:rounded-2xl"
+              className="relative z-10 flex max-h-[90vh] w-full flex-col rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] text-foreground shadow-xl dark:bg-[#0c1222] sm:max-w-md sm:rounded-2xl"
             >
               <div className="flex items-start justify-between gap-3 px-4 pt-4">
                 <h2 id="receipt-payout-title" className="text-lg font-semibold">
