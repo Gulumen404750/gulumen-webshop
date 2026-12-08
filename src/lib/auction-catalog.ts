@@ -48,7 +48,7 @@ type ListingRow = {
   listingKind: string
   saleMode: string
   category: string | null
-  seller: { displayName: string }
+  seller: { displayName: string; user: { name: string | null } }
   _count: { bids: number }
 }
 
@@ -76,12 +76,14 @@ async function mapRow(row: ListingRow, locale?: string): Promise<AuctionListingC
     listingId: row.id,
     sellerProfileId: row.sellerProfileId,
     sellerDisplayName: row.seller.displayName,
+    greetingName: row.seller.user?.name,
   })
   if (gap) noteSellerGap(gap)
   const seller = resolveAuctionCardSeller({
     listingId: row.id,
     sellerProfileId: row.sellerProfileId,
     sellerDisplayName: row.seller.displayName,
+    greetingName: row.seller.user?.name,
   })
   const avg = seller ? await sellerRatingAvg(seller.sellerProfileId) : null
   const localized = await getLocalizedAuctionListingFields(row, locale ?? 'hu')
@@ -119,7 +121,7 @@ export async function findAuctionListingsWithUnresolvedSeller(
     select: {
       id: true,
       sellerProfileId: true,
-      seller: { select: { displayName: true } },
+      seller: { select: { displayName: true, user: { select: { name: true } } } },
     },
   })
   const gaps: AuctionListingSellerGap[] = []
@@ -128,6 +130,7 @@ export async function findAuctionListingsWithUnresolvedSeller(
       listingId: row.id,
       sellerProfileId: row.sellerProfileId,
       sellerDisplayName: row.seller.displayName,
+      greetingName: row.seller.user?.name,
     })
     if (gap) gaps.push(gap)
   }
@@ -135,7 +138,7 @@ export async function findAuctionListingsWithUnresolvedSeller(
 }
 
 const listingInclude = {
-  seller: { select: { displayName: true } },
+  seller: { select: { displayName: true, user: { select: { name: true } } } },
   _count: { select: { bids: true } },
 } as const
 

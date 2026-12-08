@@ -1,4 +1,5 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
+import { resolvePublicAuctionSellerName } from '@/lib/auction-card-seller'
 import { COMPLETED_AUCTION_ORDER_WHERE, PUBLIC_SELLER_RATING_ORDER_WHERE } from '@/lib/auction-seller-stats'
 
 export async function getPublicSellerProfile(sellerProfileId: string) {
@@ -9,6 +10,7 @@ export async function getPublicSellerProfile(sellerProfileId: string) {
       id: true,
       userId: true,
       displayName: true,
+      user: { select: { name: true } },
       sellerType: true,
       verified: true,
       createdAt: true,
@@ -45,6 +47,13 @@ export async function getPublicSellerProfile(sellerProfileId: string) {
   })
   if (!profile) return null
 
+  const { user, ...seller } = profile
+  const displayName =
+    resolvePublicAuctionSellerName({
+      greetingName: user?.name,
+      automaticName: profile.displayName,
+    }) ?? 'Eladó'
+
   const completedSalesCount = await prisma.auctionOrder.count({
     where: {
       ...COMPLETED_AUCTION_ORDER_WHERE,
@@ -57,7 +66,8 @@ export async function getPublicSellerProfile(sellerProfileId: string) {
     stars.length > 0 ? Math.round((stars.reduce((a, b) => a + b, 0) / stars.length) * 10) / 10 : null
 
   return {
-    ...profile,
+    ...seller,
+    displayName,
     ratingCount: stars.length,
     averageStars: avgStars,
     completedSalesCount,

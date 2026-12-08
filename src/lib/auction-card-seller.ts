@@ -14,14 +14,30 @@ export function publicSellerDisplayName(displayName: string | null | undefined):
   return t
 }
 
+/**
+ * Nyilvános eladónév: a profil „Megszólítási név” (User.name), ha van benne nem üres szöveg.
+ * Üres vagy csak szóköz esetén a meglévő automatikus eladónév (SellerProfile.displayName) marad.
+ * E-mail és @-ot tartalmazó érték egyik szerepben sem jelenhet meg.
+ */
+export function resolvePublicAuctionSellerName(input: {
+  greetingName: string | null | undefined
+  automaticName: string | null | undefined
+}): string | null {
+  return publicSellerDisplayName(input.greetingName) ?? publicSellerDisplayName(input.automaticName)
+}
+
 export function resolveAuctionCardSeller(input: {
   listingId: string
   sellerProfileId: string | null | undefined
   sellerDisplayName: string | null | undefined
+  greetingName?: string | null
 }): ResolvedAuctionCardSeller | null {
   const profileId = (input.sellerProfileId ?? '').trim()
   if (!profileId) return null
-  const name = publicSellerDisplayName(input.sellerDisplayName)
+  const name = resolvePublicAuctionSellerName({
+    greetingName: input.greetingName,
+    automaticName: input.sellerDisplayName,
+  })
   if (!name) return null
   return { sellerProfileId: profileId, sellerName: name }
 }
@@ -36,18 +52,21 @@ export function classifyListingSellerGap(input: {
   listingId: string
   sellerProfileId: string | null | undefined
   sellerDisplayName: string | null | undefined
+  greetingName?: string | null
 }): AuctionListingSellerGap | null {
   const listingId = input.listingId
   const profileId = (input.sellerProfileId ?? '').trim() || null
   if (!profileId) {
     return { listingId, sellerProfileId: null, reason: 'missing_profile_id' }
   }
+  const publicName = resolvePublicAuctionSellerName({
+    greetingName: input.greetingName,
+    automaticName: input.sellerDisplayName,
+  })
+  if (publicName) return null
   const raw = (input.sellerDisplayName ?? '').trim()
-  if (!raw) {
-    return { listingId, sellerProfileId: profileId, reason: 'missing_display_name' }
-  }
   if (raw.includes('@')) {
     return { listingId, sellerProfileId: profileId, reason: 'display_name_looks_like_email' }
   }
-  return null
+  return { listingId, sellerProfileId: profileId, reason: 'missing_display_name' }
 }

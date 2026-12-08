@@ -1,4 +1,5 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
+import { resolvePublicAuctionSellerName } from '@/lib/auction-card-seller'
 import { placeBidOnListing, closeListing, type AuctionEngineListing } from '@/lib/auction-bidding-engine'
 import { computeMarketplaceFees, getMarketplaceFeeConfig } from '@/lib/marketplace-fees'
 import { registerInventoryChannelLock, type InventoryLockStore } from '@/lib/inventory-channel-lock'
@@ -112,7 +113,7 @@ export async function getAuctionListingPublic(id: string): Promise<
   const row = await prisma.auctionListing.findUnique({
     where: { id },
     include: {
-      seller: { select: { userId: true, id: true, displayName: true } },
+      seller: { select: { userId: true, id: true, displayName: true, user: { select: { name: true } } } },
       _count: { select: { bids: true } },
       bids: { orderBy: { createdAt: 'desc' }, take: 20 },
     },
@@ -123,7 +124,11 @@ export async function getAuctionListingPublic(id: string): Promise<
     currency: row.currency ?? 'HUF',
     sellerUserId: row.seller.userId,
     sellerProfileId: row.seller.id,
-    sellerDisplayName: row.seller.displayName,
+    sellerDisplayName:
+      resolvePublicAuctionSellerName({
+        greetingName: row.seller.user?.name,
+        automaticName: row.seller.displayName,
+      }) ?? 'Eladó',
     bidIncrementHuf: row.bidIncrementHuf,
     reservePriceHuf: row.reservePriceHuf,
     listingCreatedAt: row.createdAt,

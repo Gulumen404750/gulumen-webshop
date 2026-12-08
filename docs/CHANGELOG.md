@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-08 (Aukció – nyilvános eladónév a megszólítási névből)
+
+- A hirdetéskártya, a hirdetésoldal és az eladói profil a profil „Megszólítási név” mezőjét mutatja. Üres vagy csak szóköz esetén marad az automatikus eladónév. A profilazonosító nem változik, a hirdetéseket nem kell újra feladni. E-mail nem jelenik meg tartalék névként.
+
 ## 2026-12-08 (Akciók most – 24 órás automatikus felugrás)
 
 - Az „Akciók most” ablak ugyanabban a böngészőben legfeljebb egyszer ugrik fel 24 órán belül, az első megjelenéstől. Frissítés, aloldal, új lap, újranyitás és nyelvváltás nem hozza vissza. Lejárat után csak aktív akciónál jelenik meg újra.
