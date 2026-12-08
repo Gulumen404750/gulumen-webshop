@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
 import { MarketplaceDisputeForm } from '@/components/MarketplaceDisputeForm'
@@ -92,7 +93,9 @@ export default function ProfilAuctionOrdersPage() {
               id={`order-${o.id}`}
               className={`rounded-xl border p-4 space-y-3 ${focusOrder === o.id ? 'border-violet-500' : 'border-[var(--border)]'}`}
             >
-              <p className="font-semibold">{o.listing.title}</p>
+              <Link href={`/profil/aukcio/vasarlas/${o.id}`} className="font-semibold text-violet-800 underline dark:text-violet-200">
+                {o.listing.title}
+              </Link>
               <p className="text-sm text-muted">
                 {o.finalPriceHuf.toLocaleString('hu-HU')} Ft + díjak · {o.status}
               </p>

@@ -1,4 +1,6 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
+import { resolvePublicAuctionSellerName } from '@/lib/auction-card-seller'
+import { buildAuctionListingGallery } from '@/lib/auction-listing-images'
 import { isRealAuctionPaymentAllowed } from '@/lib/auction-beta'
 import { readEnv } from '@/lib/bootstrap-auth-env'
 import { sendAuctionDeliveryReceiptEmail } from '@/lib/auction-email-send'
@@ -207,6 +209,71 @@ export async function reportAuctionReceiptProblem(
   })
   if (changed === 0) return { ok: false as const, code: 'receipt_not_allowed' }
   return { ok: true as const, already: false, payoutStatus: 'held' as const }
+}
+
+export async function getAuctionOrderPageForBuyer(orderId: string, buyerUserId: string) {
+  if (!isDbConfigured()) return { ok: false as const, code: 'db_not_configured' }
+  const order = await prisma.auctionOrder.findFirst({
+    where: { id: orderId, buyerUserId },
+    include: {
+      sellerRating: { select: { id: true } },
+      listing: {
+        select: {
+          id: true,
+          title: true,
+          coverImage: true,
+          images: true,
+          currency: true,
+          shippingOptions: true,
+          sellerProfileId: true,
+          seller: {
+            select: {
+              userId: true,
+              displayName: true,
+              user: { select: { name: true } },
+            },
+          },
+        },
+      },
+    },
+  })
+  if (!order) return { ok: false as const, code: 'not_found' }
+  const gallery = buildAuctionListingGallery(order.listing.coverImage, order.listing.images)
+  const sellerName =
+    resolvePublicAuctionSellerName({
+      greetingName: order.listing.seller.user?.name,
+      automaticName: order.listing.seller.displayName,
+    }) ?? 'Eladó'
+  return {
+    ok: true as const,
+    simulatedDelivery: isSimulatedAuctionDeliveryAllowed(),
+    order: {
+      id: order.id,
+      status: order.status,
+      finalPriceHuf: order.finalPriceHuf,
+      sellerFeeHuf: order.sellerFeeHuf,
+      buyerFeeHuf: order.buyerFeeHuf,
+      totalHuf: order.finalPriceHuf + order.buyerFeeHuf,
+      paymentProvider: order.paymentProvider,
+      buyerUserId: order.buyerUserId,
+      deliveredAt: order.deliveredAt?.toISOString() ?? null,
+      receiptDeadlineAt: order.receiptDeadlineAt?.toISOString() ?? null,
+      receiptDecision: order.receiptDecision,
+      payoutStatus: order.payoutStatus,
+      buyerConfirmedReceiptAt: order.buyerConfirmedReceiptAt?.toISOString() ?? null,
+      sellerRating: order.sellerRating,
+      listing: {
+        id: order.listing.id,
+        title: order.listing.title,
+        coverImage: gallery[0] ?? null,
+        currency: order.listing.currency,
+        shippingOptions: order.listing.shippingOptions,
+        sellerProfileId: order.listing.sellerProfileId,
+        sellerName,
+        seller: { userId: order.listing.seller.userId },
+      },
+    },
+  }
 }
 
 export async function closeExpiredAuctionReceipts(now = new Date()) {

@@ -3,7 +3,9 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import { buildAuctionDeliveryReceiptEmail } from './auction-email-templates'
 import {
+  auctionOrderLoginPath,
   auctionOrderPageUrl,
+  auctionOrderReceiptStatus,
   canBuyerDecideReceipt,
   canRecordVerifiedDelivery,
   decideSellerPayout,
@@ -25,8 +27,24 @@ const paid: ReceiptOrderSnapshot = {
 describe('verified delivery and buyer decision', () => {
   it('does not treat the order page link as an approval', () => {
     const url = auctionOrderPageUrl('ord-1', 'https://www.gulumen.com')
-    expect(url).toBe('https://www.gulumen.com/profil/aukcio/vasarlas?order=ord-1')
+    expect(url).toBe('https://www.gulumen.com/profil/aukcio/vasarlas/ord-1')
     expect(url).not.toMatch(/confirm|decision|approve/i)
+    expect(auctionOrderLoginPath('ord-1')).toBe(
+      '/profil?login=1&next=%2Fprofil%2Faukcio%2Fvasarlas%2Ford-1'
+    )
+  })
+
+  it('names the waiting state only after verified delivery', () => {
+    expect(
+      auctionOrderReceiptStatus({ status: 'paid', deliveredAt: null, receiptDecision: null })
+    ).toBe('Fizetve, kézbesítésre vár')
+    expect(
+      auctionOrderReceiptStatus({
+        status: 'paid',
+        deliveredAt: new Date('2026-12-01T10:00:00Z'),
+        receiptDecision: null,
+      })
+    ).toBe('Kézbesítve, átvételi megerősítésre vár')
   })
 
   it('records delivery only once for a paid order', () => {
@@ -152,11 +170,24 @@ describe('delivery email', () => {
       deadlineLabel: '2026. december 4. 11:00 (Európa/Budapest)',
       baseUrl: 'https://www.gulumen.com',
     })
-    expect(mail.text).toContain('https://www.gulumen.com/profil/aukcio/vasarlas?order=ord-1')
+    expect(mail.text).toContain('https://www.gulumen.com/profil/aukcio/vasarlas/ord-1')
+    expect(mail.text).not.toContain('/auction/ord-1')
     expect(mail.text).toContain('2026. december 4. 11:00 (Európa/Budapest)')
     expect(mail.text).not.toMatch(/confirm=|decision=|approve=/)
     expect(mail.html).toContain('Megkaptam, rendben van')
     expect(mail.html).toContain('Problémát jelentek')
+  })
+
+  it('only the buyer route loads the order and login returns to that page', () => {
+    const api = readFileSync(join(process.cwd(), 'src/lib/auction-receipt-service.ts'), 'utf8')
+    const page = readFileSync(
+      join(process.cwd(), 'src/app/profil/aukcio/vasarlas/[orderId]/page.tsx'),
+      'utf8'
+    )
+    expect(api).toContain('where: { id: orderId, buyerUserId }')
+    expect(api).not.toContain('export async function POST')
+    expect(page).toContain('auctionOrderLoginPath')
+    expect(page).not.toContain('confirm-receipt')
   })
 
   it('the receipt route is POST only', () => {

@@ -128,12 +128,12 @@ export function AuctionOrderRatingSection({
         </p>
       )}
       {canConfirm && (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
             type="button"
             disabled={busy}
             onClick={() => void post(`/api/me/auction/orders/${order.id}/confirm-receipt`)}
-            className="rounded-lg bg-violet-600 px-3 py-2 text-sm font-medium text-white"
+            className="min-h-12 w-full rounded-xl bg-violet-600 px-4 py-3 text-base font-semibold text-white"
           >
             Megkaptam, rendben van
           </button>
@@ -143,7 +143,7 @@ export function AuctionOrderRatingSection({
             onClick={() =>
               void post(`/api/me/auction/orders/${order.id}/report-problem`, { note: problemNote })
             }
-            className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium"
+            className="min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--card-bg)] px-4 py-3 text-base font-semibold"
           >
             Problémát jelentek
           </button>

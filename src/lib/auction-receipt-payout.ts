@@ -44,12 +44,37 @@ export function isOpenDisputeStatus(status: string | null | undefined): boolean 
   return OPEN_DISPUTE_STATUSES.includes((status ?? '') as (typeof OPEN_DISPUTE_STATUSES)[number])
 }
 
-/** Az e-mail csak a bejelentkezett rendelési oldalra visz, döntés nélkül. */
+/** A „Saját vásárlásaim” alatti konkrét rendelés adatlapja. Döntést nem tartalmaz. */
+export function auctionOrderPagePath(orderId: string): string {
+  return `/profil/aukcio/vasarlas/${encodeURIComponent(orderId)}`
+}
+
+/** Bejelentkezés után ugyanerre az adatlapra tér vissza. */
+export function auctionOrderLoginPath(orderId: string): string {
+  const next = auctionOrderPagePath(orderId)
+  return `/profil?login=1&next=${encodeURIComponent(next)}`
+}
+
+/** Az e-mail csak a rendelés adatlapjára visz, döntés nélkül. */
 export function auctionOrderPageUrl(orderId: string, baseUrl: string): string {
   const base = baseUrl.replace(/\/$/, '')
-  const url = new URL('/profil/aukcio/vasarlas', `${base}/`)
-  url.searchParams.set('order', orderId)
-  return url.toString()
+  return `${base}${auctionOrderPagePath(orderId)}`
+}
+
+export function auctionOrderReceiptStatus(order: {
+  status: string
+  deliveredAt: Date | null
+  receiptDecision: string | null
+}): string {
+  if (order.status === 'pending_payment') return 'Fizetésre vár'
+  if (order.status === 'refunded') return 'Visszatérítve'
+  if (order.status === 'cancelled') return 'Törölve'
+  if (order.deliveredAt && !order.receiptDecision) return 'Kézbesítve, átvételi megerősítésre vár'
+  if (order.receiptDecision === 'problem') return 'Probléma jelezve, kifizetés áll'
+  if (order.receiptDecision === 'accepted') return 'Átvétel megerősítve'
+  if (order.receiptDecision === 'auto_accepted') return 'Határidő lejárt, rendelés lezárva'
+  if (order.status === 'paid') return 'Fizetve, kézbesítésre vár'
+  return order.status
 }
 
 export function canRecordVerifiedDelivery(order: ReceiptOrderSnapshot): boolean {

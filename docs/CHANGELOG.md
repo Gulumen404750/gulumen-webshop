@@ -4,7 +4,7 @@ Formátum: dátum – rövid leírás.
 
 ## 2026-12-08 (Aukció – átvétel, értékelés, eladói kifizetés)
 
-- Igazolt kézbesítéskor a vevő e-mailt kap a bejelentkezett rendelés linkjével. A link megnyitása nem igazol átvételt. A rendelésen: „Megkaptam, rendben van” és „Problémát jelentek”. A jóváhagyás szimulált eladói kifizetést indít, ha a rendelés fizetett és nincs nyitott vita. Probléma vagy vita megállítja. Válasz nélkül csak a beállított határidő után zárul automatikusan, igazolt kézbesítés nélkül nem. Értékelés egyszer, csillag és opcionális szöveg, a kifizetést nem blokkolja. Valódi Stripe-utalás nincs bekötve.
+- A kézbesítési e-mail a „Saját vásárlásaim” alatti konkrét rendelés adatlapjára visz. Kijelentkezve a belépés után ugyanoda tér vissza. A link megnyitása nem igazol átvételt. Az adatlapon látszik a termék, az eladó, az üzenet gomb, az ár, a fizetés, a szállítás és a „Kézbesítve, átvételi megerősítésre vár” állapot a határidővel. A rendelésen: „Megkaptam, rendben van” és „Problémát jelentek”. A jóváhagyás szimulált eladói kifizetést indít, ha a rendelés fizetett és nincs nyitott vita. Probléma vagy vita megállítja. Válasz nélkül csak a beállított határidő után zárul automatikusan, igazolt kézbesítés nélkül nem. Értékelés egyszer, csillag és opcionális szöveg, a kifizetést nem blokkolja. Valódi Stripe-utalás nincs bekötve.
 
 ## 2026-12-08 (Fejléc – pénznemgomb)
 
