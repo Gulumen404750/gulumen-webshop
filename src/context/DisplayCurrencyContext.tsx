@@ -22,6 +22,7 @@ import {
   type AuctionDisplayCurrencyChoice,
 } from '@/lib/auction-display-currency'
 import { fetchAuctionFxRates, type AuctionFxRates } from '@/lib/auction-fx-rates'
+import { persistKnownCountryToCookie } from '@/lib/locale-cookie'
 
 type DisplayCurrencyContextValue = {
   displayCurrency: AuctionDisplayCurrency
@@ -30,6 +31,8 @@ type DisplayCurrencyContextValue = {
   /** Profil vagy országválasztó. Üres = nincs kézi ország. */
   savedCountry: string | null
   setSavedCountry: (country: string | null) => void
+  /** CDN országjelzés. Nyers IP nem tárolódik. */
+  detectedCountry: string | null
   fx: AuctionFxRates | null
   ready: boolean
   /** Élő API árfolyam. Fallback esetén az eredeti összeget kell mutatni. */
@@ -97,6 +100,7 @@ export function DisplayCurrencyProvider({ children }: { children: ReactNode }) {
     } catch {
       /* privát mód */
     }
+    persistKnownCountryToCookie(next)
   }, [])
 
   useEffect(() => {
@@ -158,11 +162,12 @@ export function DisplayCurrencyProvider({ children }: { children: ReactNode }) {
       setChoice,
       savedCountry,
       setSavedCountry,
+      detectedCountry: geoCountry,
       fx,
       ready,
       rateReliable,
     }),
-    [displayCurrency, choice, setChoice, savedCountry, setSavedCountry, fx, ready, rateReliable]
+    [displayCurrency, choice, setChoice, savedCountry, setSavedCountry, geoCountry, fx, ready, rateReliable]
   )
 
   return <DisplayCurrencyContext.Provider value={value}>{children}</DisplayCurrencyContext.Provider>

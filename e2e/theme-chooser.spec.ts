@@ -6,6 +6,7 @@ test.describe('Első látogatásos témaválasztó', () => {
     // dark választás eltűnik, mielőtt a bootstrap script futna.
     await page.addInitScript(() => {
       localStorage.setItem('gulumen-locale', 'hu')
+      localStorage.setItem('gulumen-locale-mode', 'manual')
       sessionStorage.setItem('gulumen-deal-popup-closed', 'true')
       if (!sessionStorage.getItem('e2e-theme-chooser-cleared')) {
         localStorage.removeItem('gulumen-theme')
@@ -33,6 +34,7 @@ test.describe('Első látogatásos témaválasztó', () => {
   test('mentett választásnál nem jelenik meg', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('gulumen-locale', 'hu')
+      localStorage.setItem('gulumen-locale-mode', 'manual')
       localStorage.setItem('gulumen-theme', 'light')
       sessionStorage.setItem('gulumen-deal-popup-closed', 'true')
     })

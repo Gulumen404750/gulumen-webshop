@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-08 (Pénznem és nyelv – IP-ország az első belépéskor)
+
+- Az automatikus mód a CDN országjelzéséből becsüli az országot, vendégnél is, nyers IP tárolása nélkül. Magyarország: magyar és Ft, Románia: román és lej, Németország és Ausztria: német és euró. A felismert ország „Románia (automatikus)” formában látszik. A kézi nyelv, ország és pénznem megmarad. Ismeretlen országnál a böngésző nyelve és a meglévő pénznem-alapértelmezés érvényes. A licit és a fizetés pénzneme nem változik.
+
 ## 2026-12-08 (CI – eladónév és kártyaár teszt)
 
 - A kártyaár teszt a helyi pénznem sorát nézi. Az eladónév ellenőrzés elfogadja a profilkép mezőt a megszólítási név mellett, e-mailt továbbra sem.

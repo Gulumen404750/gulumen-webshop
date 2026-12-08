@@ -1062,6 +1062,7 @@
     "currencyRon": "Leu (RON)",
     "currencyCountry": "Country",
     "currencyCountryAuto": "Not set",
+    "currencyCountryDetected": "{country} (automatic)",
     "lang_hu": "Hungarian",
     "lang_en": "English",
     "lang_de": "German",

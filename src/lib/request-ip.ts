@@ -46,17 +46,21 @@ export function getClientIp(request: Request): string {
   return 'unknown'
 }
 
-/** ISO 3166-1 alpha-2 a CDN / edge geo headerből. XX/T1 (Cloudflare unknown/tor) kihagyva. */
-export function getRequestCountryCode(request: Request): string | null {
+/** ISO 3166-1 alpha-2 a CDN / edge geo headerből. XX/T1 (Cloudflare unknown/tor) kihagyva. A nyers IP nem kell hozzá. */
+export function countryCodeFromHeaders(get: (name: string) => string | null): string | null {
   const raw =
-    request.headers.get('cf-ipcountry') ||
-    request.headers.get('x-vercel-ip-country') ||
-    request.headers.get('x-country-code') ||
-    request.headers.get('cloudfront-viewer-country') ||
+    get('cf-ipcountry') ||
+    get('x-vercel-ip-country') ||
+    get('x-country-code') ||
+    get('cloudfront-viewer-country') ||
     ''
   const code = raw.trim().toUpperCase()
   if (!code || code === 'XX' || code === 'T1' || !/^[A-Z]{2}$/.test(code)) return null
   return code
+}
+
+export function getRequestCountryCode(request: Request): string | null {
+  return countryCodeFromHeaders((name) => request.headers.get(name))
 }
 
 export function getUserAgent(request: Request): string {

@@ -6,6 +6,7 @@ function e2eBootstrap() {
       await page.addInitScript(() => {
         localStorage.setItem('gulumen-theme', 'light')
         localStorage.setItem('gulumen-locale', 'hu')
+        localStorage.setItem('gulumen-locale-mode', 'manual')
         sessionStorage.setItem('gulumen-deal-popup-closed', 'true')
       })
     },

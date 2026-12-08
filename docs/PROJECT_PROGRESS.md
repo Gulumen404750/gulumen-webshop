@@ -12,7 +12,7 @@
 
 **Dátum:** 2026-12-08
 
-**2026-12-08:** Az automatikus megjelenítési pénznem az országhoz kötött (HU Ft, RO lej, eurózóna euró), a nyelv nem váltja. A kézi választás és az országválasztó a közös fejlécben van. A licit és a fizetés pénzneme változatlan.
+**2026-12-08:** Az első belépés a CDN országjelzéséből állítja a nyelvet és a megjelenítési pénznemet (HU magyar+Ft, RO román+lej, DE/AT német+euró). A felismert ország automatikusként látszik. A kézi nyelv, ország és pénznem megmarad. A licit és a fizetés pénzneme változatlan. Nyers IP nem tárolódik.
 
 ## Szakaszok
 

@@ -97,7 +97,7 @@ export default async function RootLayout({
         <WalletErrorGuard />
         <Analytics nonce={nonce} />
         <OrganizationJsonLd />
-        <LocaleProvider>
+        <LocaleProvider initialLocale={htmlLang}>
           <ThemeProvider>
           <EuroRateProvider>
           <DisplayCurrencyProvider>

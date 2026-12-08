@@ -1047,6 +1047,7 @@
     "currencyRon": "Leu (RON)",
     "currencyCountry": "Țară",
     "currencyCountryAuto": "Nesetată",
+    "currencyCountryDetected": "{country} (automat)",
     "lang_hu": "Maghiară",
     "lang_en": "Engleză",
     "lang_de": "Germană",

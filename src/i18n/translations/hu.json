@@ -1065,6 +1065,7 @@
     "currencyRon": "Lej (RON)",
     "currencyCountry": "Ország",
     "currencyCountryAuto": "Nincs megadva",
+    "currencyCountryDetected": "{country} (automatikus)",
     "lang_hu": "Magyar",
     "lang_en": "Angol",
     "lang_de": "Német",

@@ -9,6 +9,7 @@ import {
   type AuctionDisplayCurrencyChoice,
 } from '@/lib/auction-display-currency'
 import { intlLocaleFor } from '@/lib/display-money'
+import { localeForVisitorCountry, localeFromLanguageTags } from '@/lib/visitor-locale'
 
 const CHOICES: AuctionDisplayCurrencyChoice[] = ['auto', 'HUF', 'EUR', 'RON']
 
@@ -30,8 +31,8 @@ function currencySymbol(display: AuctionDisplayCurrency): string {
 
 /** Közös pénznem- és országválasztó a webshop és az aukció fejlécében. */
 export function VisitorCurrencyMenu({ className = '' }: { className?: string }) {
-  const { t, locale } = useLocale()
-  const { displayCurrency, choice, setChoice, savedCountry, setSavedCountry, ready } =
+  const { t, locale, localeMode, setAutoLocale } = useLocale()
+  const { displayCurrency, choice, setChoice, savedCountry, setSavedCountry, detectedCountry, ready } =
     useVisitorDisplayCurrency()
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -55,6 +56,24 @@ export function VisitorCurrencyMenu({ className = '' }: { className?: string }) 
 
   const regionNames = new Intl.DisplayNames([intlLocaleFor(locale)], { type: 'region' })
   const countries = visitorCountryCodes()
+  const estimatedCountry = savedCountry ? null : detectedCountry
+  const estimatedLabel = estimatedCountry
+    ? t('common.currencyCountryDetected', {
+        country: regionNames.of(estimatedCountry) ?? estimatedCountry,
+      })
+    : null
+
+  function onCountryChange(value: string) {
+    const code = value || null
+    setSavedCountry(code)
+    if (localeMode === 'manual') return
+    const fromCountry = localeForVisitorCountry(code || detectedCountry)
+    const tags =
+      typeof navigator !== 'undefined' && navigator.languages?.length
+        ? navigator.languages
+        : []
+    setAutoLocale(fromCountry ?? localeFromLanguageTags(tags))
+  }
 
   return (
     <div className={`relative ${className}`} ref={rootRef}>
@@ -63,19 +82,25 @@ export function VisitorCurrencyMenu({ className = '' }: { className?: string }) 
         className="flex items-center gap-1 px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-foreground hover:bg-[var(--border)] border border-[var(--border)]"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={t('common.currency')}
+        aria-label={estimatedLabel ? `${t('common.currency')}: ${estimatedLabel}` : t('common.currency')}
+        title={estimatedLabel ?? undefined}
         onClick={() => setOpen((value) => !value)}
       >
         <span>{currencySymbol(displayCurrency)}</span>
         {choice === 'auto' ? (
-          <span className="text-[10px] uppercase tracking-wide text-muted">Auto</span>
+          <span className="text-[10px] uppercase tracking-wide text-muted">
+            {savedCountry || estimatedCountry || 'Auto'}
+          </span>
         ) : null}
       </button>
       {open && (
         <div
           id={panelId}
-          className="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-3 shadow-lg"
+          className="absolute right-0 top-full z-50 mt-1 w-64 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-3 shadow-lg"
         >
+          {estimatedLabel ? (
+            <p className="mb-2 text-sm font-medium text-foreground">{estimatedLabel}</p>
+          ) : null}
           <label className="block text-xs font-medium text-muted">
             {t('common.currency')}
             <select
@@ -96,9 +121,9 @@ export function VisitorCurrencyMenu({ className = '' }: { className?: string }) 
             <select
               className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--card-bg)] px-2 py-1.5 text-sm text-foreground"
               value={savedCountry ?? ''}
-              onChange={(event) => setSavedCountry(event.target.value || null)}
+              onChange={(event) => onCountryChange(event.target.value)}
             >
-              <option value="">{t('common.currencyCountryAuto')}</option>
+              <option value="">{estimatedLabel ?? t('common.currencyCountryAuto')}</option>
               {countries.map((code) => (
                 <option key={code} value={code}>
                   {regionNames.of(code) ?? code}
