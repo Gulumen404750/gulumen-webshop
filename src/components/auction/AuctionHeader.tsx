@@ -16,8 +16,6 @@ import { AuctionBetaBanner } from '@/components/auction/AuctionBetaBanner'
 import { WishlistNavLink } from '@/components/WishlistNavLink'
 import { AuctionMessagesNavLink } from '@/components/auction/AuctionMessagesNavLink'
 import { wishlistPageHref } from '@/lib/wishlist-page-tabs'
-import { VisitorCurrencyMenu } from '@/components/VisitorCurrencyMenu'
-
 export function AuctionHeader() {
   const pathname = usePathname()
   const router = useRouter()
@@ -169,7 +167,6 @@ export function AuctionHeader() {
                 </ul>
               )}
             </div>
-            <VisitorCurrencyMenu />
             <WishlistNavLink
               tab="auction"
               className="hidden md:flex p-2 rounded-lg text-muted hover:text-violet-500"

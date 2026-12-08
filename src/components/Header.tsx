@@ -19,8 +19,6 @@ import { GulumenLogo } from '@/components/GulumenLogo'
 import { GulumenHomeLogoLink } from '@/components/GulumenHomeLogoLink'
 import { useSyncSiteHeaderHeight } from '@/hooks/useSyncSiteHeaderHeight'
 import { WishlistNavLink } from '@/components/WishlistNavLink'
-import { VisitorCurrencyMenu } from '@/components/VisitorCurrencyMenu'
-
 const helpDropdownItems: { href: string; labelKey: string }[] = [
   { href: '/szallitas', labelKey: 'nav.shipping' },
   { href: '/visszakuldes', labelKey: 'nav.returns' },
@@ -297,8 +295,6 @@ export function Header() {
                   </ul>
                 )}
               </div>
-
-              <VisitorCurrencyMenu />
 
               <PointsDisplay compact className="hidden md:flex" />
 

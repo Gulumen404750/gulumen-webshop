@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-08 (Fejléc – pénznemgomb)
+
+- A „Ft HU” pénznemválasztó gomb és a lenyíló menü kikerült a webshop és az aukció fejlécéből, mobilon és asztalon. A nyelvválasztó marad. Az automatikus országfelismerés és az ármegjelenítés a háttérben tovább működik.
+
 ## 2026-12-08 (Aukció – visszaszámláló formátum)
 
 - A termék neve melletti lila óra 24 órától napot, 1–24 óra között órát és percet, 1 óra alatt percet és másodpercet, 1 perc alatt csak másodpercet mutat. Lejáratkor „Lejárt”. A szöveg a felület nyelvét követi. A +1 perces hosszabbítás szabálya változatlan.
