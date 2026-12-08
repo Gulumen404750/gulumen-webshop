@@ -1,10 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   canConfirmAuctionReceipt,
   evaluateAuctionRatingEligibility,
 } from '@/lib/auction-rating-eligibility'
+import { RECEIPT_PAYOUT_CONFIRM, sellerPayoutBuyerNotice } from '@/lib/auction-receipt-payout'
 
 type OrderRow = {
   id: string
@@ -33,6 +35,7 @@ export function AuctionOrderRatingSection({
   const [stars, setStars] = useState(5)
   const [comment, setComment] = useState('')
   const [problemNote, setProblemNote] = useState('')
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(Boolean(order.sellerRating))
   const [message, setMessage] = useState('')
@@ -70,6 +73,20 @@ export function AuctionOrderRatingSection({
         timeStyle: 'short',
       }).format(new Date(order.receiptDeadlineAt)) + ' (Európa/Budapest)'
     : null
+
+  useEffect(() => {
+    if (!confirmOpen) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setConfirmOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previous
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [confirmOpen])
 
   async function post(path: string, body?: unknown) {
     setBusy(true)
@@ -132,7 +149,7 @@ export function AuctionOrderRatingSection({
           <button
             type="button"
             disabled={busy}
-            onClick={() => void post(`/api/me/auction/orders/${order.id}/confirm-receipt`)}
+            onClick={() => setConfirmOpen(true)}
             className="min-h-12 w-full rounded-xl bg-violet-600 px-4 py-3 text-base font-semibold text-white"
           >
             Megkaptam, rendben van
@@ -160,13 +177,64 @@ export function AuctionOrderRatingSection({
       {order.receiptDecision === 'accepted' && (
         <p className="text-sm text-foreground">
           Átvétel rögzítve.
-          {order.payoutStatus === 'released_simulated'
-            ? ' Az eladó kifizetése szimulálva elindult. Valódi utalás nincs, a késleltetett Stripe-kifizetés nincs bekötve.'
-            : order.payoutStatus === 'held'
-              ? ' A kifizetés nyitott vita miatt áll.'
-              : null}
+          {sellerPayoutBuyerNotice(order.payoutStatus)
+            ? ` ${sellerPayoutBuyerNotice(order.payoutStatus)}`
+            : null}
         </p>
       )}
+      {confirmOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center" role="presentation">
+            <button
+              type="button"
+              className="absolute inset-0 bg-black/65"
+              aria-label="Háttér bezárása"
+              onClick={() => setConfirmOpen(false)}
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="receipt-payout-title"
+              className="relative z-10 flex max-h-[90vh] w-full flex-col rounded-t-2xl bg-white text-foreground shadow-xl dark:bg-[#0c1222] sm:max-w-md sm:rounded-2xl"
+            >
+              <div className="flex items-start justify-between gap-3 px-4 pt-4">
+                <h2 id="receipt-payout-title" className="text-lg font-semibold">
+                  {RECEIPT_PAYOUT_CONFIRM.title}
+                </h2>
+                <button
+                  type="button"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)] text-lg"
+                  aria-label="Bezárás"
+                  onClick={() => setConfirmOpen(false)}
+                >
+                  ×
+                </button>
+              </div>
+              <p className="px-4 py-3 text-sm leading-relaxed">{RECEIPT_PAYOUT_CONFIRM.body}</p>
+              <div className="sticky bottom-0 grid grid-cols-1 gap-2 border-t border-[var(--border)] bg-white p-4 dark:bg-[#0c1222]">
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="min-h-12 w-full rounded-xl bg-violet-600 px-4 py-3 text-base font-semibold text-white"
+                  onClick={() => {
+                    setConfirmOpen(false)
+                    void post(`/api/me/auction/orders/${order.id}/confirm-receipt`)
+                  }}
+                >
+                  {RECEIPT_PAYOUT_CONFIRM.confirm}
+                </button>
+                <button
+                  type="button"
+                  className="min-h-12 w-full rounded-xl border border-[var(--border)] bg-white px-4 py-3 text-base font-semibold dark:bg-[#0c1222]"
+                  onClick={() => setConfirmOpen(false)}
+                >
+                  {RECEIPT_PAYOUT_CONFIRM.cancel}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
       {order.receiptDecision === 'auto_accepted' && (
         <p className="text-sm text-foreground">A határidő lejárt, a rendelés automatikusan lezárult.</p>
       )}

@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-08 (Aukció – átvétel megerősítő ablak)
+
+- A „Megkaptam, rendben van” először csak ablakot nyit. A rendelés és a kifizetés a „Megerősítem, az áru rendben van” gomb után indul. Az X és a Mégse csak bezár. „Kifizetve” csak szolgáltatói visszaigazolás után jelenne meg; a próba azt írja, hogy a kifizetés elindult.
+
 ## 2026-12-08 (Aukció – átvétel, értékelés, eladói kifizetés)
 
 - A kézbesítési e-mail a „Saját vásárlásaim” alatti konkrét rendelés adatlapjára visz. Kijelentkezve a belépés után ugyanoda tér vissza. A link megnyitása nem igazol átvételt. Az adatlapon látszik a termék, az eladó, az üzenet gomb, az ár, a fizetés, a szállítás és a „Kézbesítve, átvételi megerősítésre vár” állapot a határidővel. A rendelésen: „Megkaptam, rendben van” és „Problémát jelentek”. A jóváhagyás szimulált eladói kifizetést indít, ha a rendelés fizetett és nincs nyitott vita. Probléma vagy vita megállítja. Válasz nélkül csak a beállított határidő után zárul automatikusan, igazolt kézbesítés nélkül nem. Értékelés egyszer, csillag és opcionális szöveg, a kifizetést nem blokkolja. Valódi Stripe-utalás nincs bekötve.

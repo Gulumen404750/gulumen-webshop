@@ -6,6 +6,8 @@ import {
   auctionOrderLoginPath,
   auctionOrderPageUrl,
   auctionOrderReceiptStatus,
+  RECEIPT_PAYOUT_CONFIRM,
+  sellerPayoutBuyerNotice,
   canBuyerDecideReceipt,
   canRecordVerifiedDelivery,
   decideSellerPayout,
@@ -159,6 +161,26 @@ describe('seller payout', () => {
     })
     expect(low.status).toBe('released_simulated')
     expect(skipped.status).toBe('released_simulated')
+  })
+})
+
+describe('receipt confirmation dialog', () => {
+  it('uses the Gulumen wording and does not call the payout paid', () => {
+    expect(RECEIPT_PAYOUT_CONFIRM.title).toBe('Átvétel és kifizetés megerősítése')
+    expect(RECEIPT_PAYOUT_CONFIRM.confirm).toBe('Megerősítem, az áru rendben van')
+    expect(RECEIPT_PAYOUT_CONFIRM.cancel).toBe('Mégse')
+    expect(sellerPayoutBuyerNotice('released_simulated')).toBe(
+      'A kifizetés elindult. A szolgáltató még nem igazolta vissza.'
+    )
+    expect(sellerPayoutBuyerNotice('released_simulated')).not.toMatch(/Kifizetve/)
+    const ui = readFileSync(
+      join(process.cwd(), 'src/components/auction/AuctionOrderRatingSection.tsx'),
+      'utf8'
+    )
+    const openClick = ui.indexOf('setConfirmOpen(true)')
+    const postCall = ui.indexOf('confirm-receipt')
+    expect(openClick).toBeGreaterThan(-1)
+    expect(postCall).toBeGreaterThan(openClick)
   })
 })
 

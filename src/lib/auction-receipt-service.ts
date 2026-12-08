@@ -130,6 +130,7 @@ export async function recordVerifiedAuctionDelivery(orderId: string, now = new D
 export async function acceptAuctionReceipt(orderId: string, buyerUserId: string, now = new Date()) {
   const order = await loadOrder(orderId)
   if (!order || order.buyerUserId !== buyerUserId) return { ok: false as const, code: 'not_found' }
+  if (hasOpenDispute(order)) return { ok: false as const, code: 'open_dispute' }
   if (order.receiptDecision === 'accepted' || order.receiptDecision === 'auto_accepted') {
     const payout = await writePayout(
       order,

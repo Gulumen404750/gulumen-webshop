@@ -5,6 +5,22 @@
  */
 
 export const DEFAULT_RECEIPT_CONFIRM_DAYS = 3
+
+export const RECEIPT_PAYOUT_CONFIRM = {
+  title: 'Átvétel és kifizetés megerősítése',
+  body: 'Csak akkor erősítsd meg, ha megkaptad és ellenőrizted a terméket. A megerősítéssel elindítod az eladó kifizetését. Ha gond van a termékkel, válaszd a Mégse gombot, majd jelentsd a problémát.',
+  confirm: 'Megerősítem, az áru rendben van',
+  cancel: 'Mégse',
+} as const
+
+/** A vevőnek szóló állapot. „Kifizetve” csak szolgáltatói visszaigazolás után. */
+export function sellerPayoutBuyerNotice(status: string | null | undefined): string | null {
+  if (status === 'released_simulated' || status === 'live_unwired') {
+    return 'A kifizetés elindult. A szolgáltató még nem igazolta vissza.'
+  }
+  if (status === 'held') return 'A kifizetés nyitott vita miatt áll.'
+  return null
+}
 export const OPEN_DISPUTE_STATUSES = ['open', 'in_review'] as const
 
 export type ReceiptDecision = 'accepted' | 'problem' | 'auto_accepted'
