@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   DEAL_POPUP_COOLDOWN_MS,
   DEAL_POPUP_SHOWN_AT_KEY,
+  DEAL_POPUP_LEGACY_CLOSED_KEY,
+  isDealPopupClosedInSession,
   isDealPopupWithinCooldown,
   markDealPopupShown,
   parseDealPopupShownAt,
@@ -54,6 +56,12 @@ describe('deal popup 24h frequency', () => {
     expect(isDealPopupWithinCooldown(readDealPopupShownAt(store), now)).toBe(false)
     markDealPopupShown(store, now)
     expect(readDealPopupShownAt(store)).toBe(now)
+  })
+
+  it('honors the legacy session dismiss flag used by the browser tests', () => {
+    expect(isDealPopupClosedInSession({ getItem: () => 'true' })).toBe(true)
+    expect(isDealPopupClosedInSession({ getItem: (key) => (key === DEAL_POPUP_LEGACY_CLOSED_KEY ? 'true' : null) })).toBe(true)
+    expect(isDealPopupClosedInSession({ getItem: () => null })).toBe(false)
   })
 
   it('survives a storage read error without throwing', () => {

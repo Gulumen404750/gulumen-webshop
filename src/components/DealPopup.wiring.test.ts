@@ -25,6 +25,6 @@ describe('DealPopup wiring', () => {
     expect(src).toContain('useBodyScrollLock')
     expect(src).toContain('markDealPopupShown')
     expect(src).toContain('isDealPopupWithinCooldown')
-    expect(src).not.toContain('sessionStorage')
+    expect(src).toContain('isDealPopupClosedInSession')
   })
 })

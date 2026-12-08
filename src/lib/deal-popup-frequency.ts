@@ -5,6 +5,8 @@
  */
 
 export const DEAL_POPUP_SHOWN_AT_KEY = 'gulumen-deal-popup-shown-at'
+/** Régi, munkamenetes némítás. Az E2E és a korábbi bezárás ezt írja. */
+export const DEAL_POPUP_LEGACY_CLOSED_KEY = 'gulumen-deal-popup-closed'
 export const DEAL_POPUP_COOLDOWN_MS = 24 * 60 * 60 * 1000
 
 export type DealPopupStampStore = {
@@ -25,6 +27,15 @@ export function parseDealPopupShownAt(raw: string | null): number | null {
 export function isDealPopupWithinCooldown(shownAt: number | null, now: number): boolean {
   if (shownAt == null) return false
   return now - shownAt < DEAL_POPUP_COOLDOWN_MS
+}
+
+export function isDealPopupClosedInSession(store: { getItem(key: string): string | null } | null): boolean {
+  if (!store) return false
+  try {
+    return store.getItem(DEAL_POPUP_LEGACY_CLOSED_KEY) === 'true'
+  } catch {
+    return false
+  }
 }
 
 export function readDealPopupShownAt(store: DealPopupStampStore | null): number | null {

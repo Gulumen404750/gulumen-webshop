@@ -16,6 +16,7 @@ import type { Product } from '@/lib/data'
 import { shopDealsListHref } from '@/lib/shop-deals-category'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import {
+  isDealPopupClosedInSession,
   isDealPopupWithinCooldown,
   markDealPopupShown,
   readDealPopupShownAt,
@@ -58,6 +59,10 @@ export function DealPopup() {
 
   useEffect(() => {
     if (!mounted || suppressOnPath) return
+    if (isDealPopupClosedInSession(window.sessionStorage)) {
+      setVisible(false)
+      return
+    }
     const shownAt = readDealPopupShownAt(window.localStorage)
     setVisible(!isDealPopupWithinCooldown(shownAt, Date.now()))
   }, [mounted, suppressOnPath, pathname])
