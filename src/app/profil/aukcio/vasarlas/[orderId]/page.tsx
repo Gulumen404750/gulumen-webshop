@@ -8,7 +8,7 @@ import { useAuth } from '@/context/AuthContext'
 import { AuctionOrderRatingSection } from '@/components/auction/AuctionOrderRatingSection'
 import { AuctionListingShippingSummary } from '@/components/auction/AuctionListingShippingSummary'
 import { AuctionSellerMessageButton } from '@/components/auction/AuctionSellerMessageButton'
-import { auctionOrderLoginPath, auctionOrderReceiptStatus, formatReceiptDeadline } from '@/lib/auction-receipt-payout'
+import { auctionOrderLoginPath, auctionOrderReceiptStatus, formatReceiptDeadline, sellerPayoutLabel } from '@/lib/auction-receipt-payout'
 import { normalizeImageUrl } from '@/lib/product-images'
 
 type OrderPage = {
@@ -167,7 +167,13 @@ export default function AuctionOrderDetailPage() {
             </div>
           </dl>
           <p className="mt-3 text-muted">
-            Fizetési állapot: <span className="font-medium text-foreground">{paymentLabel(order.status, order.paymentProvider)}</span>
+            Vevő fizetése: <span className="font-medium text-foreground">{paymentLabel(order.status, order.paymentProvider)}</span>
+          </p>
+          <p className="text-muted">
+            Eladói kifizetés:{' '}
+            <span className="font-medium text-foreground">
+              {sellerPayoutLabel({ payoutStatus: order.payoutStatus, buyerPaid: order.status === 'paid' })}
+            </span>
           </p>
         </section>
 

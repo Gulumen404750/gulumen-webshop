@@ -12,10 +12,13 @@ import {
   isOpenDisputeStatus,
   parseReceiptConfirmDays,
   receiptDeadlineAt,
+  sellerTransferAmountHuf,
+  sellerTransferMode,
   shouldAutoCloseReceipt,
   type PayoutDecision,
   type ReceiptOrderSnapshot,
 } from '@/lib/auction-receipt-payout'
+import { createSellerTransferIfAllowed, getStripeForAuction } from '@/lib/stripe-connect-auction'
 
 const orderInclude = {
   listing: { select: { id: true, title: true } },
@@ -31,6 +34,10 @@ type OrderRow = {
   receiptDecision: string | null
   payoutStatus: string
   payoutReference: string | null
+  chargebackAt: Date | null
+  stripeChargeId: string | null
+  finalPriceHuf: number
+  sellerFeeHuf: number
   listing: { id: string; title: string }
   disputes: { id: string; status: string }[]
 }
@@ -43,7 +50,24 @@ function snapshot(order: OrderRow): ReceiptOrderSnapshot {
     receiptDecision: order.receiptDecision,
     payoutStatus: order.payoutStatus,
     payoutReference: order.payoutReference,
+    chargebackAt: order.chargebackAt,
   }
+}
+
+function currentTransferMode() {
+  return sellerTransferMode({
+    secretKey: readEnv('STRIPE_SECRET_KEY'),
+    transferTestEnabled: readEnv('AUCTION_CONNECT_TRANSFER_TEST')?.trim().toLowerCase() === 'true',
+    destinationAccountId: readEnv('STRIPE_CONNECT_ACCOUNT_ID'),
+  })
+}
+
+function payoutDecisionFor(order: OrderRow): PayoutDecision {
+  return decideSellerPayout({
+    order: snapshot(order),
+    openDispute: hasOpenDispute(order),
+    transferMode: currentTransferMode(),
+  })
 }
 
 function hasOpenDispute(order: OrderRow): boolean {
@@ -72,6 +96,39 @@ async function loadOrder(orderId: string): Promise<OrderRow | null> {
 
 async function writePayout(order: OrderRow, decision: PayoutDecision): Promise<PayoutDecision> {
   if (decision.reason === 'already_recorded') return decision
+  if (decision.status === 'on_stripe_balance') {
+    const stripe = getStripeForAuction()
+    let created: { id: string } | { error: string }
+    try {
+      created = await createSellerTransferIfAllowed({
+        mode: 'test',
+        client: stripe,
+        orderId: order.id,
+        amountHuf: sellerTransferAmountHuf(order.finalPriceHuf, order.sellerFeeHuf),
+        destinationAccountId: readEnv('STRIPE_CONNECT_ACCOUNT_ID') ?? null,
+        chargeId: order.stripeChargeId,
+      })
+    } catch {
+      return { status: 'not_due', reference: null, liveMoneyMoved: false, reason: 'transfer_failed' }
+    }
+    if ('error' in created) {
+      return { status: 'not_due', reference: null, liveMoneyMoved: false, reason: created.error }
+    }
+    await prisma.auctionOrder.update({
+      where: { id: order.id },
+      data: {
+        payoutStatus: 'on_stripe_balance',
+        payoutReference: created.id,
+        payoutReleasedAt: new Date(),
+      },
+    })
+    return {
+      status: 'on_stripe_balance',
+      reference: created.id,
+      liveMoneyMoved: false,
+      reason: 'on_connected_balance_not_bank',
+    }
+  }
   if (decision.status === order.payoutStatus && decision.reference === order.payoutReference) return decision
   await prisma.auctionOrder.update({
     where: { id: order.id },
@@ -137,7 +194,7 @@ export async function acceptAuctionReceipt(orderId: string, buyerUserId: string,
       decideSellerPayout({
         order: snapshot(order),
         openDispute: hasOpenDispute(order),
-        livePayoutRequested: isSellerPayoutLiveRequested(),
+        transferMode: currentTransferMode(),
       })
     )
     return { ok: true as const, already: true, payout }
@@ -156,14 +213,7 @@ export async function acceptAuctionReceipt(orderId: string, buyerUserId: string,
 
   const fresh = await loadOrder(order.id)
   if (!fresh) return { ok: false as const, code: 'not_found' }
-  const payout = await writePayout(
-    fresh,
-    decideSellerPayout({
-      order: snapshot(fresh),
-      openDispute: hasOpenDispute(fresh),
-      livePayoutRequested: isSellerPayoutLiveRequested(),
-    })
-  )
+  const payout = await writePayout(fresh, payoutDecisionFor(fresh))
   return { ok: true as const, already: false, payout }
 }
 
@@ -297,7 +347,12 @@ export async function closeExpiredAuctionReceipts(now = new Date()) {
       now,
       openDispute: hasOpenDispute(order),
     })) {
-      if (hasOpenDispute(order) && order.payoutStatus !== 'held' && order.payoutStatus !== 'released_simulated') {
+      if (
+        hasOpenDispute(order) &&
+        order.payoutStatus !== 'held' &&
+        order.payoutStatus !== 'released_simulated' &&
+        order.payoutStatus !== 'on_stripe_balance'
+      ) {
         await prisma.auctionOrder.update({
           where: { id: order.id },
           data: { payoutStatus: 'held' },
@@ -322,7 +377,7 @@ export async function closeExpiredAuctionReceipts(now = new Date()) {
       decideSellerPayout({
         order: snapshot(fresh),
         openDispute: hasOpenDispute(fresh),
-        livePayoutRequested: isSellerPayoutLiveRequested(),
+        transferMode: currentTransferMode(),
       })
     )
     closed += 1

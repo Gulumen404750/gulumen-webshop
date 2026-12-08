@@ -32,7 +32,7 @@ Utolsó frissítés: 2026-12-08
 | Vevői/eladói dashboard | PARTIAL | `/profil/aukcio/*` |
 | Panasz / értékelés | PARTIAL | `MarketplaceDispute`, `SellerRating` |
 | Átvétel és eladói kifizetés | PARTIAL | szimulált kifizetés; `auction-receipt-payout.ts`. Éles utalás nincs |
-| Stripe Connect éles | MISSING | késleltetett eladói utalás nincs bekötve |
+| Stripe Connect separate transfer | PARTIAL | teszt transfer előkészítve, éles kulcs tiltva |
 
 ## SZÁLLÍTÁS (központi – fejlesztés alatt)
 

@@ -1,7 +1,7 @@
 /**
- * Aukciós átvétel és eladói kifizetés döntései.
- * Valódi pénzmozgás nincs: a Stripe Connect azonnali destination charge nem tartja vissza a pénzt,
- * a késleltetett utalás nincs bekötve. AUCTION_SELLER_PAYOUT_LIVE sem indít utalást.
+ * Aukciós átvétel és eladói továbbítás.
+ * A vevő fizetése a platformon marad (separate charge). Az eladónak csak kézbesítés után mehet teszt-transfer.
+ * Éles kulccsal és éles jóváhagyás nélkül pénz nem mozog.
  */
 
 export const DEFAULT_RECEIPT_CONFIRM_DAYS = 3
@@ -13,18 +13,31 @@ export const RECEIPT_PAYOUT_CONFIRM = {
   cancel: 'Mégse',
 } as const
 
-/** A vevőnek szóló állapot. „Kifizetve” csak szolgáltatói visszaigazolás után. */
+/** A vevőnek szóló állapot. „Kifizetve” csak banki visszaigazolás után lenne, az még nincs. */
 export function sellerPayoutBuyerNotice(status: string | null | undefined): string | null {
-  if (status === 'released_simulated' || status === 'live_unwired') {
-    return 'A kifizetés elindult. A szolgáltató még nem igazolta vissza.'
+  if (status === 'on_stripe_balance') {
+    return 'Az összeg az eladó Stripe-egyenlegén van, a bankszámlájára még nem érkezett meg.'
   }
-  if (status === 'held') return 'A kifizetés nyitott vita miatt áll.'
+  if (status === 'released_simulated') {
+    return 'Az eladói kifizetés próbaként rögzítve. Stripe-egyenlegre nem került.'
+  }
+  if (status === 'held') return 'Az eladói kifizetés áll.'
+  if (status === 'live_unwired') return 'Éles továbbítás nincs engedélyezve.'
   return null
 }
+
+export function sellerPayoutLabel(input: { payoutStatus: string | null | undefined; buyerPaid: boolean }): string {
+  const notice = sellerPayoutBuyerNotice(input.payoutStatus)
+  if (notice) return notice
+  if (input.buyerPaid) return 'Az eladói kifizetés még várakozik.'
+  return 'Az eladói kifizetés még nem esedékes.'
+}
+
 export const OPEN_DISPUTE_STATUSES = ['open', 'in_review'] as const
 
 export type ReceiptDecision = 'accepted' | 'problem' | 'auto_accepted'
-export type PayoutStatus = 'not_due' | 'held' | 'released_simulated' | 'live_unwired'
+export type PayoutStatus = 'not_due' | 'held' | 'released_simulated' | 'on_stripe_balance' | 'live_unwired'
+export type SellerTransferMode = 'simulated' | 'test' | 'live_blocked'
 
 export type ReceiptOrderSnapshot = {
   id: string
@@ -33,6 +46,7 @@ export type ReceiptOrderSnapshot = {
   receiptDecision: string | null
   payoutStatus: string
   payoutReference: string | null
+  chargebackAt?: Date | null
 }
 
 export function parseReceiptConfirmDays(raw: string | null | undefined): number {
@@ -109,19 +123,62 @@ export type PayoutDecision = {
   reason: string
 }
 
+/** Az eladónak járó összeg: tétel ára mínusz eladói díj. A vevői díj a platformon marad. */
+export function sellerTransferAmountHuf(finalPriceHuf: number, sellerFeeHuf: number): number {
+  const net = Math.floor(finalPriceHuf) - Math.floor(sellerFeeHuf)
+  return net > 0 ? net : 0
+}
+
+/**
+ * Tesztkulcs és külön flag kell a Stripe transferhez. Éles kulcs mindig tiltott.
+ * A flag nélkül csak nyilvántartás készül, API-hívás nincs.
+ */
+export function sellerTransferMode(input: {
+  secretKey: string | null | undefined
+  transferTestEnabled: boolean
+  destinationAccountId: string | null | undefined
+}): SellerTransferMode {
+  const key = (input.secretKey ?? '').trim()
+  if (key.startsWith('sk_live_')) return 'live_blocked'
+  if (
+    input.transferTestEnabled &&
+    key.startsWith('sk_test_') &&
+    (input.destinationAccountId ?? '').trim().startsWith('acct_')
+  ) {
+    return 'test'
+  }
+  return 'simulated'
+}
+
+/** A checkout session nem vihet destination transfer mezőt. */
+export function auctionSeparateChargeIntentData(orderId: string): {
+  metadata: { auctionOrderId: string; flow: 'separate_charges_and_transfers' }
+} {
+  return {
+    metadata: { auctionOrderId: orderId, flow: 'separate_charges_and_transfers' },
+  }
+}
+
 export function decideSellerPayout(input: {
   order: ReceiptOrderSnapshot
   openDispute: boolean
-  livePayoutRequested: boolean
+  transferMode: SellerTransferMode
 }): PayoutDecision {
-  const { order, openDispute, livePayoutRequested } = input
-  if (order.payoutStatus === 'released_simulated' || order.payoutStatus === 'live_unwired') {
+  const { order, openDispute, transferMode } = input
+  if (
+    order.payoutStatus === 'released_simulated' ||
+    order.payoutStatus === 'on_stripe_balance' ||
+    order.payoutStatus === 'live_unwired'
+  ) {
     return {
       status: order.payoutStatus,
       reference: order.payoutReference,
       liveMoneyMoved: false,
       reason: 'already_recorded',
     }
+  }
+  if (order.status === 'refunded' || order.status === 'cancelled' || order.chargebackAt) {
+    return { status: 'held', reference: null, liveMoneyMoved: false, reason: 'refund_or_chargeback' }
   }
   if (order.status !== 'paid' || !order.deliveredAt) {
     return { status: 'not_due', reference: null, liveMoneyMoved: false, reason: 'not_delivered_or_unpaid' }
@@ -132,12 +189,15 @@ export function decideSellerPayout(input: {
   if (order.receiptDecision !== 'accepted' && order.receiptDecision !== 'auto_accepted') {
     return { status: 'not_due', reference: null, liveMoneyMoved: false, reason: 'awaiting_buyer' }
   }
-  if (livePayoutRequested) {
+  if (transferMode === 'live_blocked') {
+    return { status: 'live_unwired', reference: null, liveMoneyMoved: false, reason: 'live_key_blocked' }
+  }
+  if (transferMode === 'test') {
     return {
-      status: 'live_unwired',
+      status: 'on_stripe_balance',
       reference: null,
       liveMoneyMoved: false,
-      reason: 'stripe_delayed_transfer_not_connected',
+      reason: 'on_connected_balance_not_bank',
     }
   }
   return {

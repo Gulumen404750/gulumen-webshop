@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-08 (Aukció – separate charges and transfers, teszt)
+
+- A vevő fizetése a platformon marad, vásárláskor nincs eladói átutalás. A rendelésen külön látszik a vevő fizetése és a várakozó eladói kifizetés. Továbbítás csak igazolt kézbesítés után, megerősítéskor vagy a határidő lejártakor, ha nincs vita, visszatérítés vagy visszaterhelés. Egy rendeléshez egy transfer. Tesztmódban a Stripe-egyenleg és a bankszámla külön van jelezve. Éles kulccsal pénz nem mozog.
+
 ## 2026-12-08 (Aukció – átvétel megerősítő ablak)
 
 - A „Megkaptam, rendben van” először csak ablakot nyit. A rendelés és a kifizetés a „Megerősítem, az áru rendben van” gomb után indul. Az X és a Mégse csak bezár. „Kifizetve” csak szolgáltatói visszaigazolás után jelenne meg; a próba azt írja, hogy a kifizetés elindult.

@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { buildAuctionDeliveryReceiptEmail } from './auction-email-templates'
+import { createSellerTransferIfAllowed } from './stripe-connect-auction'
+import { auctionSeparateChargeIntentData, sellerTransferAmountHuf, sellerTransferMode } from './auction-receipt-payout'
 import {
   auctionOrderLoginPath,
   auctionOrderPageUrl,
@@ -77,7 +79,7 @@ describe('seller payout', () => {
     const decision = decideSellerPayout({
       order: { ...delivered, receiptDecision: 'accepted' },
       openDispute: false,
-      livePayoutRequested: false,
+      transferMode: 'simulated' as const,
     })
     expect(decision).toMatchObject({
       status: 'released_simulated',
@@ -92,14 +94,14 @@ describe('seller payout', () => {
       decideSellerPayout({
         order: { ...delivered, receiptDecision: 'problem' },
         openDispute: false,
-        livePayoutRequested: false,
+        transferMode: 'simulated' as const,
       }).status
     ).toBe('held')
     expect(
       decideSellerPayout({
         order: { ...delivered, receiptDecision: 'accepted' },
         openDispute: true,
-        livePayoutRequested: false,
+        transferMode: 'simulated' as const,
       }).status
     ).toBe('held')
   })
@@ -109,14 +111,14 @@ describe('seller payout', () => {
       decideSellerPayout({
         order: { ...paid, receiptDecision: 'auto_accepted' },
         openDispute: false,
-        livePayoutRequested: false,
+        transferMode: 'simulated' as const,
       }).reason
     ).toBe('not_delivered_or_unpaid')
     expect(
       decideSellerPayout({
         order: delivered,
         openDispute: false,
-        livePayoutRequested: false,
+        transferMode: 'simulated' as const,
       }).reason
     ).toBe('awaiting_buyer')
   })
@@ -130,37 +132,145 @@ describe('seller payout', () => {
         payoutReference: 'sim:ord-1',
       },
       openDispute: false,
-      livePayoutRequested: false,
+      transferMode: 'simulated' as const,
     })
     expect(again.reason).toBe('already_recorded')
     expect(again.reference).toBe('sim:ord-1')
     expect(again.liveMoneyMoved).toBe(false)
   })
 
-  it('does not move money when a live payout is requested but the hold transfer is not connected', () => {
+  it('does not move money on a live key', () => {
     const decision = decideSellerPayout({
       order: { ...delivered, receiptDecision: 'accepted' },
       openDispute: false,
-      livePayoutRequested: true,
+      transferMode: 'live_blocked',
     })
     expect(decision.status).toBe('live_unwired')
     expect(decision.liveMoneyMoved).toBe(false)
-    expect(decision.reason).toBe('stripe_delayed_transfer_not_connected')
+    expect(decision.reason).toBe('live_key_blocked')
+  })
+
+  it('plans one test transfer onto the connected balance, not the bank', () => {
+    const decision = decideSellerPayout({
+      order: { ...delivered, receiptDecision: 'accepted' },
+      openDispute: false,
+      transferMode: 'test',
+    })
+    expect(decision.status).toBe('on_stripe_balance')
+    expect(decision.liveMoneyMoved).toBe(false)
+    expect(decision.reason).toBe('on_connected_balance_not_bank')
+    const again = decideSellerPayout({
+      order: {
+        ...delivered,
+        receiptDecision: 'accepted',
+        payoutStatus: 'on_stripe_balance',
+        payoutReference: 'tr_test_1',
+      },
+      openDispute: false,
+      transferMode: 'test',
+    })
+    expect(again.reason).toBe('already_recorded')
+    expect(again.reference).toBe('tr_test_1')
+  })
+
+  it('blocks transfer after refund, chargeback, or problem', () => {
+    expect(
+      decideSellerPayout({
+        order: { ...delivered, status: 'refunded', receiptDecision: 'accepted' },
+        openDispute: false,
+        transferMode: 'test',
+      }).reason
+    ).toBe('refund_or_chargeback')
+    expect(
+      decideSellerPayout({
+        order: { ...delivered, receiptDecision: 'accepted', chargebackAt: new Date() },
+        openDispute: false,
+        transferMode: 'test',
+      }).reason
+    ).toBe('refund_or_chargeback')
+    expect(
+      decideSellerPayout({
+        order: { ...delivered, receiptDecision: 'problem' },
+        openDispute: false,
+        transferMode: 'test',
+      }).status
+    ).toBe('held')
   })
 
   it('ignores rating when deciding payout', () => {
     const low = decideSellerPayout({
       order: { ...delivered, receiptDecision: 'accepted' },
       openDispute: false,
-      livePayoutRequested: false,
+      transferMode: 'simulated' as const,
     })
     const skipped = decideSellerPayout({
       order: { ...delivered, receiptDecision: 'auto_accepted' },
       openDispute: false,
-      livePayoutRequested: false,
+      transferMode: 'simulated' as const,
     })
     expect(low.status).toBe('released_simulated')
     expect(skipped.status).toBe('released_simulated')
+  })
+})
+
+describe('separate charges and transfers', () => {
+  it('keeps the buyer charge on the platform', () => {
+    const intent = auctionSeparateChargeIntentData('ord-1')
+    expect(intent.metadata.flow).toBe('separate_charges_and_transfers')
+    expect(intent).not.toHaveProperty('transfer_data')
+    expect(sellerTransferAmountHuf(10_000, 1_000)).toBe(9_000)
+    const checkout = readFileSync(join(process.cwd(), 'src/lib/stripe-connect-auction.ts'), 'utf8')
+    expect(checkout).not.toContain('transfer_data')
+  })
+
+  it('allows a test transfer only with a test key, flag, and connected account', () => {
+    expect(
+      sellerTransferMode({ secretKey: 'sk_live_x', transferTestEnabled: true, destinationAccountId: 'acct_1' })
+    ).toBe('live_blocked')
+    expect(
+      sellerTransferMode({ secretKey: 'sk_test_x', transferTestEnabled: false, destinationAccountId: 'acct_1' })
+    ).toBe('simulated')
+    expect(
+      sellerTransferMode({ secretKey: 'sk_test_x', transferTestEnabled: true, destinationAccountId: 'acct_1' })
+    ).toBe('test')
+  })
+
+  it('creates one test transfer and refuses live or disabled modes', async () => {
+    const create = vi.fn(async (_params: unknown, options: { idempotencyKey: string }) => {
+      void options
+      return { id: 'tr_test_1' }
+    })
+    const client = { transfers: { create } }
+    expect(
+      await createSellerTransferIfAllowed({
+        mode: 'live_blocked',
+        client,
+        orderId: 'ord-1',
+        amountHuf: 9000,
+        destinationAccountId: 'acct_1',
+      })
+    ).toEqual({ error: 'live_key_blocked' })
+    expect(
+      await createSellerTransferIfAllowed({
+        mode: 'simulated',
+        client,
+        orderId: 'ord-1',
+        amountHuf: 9000,
+        destinationAccountId: 'acct_1',
+      })
+    ).toEqual({ error: 'transfer_not_enabled' })
+    expect(create).not.toHaveBeenCalled()
+    const created = await createSellerTransferIfAllowed({
+      mode: 'test',
+      client,
+      orderId: 'ord-1',
+      amountHuf: 9000,
+      destinationAccountId: 'acct_1',
+      chargeId: 'ch_1',
+    })
+    expect(created).toEqual({ id: 'tr_test_1' })
+    expect(create).toHaveBeenCalledOnce()
+    expect(create.mock.calls[0]?.[1].idempotencyKey).toBe('auction-seller-transfer:ord-1')
   })
 })
 
@@ -169,9 +279,10 @@ describe('receipt confirmation dialog', () => {
     expect(RECEIPT_PAYOUT_CONFIRM.title).toBe('Átvétel és kifizetés megerősítése')
     expect(RECEIPT_PAYOUT_CONFIRM.confirm).toBe('Megerősítem, az áru rendben van')
     expect(RECEIPT_PAYOUT_CONFIRM.cancel).toBe('Mégse')
-    expect(sellerPayoutBuyerNotice('released_simulated')).toBe(
-      'A kifizetés elindult. A szolgáltató még nem igazolta vissza.'
+    expect(sellerPayoutBuyerNotice('on_stripe_balance')).toBe(
+      'Az összeg az eladó Stripe-egyenlegén van, a bankszámlájára még nem érkezett meg.'
     )
+    expect(sellerPayoutBuyerNotice('on_stripe_balance')).not.toMatch(/Kifizetve/)
     expect(sellerPayoutBuyerNotice('released_simulated')).not.toMatch(/Kifizetve/)
     const ui = readFileSync(
       join(process.cwd(), 'src/components/auction/AuctionOrderRatingSection.tsx'),

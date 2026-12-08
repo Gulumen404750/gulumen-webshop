@@ -14,6 +14,8 @@
 
 **2026-12-08:** Az első belépés a CDN országjelzéséből állítja a nyelvet és a megjelenítési pénznemet (HU magyar+Ft, RO román+lej, DE/AT német+euró). A felismert ország automatikusként látszik. A kézi nyelv, ország és pénznem megmarad. A licit és a fizetés pénzneme változatlan. Nyers IP nem tárolódik.
 
+**2026-12-08:** Aukció Stripe Connect separate charge előkészítve, csak tesztmódban. Vásárláskor nincs eladói transfer. Továbbítás kézbesítés után, egy rendeléshez egyszer. `sk_live_` nem indít pénzmozgást. A webshop fizetése változatlan.
+
 ## Szakaszok
 
 | # | Szakasz | Állapot |

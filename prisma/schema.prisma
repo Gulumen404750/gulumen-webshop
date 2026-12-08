@@ -679,10 +679,15 @@ model AuctionOrder {
   receiptDecision String?
   receiptDecidedAt DateTime?
   buyerConfirmedReceiptAt DateTime?
-  /// not_due | held | released_simulated | live_unwired
+  /// not_due | held | released_simulated | on_stripe_balance | live_unwired
   payoutStatus    String   @default("not_due")
   payoutReleasedAt DateTime?
   payoutReference String?
+  /// Separate charge a platform számlán. Nem destination charge.
+  stripePaymentIntentId String?
+  stripeChargeId  String?
+  /// Banki visszaterhelés: automatikus eladói továbbítás tilos.
+  chargebackAt    DateTime?
   isBetaTest      Boolean  @default(false)
   /// simulated | stripe | null
   paymentProvider String?
