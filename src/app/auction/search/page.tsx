@@ -38,7 +38,7 @@ function parseFilters(params: Props['searchParams']) {
 }
 
 export default async function AuctionSearchPage({ searchParams }: Props) {
-  const locale = getServerLocale()
+  const locale = await getServerLocale()
   const q = searchParams.q?.trim() ?? ''
   const sort = searchParams.sort ?? ''
   const filters = parseFilters(searchParams)

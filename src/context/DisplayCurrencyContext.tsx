@@ -78,10 +78,16 @@ function rememberChoice(choice: AuctionDisplayCurrencyChoice) {
   }
 }
 
-export function DisplayCurrencyProvider({ children }: { children: ReactNode }) {
+export function DisplayCurrencyProvider({
+  children,
+  initialGeoCountry = null,
+}: {
+  children: ReactNode
+  initialGeoCountry?: string | null
+}) {
   const [choice, setChoiceState] = useState<AuctionDisplayCurrencyChoice>('auto')
   const [savedCountry, setSavedCountryState] = useState<string | null>(null)
-  const [geoCountry, setGeoCountry] = useState<string | null>(null)
+  const [geoCountry, setGeoCountry] = useState<string | null>(initialGeoCountry)
   const [browserLanguage, setBrowserLanguage] = useState<string | null>(null)
   const [fx, setFx] = useState<AuctionFxRates | null>(null)
   const [ready, setReady] = useState(false)
@@ -115,15 +121,17 @@ export function DisplayCurrencyProvider({ children }: { children: ReactNode }) {
       } catch {
         saved = null
       }
-      let geo: string | null = null
-      try {
-        const res = await fetch('/api/geo/country', { cache: 'no-store' })
-        if (res.ok) {
-          const data = (await res.json()) as { countryCode?: string | null }
-          geo = data.countryCode ?? null
+      let geo = initialGeoCountry
+      if (!geo) {
+        try {
+          const res = await fetch('/api/geo/country', { cache: 'no-store' })
+          if (res.ok) {
+            const data = (await res.json()) as { countryCode?: string | null }
+            geo = data.countryCode ?? null
+          }
+        } catch {
+          geo = null
         }
-      } catch {
-        geo = null
       }
       if (!cancelled) {
         setChoiceState(stored.choice)
@@ -141,7 +149,7 @@ export function DisplayCurrencyProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [initialGeoCountry])
 
   const autoCurrency = useMemo(
     () =>

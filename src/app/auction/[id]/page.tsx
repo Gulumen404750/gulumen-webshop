@@ -27,7 +27,7 @@ export default async function AuctionDetailPage({ params, searchParams }: Props)
   const listing = await getAuctionListingPublic(params.id)
   if (!listing) notFound()
 
-  const locale = getServerLocale()
+  const locale = await getServerLocale()
   const localized = await getLocalizedAuctionListingFields(
     {
       id: listing.id,

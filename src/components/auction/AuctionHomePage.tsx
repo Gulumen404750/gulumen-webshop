@@ -7,7 +7,7 @@ import { AuctionHero } from '@/components/auction/AuctionHero'
 import { getServerLocale } from '@/lib/server-locale'
 
 export async function AuctionHomePage() {
-  const locale = getServerLocale()
+  const locale = await getServerLocale()
   const card = { locale }
   const [endingSoon, newest, popular, official, userListings, lowStart] = await Promise.all([
     fetchAuctionListingCards({ ...card, endingWithinHours: 24, limit: 12 }),

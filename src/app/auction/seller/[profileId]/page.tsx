@@ -26,7 +26,7 @@ export default async function AuctionSellerPublicPage({ params }: Props) {
   const profile = await getPublicSellerProfile(params.profileId)
   if (!profile) notFound()
 
-  const locale = getServerLocale()
+  const locale = await getServerLocale()
   const dict = getTranslations(locale)
   const session = await getServerSession()
   const viewerUserId = session ? await resolveSessionUserId(session) : null

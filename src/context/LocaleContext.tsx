@@ -42,9 +42,12 @@ const LocaleContext = createContext<LocaleContextValue | null>(null)
 export function LocaleProvider({
   children,
   initialLocale = DEFAULT_LOCALE,
+  initialGeoCountry = null,
 }: {
   children: ReactNode
   initialLocale?: Locale
+  /** Szerver által felismert ország. Üresnél a kliens kérdezi le. */
+  initialGeoCountry?: string | null
 }) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale)
   const [localeMode, setLocaleMode] = useState<LocaleMode>('auto')
@@ -101,15 +104,17 @@ export function LocaleProvider({
         return
       }
 
-      let geoCountry: string | null = null
-      try {
-        const res = await fetch('/api/geo/country', { cache: 'no-store' })
-        if (res.ok) {
-          const data = (await res.json()) as { countryCode?: string | null }
-          geoCountry = data.countryCode ?? null
+      let geoCountry = initialGeoCountry
+      if (!geoCountry) {
+        try {
+          const res = await fetch('/api/geo/country', { cache: 'no-store' })
+          if (res.ok) {
+            const data = (await res.json()) as { countryCode?: string | null }
+            geoCountry = data.countryCode ?? null
+          }
+        } catch {
+          geoCountry = null
         }
-      } catch {
-        geoCountry = null
       }
       if (cancelled || modeRef.current === 'manual') return
       const tags =
@@ -129,7 +134,7 @@ export function LocaleProvider({
     return () => {
       cancelled = true
     }
-  }, [applyAuto, rememberManual])
+  }, [applyAuto, initialGeoCountry, rememberManual])
 
   const setLocale = useCallback(
     (next: Locale) => {

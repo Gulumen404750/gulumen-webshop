@@ -30,7 +30,7 @@ import { DealPopup } from '@/components/DealPopup'
 import { ThemeChooser } from '@/components/ThemeChooser'
 import { AmbientAtmosphere } from '@/components/AmbientAtmosphere'
 import { ThemeProvider } from '@/context/ThemeContext'
-import { getServerLocale } from '@/lib/locale-server'
+import { getRequestVisitorCountry, getServerLocale } from '@/lib/locale-server'
 import { BASE_URL, BRAND_IMAGE, buildLocalizedMetadata } from '@/lib/site-metadata'
 import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/theme'
 import { headers } from 'next/headers'
@@ -85,6 +85,7 @@ export default async function RootLayout({
   children: React.ReactNode
 }) {
   const htmlLang = await getServerLocale()
+  const visitorCountry = await getRequestVisitorCountry()
   const nonce = (await headers()).get(CSP_NONCE_HEADER) ?? undefined
 
   return (
@@ -97,10 +98,10 @@ export default async function RootLayout({
         <WalletErrorGuard />
         <Analytics nonce={nonce} />
         <OrganizationJsonLd />
-        <LocaleProvider initialLocale={htmlLang}>
+        <LocaleProvider initialLocale={htmlLang} initialGeoCountry={visitorCountry}>
           <ThemeProvider>
           <EuroRateProvider>
-          <DisplayCurrencyProvider>
+          <DisplayCurrencyProvider initialGeoCountry={visitorCountry}>
           <SourcingDealOrdersProvider>
             <AuthProvider>
               <CatCouponProvider>

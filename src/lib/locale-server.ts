@@ -1,10 +1,17 @@
 import 'server-only'
 
+import { cache } from 'react'
 import { cookies, headers } from 'next/headers'
 import { AUCTION_KNOWN_COUNTRY_STORAGE_KEY } from '@/lib/auction-display-currency'
-import { countryCodeFromHeaders } from '@/lib/request-ip'
+import { countryCodeFromSignals } from '@/lib/ip-country'
 import { LOCALE_MODE_STORAGE_KEY, resolveRequestLocale } from '@/lib/visitor-locale'
 import { STORAGE_KEY, type Locale } from '@/i18n/locales'
+
+/** Egy kérésen belül egyszer. A nyers IP nem marad meg a válasznál. */
+export const getRequestVisitorCountry = cache(async (): Promise<string | null> => {
+  const headersList = await headers()
+  return countryCodeFromSignals((name) => headersList.get(name))
+})
 
 export async function getServerLocale(): Promise<Locale> {
   const headersList = await headers()
@@ -16,7 +23,7 @@ export async function getServerLocale(): Promise<Locale> {
     localeCookie: cookieStore.get(STORAGE_KEY)?.value,
     localeMode: cookieStore.get(LOCALE_MODE_STORAGE_KEY)?.value,
     savedCountry: cookieStore.get(AUCTION_KNOWN_COUNTRY_STORAGE_KEY)?.value,
-    geoCountry: countryCodeFromHeaders((name) => headersList.get(name)),
+    geoCountry: await getRequestVisitorCountry(),
     acceptLanguage: headersList.get('accept-language'),
   })
 }
