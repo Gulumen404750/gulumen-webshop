@@ -23,5 +23,8 @@ describe('DealPopup wiring', () => {
     expect(src).toContain('min-h-11 min-w-11')
     expect(src).toContain('shopDealsListHref')
     expect(src).toContain('useBodyScrollLock')
+    expect(src).toContain('markDealPopupShown')
+    expect(src).toContain('isDealPopupWithinCooldown')
+    expect(src).not.toContain('sessionStorage')
   })
 })

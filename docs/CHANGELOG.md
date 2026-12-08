@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-08 (Akciók most – 24 órás automatikus felugrás)
+
+- Az „Akciók most” ablak ugyanabban a böngészőben legfeljebb egyszer ugrik fel 24 órán belül, az első megjelenéstől. Frissítés, aloldal, új lap, újranyitás és nyelvváltás nem hozza vissza. Lejárat után csak aktív akciónál jelenik meg újra.
+
 ## 2026-12-06 (01-es ellenőrzési pont)
 
 - Állapotjelentés: `docs/CHECKPOINT_01_2026_12_06.md`; éles `9a9bae1`; utolsó feladat #193.

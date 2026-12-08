@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useLayoutEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { getProductName } from '@/lib/data'
@@ -15,8 +15,11 @@ import { getSaleDiscountPercent } from '@/lib/storefront-config'
 import type { Product } from '@/lib/data'
 import { shopDealsListHref } from '@/lib/shop-deals-category'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
-
-const STORAGE_KEY = 'gulumen-deal-popup-closed'
+import {
+  isDealPopupWithinCooldown,
+  markDealPopupShown,
+  readDealPopupShownAt,
+} from '@/lib/deal-popup-frequency'
 
 /** Webshop / aukció fejléc z-[300] – a popup és bezáró gomb mindig fölötte. */
 export const DEAL_POPUP_Z = 400
@@ -30,7 +33,8 @@ type PopupConfig = {
 /**
  * Storefront akciós popup.
  * Admin beállítás: /admin/dashboard/deal-popup (enabled + termékek).
- * Feltétel: enabled && products.length > 0 && session-ben még nem zárták be.
+ * Feltétel: enabled && products.length > 0 && az első megjelenés óta nincs 24 óra.
+ * Az időpont localStorage-ban van, minden oldalon ugyanaz. Bezárás nélkül is él.
  * Admin / fizetés / profil / kosár útvonalakon nem jelenik meg.
  */
 export function DealPopup() {
@@ -54,9 +58,9 @@ export function DealPopup() {
 
   useEffect(() => {
     if (!mounted || suppressOnPath) return
-    const closed = sessionStorage.getItem(STORAGE_KEY)
-    if (closed !== 'true') setVisible(true)
-  }, [mounted, suppressOnPath])
+    const shownAt = readDealPopupShownAt(window.localStorage)
+    setVisible(!isDealPopupWithinCooldown(shownAt, Date.now()))
+  }, [mounted, suppressOnPath, pathname])
 
   useEffect(() => {
     if (suppressOnPath) return
@@ -83,7 +87,6 @@ export function DealPopup() {
 
   const close = () => {
     setVisible(false)
-    if (typeof window !== 'undefined') sessionStorage.setItem(STORAGE_KEY, 'true')
   }
 
   const show =
@@ -95,6 +98,11 @@ export function DealPopup() {
     products.length > 0
 
   useBodyScrollLock(Boolean(show))
+
+  useLayoutEffect(() => {
+    if (!show) return
+    markDealPopupShown(window.localStorage, Date.now())
+  }, [show])
 
   if (!show) return null
 
