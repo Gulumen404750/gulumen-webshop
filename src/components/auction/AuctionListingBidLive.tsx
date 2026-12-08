@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { AuctionListingLivePayload } from '@/lib/auction-listing-live'
+import { useCallback, useMemo } from 'react'
 import { AuctionBidPanel } from '@/components/AuctionBidPanel'
+import { useAuctionListingLive } from '@/components/auction/AuctionListingLiveProvider'
 import { useAuctionDisplayCurrency } from '@/hooks/useAuctionDisplayCurrency'
 import { useLocale } from '@/context/LocaleContext'
 import { formatAuctionListingMoney } from '@/lib/auction-bid-currency'
@@ -16,23 +16,16 @@ import { FALLBACK_RON_PER_EUR } from '@/lib/auction-fx-rates'
 import { FALLBACK_HUF_PER_EUR } from '@/lib/euro-rate'
 import { formatDisplayDateTime } from '@/lib/display-money'
 
-const POLL_MS = 2000
-
 type Props = {
-  listingId: string
-  initialLive: AuctionListingLivePayload
   isOwnListing: boolean
   viewerUserId: string | null
 }
 
 export function AuctionListingBidLive({
-  listingId,
-  initialLive,
   isOwnListing,
   viewerUserId,
 }: Props) {
-  const [live, setLive] = useState(initialLive)
-  const [connected, setConnected] = useState(true)
+  const { live, connected, refresh } = useAuctionListingLive()
   const { locale, t } = useLocale()
   const { displayCurrency, currencyChoice, setCurrencyChoice, fx, ready } =
     useAuctionDisplayCurrency()
@@ -74,39 +67,6 @@ export function AuctionListingBidLive({
     [live.endsAt, locale]
   )
 
-  const fetchLive = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/auction/listings/${listingId}/live`, {
-        cache: 'no-store',
-        credentials: 'same-origin',
-      })
-      if (!res.ok) throw new Error('live_fetch_failed')
-      const data = (await res.json()) as AuctionListingLivePayload
-      setLive(data)
-      setConnected(true)
-    } catch {
-      setConnected(false)
-    }
-  }, [listingId])
-
-  useEffect(() => {
-    void fetchLive()
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void fetchLive()
-    }, POLL_MS)
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void fetchLive()
-    }
-    const onOnline = () => void fetchLive()
-    document.addEventListener('visibilitychange', onVisible)
-    window.addEventListener('online', onOnline)
-    return () => {
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', onVisible)
-      window.removeEventListener('online', onOnline)
-    }
-  }, [fetchLive])
-
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -142,11 +102,11 @@ export function AuctionListingBidLive({
         <Stat label={t('auction.detail.statBidCount')} value={String(live.bidCount)} />
       </dl>
       <AuctionBidPanel
-        listingId={listingId}
+        listingId={live.listingId}
         live={live}
         isOwnListing={isOwnListing}
         viewerUserId={viewerUserId}
-        onAfterMutation={fetchLive}
+        onAfterMutation={refresh}
         displayCurrency={displayCurrency}
         fx={fxForFormat}
       />

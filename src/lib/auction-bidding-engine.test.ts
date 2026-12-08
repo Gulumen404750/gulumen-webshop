@@ -117,11 +117,82 @@ describe('auction-bidding-engine', () => {
     expect(r.listing.highBidderUserId).toBe('u0')
   })
 
-  it('6 – anti-sniping extends end time', () => {
+  it('6 – anti-sniping adds 60s inside the last minute only', () => {
     const endsAt = new Date('2026-12-10T12:00:00Z')
-    const now = new Date(endsAt.getTime() - 60_000)
-    const extended = applyAntiSniping(endsAt, now)
-    expect(extended?.getTime()).toBe(endsAt.getTime() + 2 * 60 * 1000)
+    const at61s = new Date(endsAt.getTime() - 61_000)
+    expect(applyAntiSniping(endsAt, at61s)).toBeNull()
+
+    const at20s = new Date(endsAt.getTime() - 20_000)
+    const extended = applyAntiSniping(endsAt, at20s)
+    expect(extended?.getTime()).toBe(endsAt.getTime() + 60_000)
+
+    const after = new Date(endsAt.getTime() + 1_000)
+    expect(applyAntiSniping(endsAt, after)).toBeNull()
+  })
+
+  it('6b – valid last-minute bid extends once, including the robot reply', () => {
+    const endsAt = new Date('2026-12-10T12:00:00Z')
+    const at101 = new Date(endsAt.getTime() - 61_000)
+    const first = placeBidOnListing({
+      listing: baseListing({ endsAt, currentPriceHuf: 1000, bidCount: 1, highBidderUserId: 'u0' }),
+      bidderUserId: 'u1',
+      bidAmountHuf: 1200,
+      autoBids: [],
+      now: at101,
+    })
+    expect(first.ok).toBe(true)
+    if (!first.ok) return
+    expect(first.extendedEndsAt).toBeUndefined()
+    expect(first.listing.endsAt.getTime()).toBe(endsAt.getTime())
+
+    const at20 = new Date(endsAt.getTime() - 20_000)
+    const second = placeBidOnListing({
+      listing: first.listing,
+      bidderUserId: 'u2',
+      bidAmountHuf: 3000,
+      autoBids: [
+        { userId: 'u1', maxAmountHuf: 2000 },
+        { userId: 'u3', maxAmountHuf: 10000 },
+      ],
+      now: at20,
+    })
+    expect(second.ok).toBe(true)
+    if (!second.ok) return
+    expect(second.placedBids.length).toBeGreaterThan(1)
+    expect(second.listing.endsAt.getTime()).toBe(endsAt.getTime() + 60_000)
+
+    const again = placeBidOnListing({
+      listing: second.listing,
+      bidderUserId: 'u0',
+      bidAmountHuf: 8000,
+      autoBids: [],
+      now: new Date(second.listing.endsAt.getTime() - 20_000),
+    })
+    expect(again.ok).toBe(true)
+    if (!again.ok) return
+    expect(again.listing.endsAt.getTime()).toBe(second.listing.endsAt.getTime() + 60_000)
+
+    const late = placeBidOnListing({
+      listing: again.listing,
+      bidderUserId: 'u2',
+      bidAmountHuf: 20000,
+      autoBids: [],
+      now: new Date(again.listing.endsAt.getTime() + 1000),
+    })
+    expect(late.ok).toBe(false)
+  })
+
+  it('6c – rejected bid does not extend', () => {
+    const endsAt = new Date('2026-12-10T12:00:00Z')
+    const now = new Date(endsAt.getTime() - 20_000)
+    const r = placeBidOnListing({
+      listing: baseListing({ endsAt, currentPriceHuf: 1000, bidCount: 1, highBidderUserId: 'u0' }),
+      bidderUserId: 'u1',
+      bidAmountHuf: 1000,
+      autoBids: [],
+      now,
+    })
+    expect(r.ok).toBe(false)
   })
 
   it('7 – self bid forbidden', () => {

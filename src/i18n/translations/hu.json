@@ -159,6 +159,7 @@
       "statMinBid": "Következő licit minimum",
       "statBidStep": "Licitlépcső",
       "statEnds": "Lejár",
+      "extendedOneMinute": "Új licit: +1 perc",
       "statBidCount": "Licitok",
       "bidHistoryTitle": "Licit előzmények",
       "shipping": {

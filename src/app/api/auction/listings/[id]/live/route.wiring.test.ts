@@ -12,7 +12,7 @@ describe('auction listing live API wiring', () => {
     expect(route).toContain('no-store')
 
     const client = readFileSync(
-      join(process.cwd(), 'src/components/auction/AuctionListingBidLive.tsx'),
+      join(process.cwd(), 'src/components/auction/AuctionListingLiveProvider.tsx'),
       'utf8'
     )
     expect(client).toContain('/live')

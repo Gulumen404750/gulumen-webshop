@@ -8,6 +8,8 @@ import { LOCALE_LABELS, isValidLocale, type Locale } from '@/i18n/locales'
 import { AuctionListingTranslationBanner } from '@/components/auction/AuctionListingTranslationBanner'
 import { AuctionFixedPriceBuyPanel } from '@/components/auction/AuctionFixedPriceBuyPanel'
 import { AuctionListingBidLive } from '@/components/auction/AuctionListingBidLive'
+import { AuctionListingLiveProvider } from '@/components/auction/AuctionListingLiveProvider'
+import { AuctionListingTitle } from '@/components/auction/AuctionListingTitle'
 import Link from 'next/link'
 import { AuctionSellerMessageButton } from '@/components/auction/AuctionSellerMessageButton'
 import { MarketplaceDisputeForm } from '@/components/MarketplaceDisputeForm'
@@ -83,9 +85,10 @@ export default async function AuctionDetailPage({ params, searchParams }: Props)
   }
 
   return (
+    <AuctionListingLiveProvider listingId={listing.id} initialLive={initialLive}>
     <div className="max-w-3xl space-y-6">
       {gallery.length > 0 && <ProductImageGallery images={gallery} alt={displayTitle} />}
-      <h1 className="font-heading text-2xl font-bold text-foreground">{displayTitle}</h1>
+      <AuctionListingTitle title={displayTitle} showClock={!isFixed} />
       {showingTranslation && (
         <AuctionListingTranslationBanner
           listingId={listing.id}
@@ -134,8 +137,6 @@ export default async function AuctionDetailPage({ params, searchParams }: Props)
         />
       ) : (
         <AuctionListingBidLive
-          listingId={listing.id}
-          initialLive={initialLive}
           isOwnListing={isOwnListing}
           viewerUserId={viewerUserId}
         />
@@ -145,5 +146,6 @@ export default async function AuctionDetailPage({ params, searchParams }: Props)
         <AuctionListingBidHistory bids={listing.bids} listingCurrency={listing.currency} />
       )}
     </div>
+    </AuctionListingLiveProvider>
   )
 }

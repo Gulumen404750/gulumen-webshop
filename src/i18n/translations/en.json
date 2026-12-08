@@ -156,6 +156,7 @@
       "statMinBid": "Next minimum bid",
       "statBidStep": "Bid increment",
       "statEnds": "Ends",
+      "extendedOneMinute": "New bid: +1 min",
       "statBidCount": "Bids",
       "bidHistoryTitle": "Bid history",
       "shipping": {

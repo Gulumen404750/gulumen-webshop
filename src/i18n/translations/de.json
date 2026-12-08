@@ -156,6 +156,7 @@
       "statMinBid": "Nächstes Mindestgebot",
       "statBidStep": "Gebotsschritt",
       "statEnds": "Endet",
+      "extendedOneMinute": "Neues Gebot: +1 Min.",
       "statBidCount": "Gebote",
       "bidHistoryTitle": "Gebotsverlauf",
       "shipping": {

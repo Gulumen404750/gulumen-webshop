@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-08 (Aukció – utolsó perces hosszabbítás és visszaszámláló)
+
+- A termék neve mellett másodpercenként frissülő óra; mobilon a név alá törik. Az utolsó 60 másodpercben érvényes licit pontosan 60 másodpercet ad a lejárathoz, a robottal együtt csak egyszer. A cím melletti óra és a „Lejár” ugyanazt az élő időt mutatja. „Új licit: +1 perc”.
+
 ## 2026-12-08 (Aukció – eladói profil fejléc)
 
 - A nyilvános eladói profil (`/auction/seller/…`) lila fejlécet, monogramot vagy profilképet, ikonos statisztikát és szélesebb hirdetésrácsot kap. A megszólítási név szabálya és a kártyák licit- és kedvencgombjai változatlanok.

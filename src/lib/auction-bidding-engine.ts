@@ -1,7 +1,8 @@
 import { computeBidIncrementHuf, minimumNextBidHuf } from '@/lib/auction-increment'
 
-export const ANTI_SNIPING_WINDOW_MS = 2 * 60 * 1000
-export const ANTI_SNIPING_EXTEND_MS = 2 * 60 * 1000
+/** Utolsó perc: érvényes licit a meglévő lejárathoz pontosan 60 másodpercet ad. */
+export const ANTI_SNIPING_WINDOW_MS = 60 * 1000
+export const ANTI_SNIPING_EXTEND_MS = 60 * 1000
 
 export type AuctionEngineListing = {
   id: string
@@ -131,6 +132,7 @@ export function placeBidOnListing(input: PlaceBidInput): PlaceBidResult {
     }
   }
 
+  // Egy kézi licit és az általa kiváltott robotválasz együtt csak egyszer hosszabbít.
   let extendedEndsAt: Date | undefined
   const extended = applyAntiSniping(listing.endsAt, now)
   if (extended) {
