@@ -71,6 +71,40 @@ export function formatEurLabel(eur: number, locale: Locale): string {
   })}`
 }
 
+export type ShopDisplayCurrency = 'HUF' | 'EUR' | 'RON'
+
+/**
+ * Termékkártya és részletek: a helyi összeg elöl. Megbízható árfolyam nélkül az eredeti Ft.
+ * A második sor csak tájékoztató eredeti forint, ha a helyi pénznem nem Ft.
+ */
+export function formatShopDisplayPrice(input: {
+  huf: number
+  currency: ShopDisplayCurrency
+  locale: Locale
+  hufPerEur: number
+  ronPerEur: number
+  rateReliable: boolean
+}): { primary: string; originalHint?: string } {
+  const amount = Number.isFinite(input.huf) ? input.huf : 0
+  const original = formatHufLabel(amount, input.locale)
+  if (input.currency === 'HUF' || !input.rateReliable) return { primary: original }
+  const hufPerEur = resolveFxRate(input.hufPerEur)
+  const eur = amount / hufPerEur
+  if (input.currency === 'EUR') {
+    return { primary: formatEurLabel(eur, input.locale), originalHint: original }
+  }
+  const ronPerEur = Number.isFinite(input.ronPerEur) && input.ronPerEur > 0 ? input.ronPerEur : 0
+  if (ronPerEur <= 0) return { primary: original }
+  const ron = Math.round(eur * ronPerEur * 100) / 100
+  const lei = new Intl.NumberFormat(intlLocaleFor(input.locale), {
+    style: 'currency',
+    currency: 'RON',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(ron)
+  return { primary: lei, originalHint: original }
+}
+
 /**
  * HUF összeg a felület nyelvén: magyarul Ft, idegen nyelven élő EUR.
  * 1 Ft-nyi tétel (pontárfolyam) 4 tizedesjegyig, hogy ne legyen €0.00.

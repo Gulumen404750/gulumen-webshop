@@ -8,6 +8,7 @@ import { minimumNextBidHuf } from '@/lib/auction-increment'
 import type { AuctionListingCardData } from '@/lib/auction-catalog'
 import { buildAuctionListingGallery } from '@/lib/auction-listing-images'
 import { normalizeImageUrl } from '@/lib/product-images'
+import { AuctionMoneyLine } from '@/components/auction/AuctionMoneyLine'
 
 function formatCountdown(endsAt: string): string {
   const end = new Date(endsAt).getTime()
@@ -163,9 +164,13 @@ export function AuctionListingCard({ listing, showSellerMeta = true }: Props) {
         {listing.conditionLabel && <p className="text-xs text-muted">Állapot: {listing.conditionLabel}</p>}
         <div className="flex justify-between items-end pt-1">
           <div>
-            <p className="text-lg font-bold text-foreground">{current.toLocaleString('hu-HU')} Ft</p>
+            <p className="text-lg font-bold text-foreground">
+              <AuctionMoneyLine amountMinor={current} currency={listing.currency} />
+            </p>
             {!isFixed && (
-              <p className="text-xs text-muted">Következő: {nextBid.toLocaleString('hu-HU')} Ft</p>
+              <p className="text-xs text-muted">
+                Következő: <AuctionMoneyLine amountMinor={nextBid} currency={listing.currency} />
+              </p>
             )}
           </div>
           {!isFixed && <p className="text-xs text-muted">{listing.bidCount} licit</p>}

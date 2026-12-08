@@ -159,6 +159,7 @@ export default async function AuctionSellerPublicPage({ params }: Props) {
                     sellerName: profile.displayName,
                     sellerRatingAvg: profile.averageStars,
                     category: null,
+                    currency: l.currency,
                   }}
                 />
               </li>

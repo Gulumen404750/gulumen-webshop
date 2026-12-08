@@ -10,18 +10,23 @@ type StorefrontPriceProps = {
   showEuroHintOnHu?: boolean
 }
 
-/** Vásárlói ár: magyarul Ft (+ opcionális EUR), más nyelven élő EUR. */
+/** Vásárlói ár: a helyi pénznem elöl. Megbízható árfolyam nélkül az eredeti Ft. */
 export function StorefrontPrice({
   huf,
   className,
   hintClassName = 'text-sm text-muted',
   showEuroHintOnHu = true,
 }: StorefrontPriceProps) {
-  const { money, locale, formatEur, hufToEur } = useDisplayMoney()
+  const { money, displayCurrency, rateReliable, formatEur, hufToEur, originalHuf } = useDisplayMoney()
+  const primary = money(huf)
+  const showConvertedOriginal = displayCurrency !== 'HUF' && rateReliable
+  const showEuroHint = showEuroHintOnHu && displayCurrency === 'HUF' && rateReliable
   return (
     <>
-      <span className={className}>{money(huf)}</span>
-      {showEuroHintOnHu && locale === 'hu' ? (
+      <span className={className}>{primary}</span>
+      {showConvertedOriginal ? (
+        <span className={hintClassName}> ({originalHuf(huf)})</span>
+      ) : showEuroHint ? (
         <span className={hintClassName}> (€{formatEur(hufToEur(huf))})</span>
       ) : null}
     </>

@@ -15,6 +15,7 @@ import { useLocale } from '@/context/LocaleContext'
 import { useToast } from '@/context/ToastContext'
 import { useEuroRate } from '@/context/EuroRateContext'
 import { useDisplayMoney } from '@/hooks/useDisplayMoney'
+import { useVisitorDisplayCurrency } from '@/context/DisplayCurrencyContext'
 import { useLuckySpin } from '@/hooks/useLuckySpin'
 import { useAuctionBlockedShopProducts } from '@/hooks/useAuctionBlockedShopProducts'
 import { usePointWallet } from '@/hooks/usePointWallet'
@@ -59,7 +60,7 @@ export default function CartPage() {
   const { t, locale } = useLocale()
   const { toast } = useToast()
   const { hufToEur, formatEur } = useEuroRate()
-  const { money, copy } = useDisplayMoney()
+  const { money, copy, displayCurrency, rateReliable } = useDisplayMoney()
   const { userId } = useAuth()
   const { wallet } = usePointWallet(!!userId)
   const { data: luckySpinData } = useLuckySpin(!!userId)
@@ -504,7 +505,7 @@ export default function CartPage() {
       <div className="border-t border-[var(--border)] pt-6 space-y-2">
         <div className="flex justify-between text-foreground">
           <span>{t('cart.subtotal')}</span>
-          <span>{money(subtotalHuf)}{locale === 'hu' ? <span className="text-muted"> (€{formatEur(subtotalEur)})</span> : null}</span>
+          <span>{money(subtotalHuf)}{displayCurrency === 'HUF' && rateReliable ? <span className="text-muted"> (€{formatEur(subtotalEur)})</span> : null}</span>
         </div>
         {couponDiscountHuf > 0 && (
           <>
@@ -518,7 +519,7 @@ export default function CartPage() {
               </span>
               <span>
                 −{money(couponDiscountHuf)}
-                {locale === 'hu' ? (
+                {displayCurrency === 'HUF' && rateReliable ? (
                   <span className="text-muted"> (€{formatEur(couponDiscountEur)})</span>
                 ) : null}
               </span>
@@ -537,12 +538,12 @@ export default function CartPage() {
                 percent: Math.round(luckySpinDiscountPercent * 100),
               })}
             </span>
-            <span>−{money(luckySpinDiscountHuf)}{locale === 'hu' ? <span className="text-muted"> (€{formatEur(luckySpinDiscountEur)})</span> : null}</span>
+            <span>−{money(luckySpinDiscountHuf)}{displayCurrency === 'HUF' && rateReliable ? <span className="text-muted"> (€{formatEur(luckySpinDiscountEur)})</span> : null}</span>
           </div>
         )}
         <div className="flex justify-between font-heading font-bold text-lg text-foreground pt-2">
           <span>{t('cart.total')}</span>
-          <span>{money(displayTotalHuf)}{locale === 'hu' ? <span className="text-muted"> (€{formatEur(totalEur)})</span> : null}</span>
+          <span>{money(displayTotalHuf)}{displayCurrency === 'HUF' && rateReliable ? <span className="text-muted"> (€{formatEur(totalEur)})</span> : null}</span>
         </div>
       </div>
       <div className="mt-8 flex flex-col sm:flex-row gap-4">
@@ -610,6 +611,7 @@ function CartLineRow({
   onIncreaseSourcing,
   onRemoveSourcing,
 }: CartLineRowProps) {
+  const { displayCurrency, rateReliable } = useVisitorDisplayCurrency()
   const product = getProductById(item.productId)
   const line = resolveCartLine(item, product, locale)
   const isSourcingOrder = product?.type === 'sourcing_deal'
@@ -665,7 +667,9 @@ function CartLineRow({
             <span>{money(displayUnitHuf)}</span>
           )}
           <span>× {item.qty}</span>
-          {priceEur > 0 && locale === 'hu' && <span>(€{formatEur(priceEur)})</span>}
+          {priceEur > 0 && displayCurrency === 'HUF' && rateReliable && (
+            <span>(€{formatEur(priceEur)})</span>
+          )}
         </p>
         {abandonedActive && abandonedLineDiscount && (
           <p className="text-discount text-sm mt-0.5">

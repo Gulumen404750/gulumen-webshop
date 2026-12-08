@@ -1055,6 +1055,13 @@
   },
   "common": {
     "language": "Sprache",
+    "currency": "Währung",
+    "currencyAuto": "Automatisch",
+    "currencyHuf": "Forint (Ft)",
+    "currencyEur": "Euro (€)",
+    "currencyRon": "Leu (RON)",
+    "currencyCountry": "Land",
+    "currencyCountryAuto": "Nicht angegeben",
     "lang_hu": "Ungarisch",
     "lang_en": "Englisch",
     "lang_de": "Deutsch",

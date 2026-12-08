@@ -2,6 +2,10 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-08 (Pénznem – ország, nem nyelv)
+
+- Az automatikus pénznem a látogató országát követi, a felület nyelvétől függetlenül: Magyarország Ft, Románia lej, eurózóna euró. Sorrend: kézi pénznem, profilban vagy a fejléc országválasztójában megadott ország, geo ország, egyértelmű böngészőrégió, majd Ft. A nyelvváltás nem írja felül a kézi választást. A kártyán és a részleteken a helyi összeg van elöl. Aukción az eredeti összeg és pénznem megmarad, az átváltás ≈ jelöléssel tájékoztató. A licit, a robotplafon és a fizetés pénzneme nem változik. Megbízható árfolyam nélkül az eredeti összeg látszik.
+
 ## 2026-12-08 (Aukció – utolsó perces hosszabbítás és visszaszámláló)
 
 - A termék neve mellett másodpercenként frissülő óra; mobilon a név alá törik. Az utolsó 60 másodpercben érvényes licit pontosan 60 másodpercet ad a lejárathoz, a robottal együtt csak egyszer. A cím melletti óra és a „Lejár” ugyanazt az élő időt mutatja. „Új licit: +1 perc”.

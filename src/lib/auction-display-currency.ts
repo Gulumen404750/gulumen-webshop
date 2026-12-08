@@ -11,6 +11,9 @@ export type AuctionDisplayCurrency = 'HUF' | 'EUR' | 'RON'
 
 export const AUCTION_DISPLAY_CURRENCY_STORAGE_KEY = 'gulumen-auction-display-currency'
 export const AUCTION_DISPLAY_CURRENCY_MODE_STORAGE_KEY = 'gulumen-auction-display-currency-mode'
+export const VISITOR_DISPLAY_CURRENCY_STORAGE_KEY = 'gulumen-display-currency'
+export const VISITOR_DISPLAY_CURRENCY_MODE_STORAGE_KEY = 'gulumen-display-currency-mode'
+/** Profil vagy országválasztó által megjegyzett ISO ország. */
 export const AUCTION_KNOWN_COUNTRY_STORAGE_KEY = 'gulumen-known-country'
 
 export type AuctionDisplayCurrencyMode = 'auto' | 'manual'
@@ -59,10 +62,64 @@ export const EUROZONE_COUNTRY_CODES = new Set([
 ])
 
 export function defaultAuctionDisplayCurrency(countryCode: string | null | undefined): AuctionDisplayCurrency {
+  return currencyForSupportedCountry(countryCode) ?? 'HUF'
+}
+
+/** HU, RO és az eurózóna. Ismeretlen ország nem pénznem. */
+export function currencyForSupportedCountry(
+  countryCode: string | null | undefined
+): AuctionDisplayCurrency | null {
   const cc = (countryCode ?? '').trim().toUpperCase()
   if (cc === 'HU') return 'HUF'
   if (cc === 'RO') return 'RON'
   if (EUROZONE_COUNTRY_CODES.has(cc)) return 'EUR'
+  return null
+}
+
+/**
+ * A böngésző nyelve csak akkor ország, ha van régiócímke (en-RO, de-DE).
+ * A puszta „en” vagy „hu” nem egyértelmű.
+ */
+export function browserRegionCountry(languageTag: string | null | undefined): string | null {
+  const tag = (languageTag ?? '').trim()
+  if (!tag) return null
+  const parts = tag.split(/[-_]/).filter(Boolean)
+  if (parts.length < 2) return null
+  const region = parts[parts.length - 1].toUpperCase()
+  if (!/^[A-Z]{2}$/.test(region)) return null
+  return region
+}
+
+export type VisitorDisplayCurrencyInput = {
+  /** Kézzel választott és megjegyzett pénznem. A nyelv nem írja felül. */
+  manualCurrency?: AuctionDisplayCurrency | null
+  /** Profil vagy országválasztó. */
+  savedCountry?: string | null
+  /** Edge/CDN ország, ha a látogató nem választott országot. */
+  geoCountry?: string | null
+  /** navigator.language, pl. en-RO. */
+  browserLanguage?: string | null
+}
+
+/** Országválasztó: Magyarország, Románia, majd az eurózóna. */
+export function visitorCountryCodes(): string[] {
+  return ['HU', 'RO', ...Array.from(EUROZONE_COUNTRY_CODES).sort()]
+}
+
+/**
+ * Sorrend: kézi pénznem → mentett ország → geo ország → egyértelmű böngészőrégió → HUF.
+ * A felület nyelve nem szerepel a döntésben. A megadott ország akkor is lezárja a sort, ha nincs hozzá támogatott pénznem.
+ */
+export function resolveVisitorDisplayCurrency(
+  input: VisitorDisplayCurrencyInput
+): AuctionDisplayCurrency {
+  if (input.manualCurrency) return input.manualCurrency
+  const savedRaw = (input.savedCountry ?? '').trim()
+  if (savedRaw) return currencyForSupportedCountry(savedRaw) ?? 'HUF'
+  const geo = currencyForSupportedCountry(input.geoCountry)
+  if (geo) return geo
+  const browser = currencyForSupportedCountry(browserRegionCountry(input.browserLanguage))
+  if (browser) return browser
   return 'HUF'
 }
 
@@ -167,5 +224,5 @@ export function formatAuctionDualMoney(
 
 export function joinDualMoney(labels: AuctionDualMoneyLabels): string {
   if (!labels.informative) return labels.listing
-  return `${labels.listing} (≈ ${labels.informative})`
+  return `≈ ${labels.informative} · ${labels.listing}`
 }

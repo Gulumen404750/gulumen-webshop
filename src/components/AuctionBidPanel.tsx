@@ -181,8 +181,8 @@ export function AuctionBidPanel({
       <p className="text-sm text-muted">
         {t('auction.bid.stepIntro')}{' '}
         <span className="font-medium text-foreground">
+          {stepDual.informative ? `≈ ${stepDual.informative} · ` : ''}
           {stepLabel}
-          {stepDual.informative ? ` · ≈ ${stepDual.informative}` : ''}
         </span>
         {' · '}
         {t('auction.bid.nextAllowed')}{' '}

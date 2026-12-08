@@ -5,6 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useLocale } from '@/context/LocaleContext'
 import type { AuctionWatchlistItem } from '@/lib/auction-watchlist-resolve'
+import { AuctionMoneyLine } from '@/components/auction/AuctionMoneyLine'
 
 export function AuctionWatchlistSection() {
   const { t } = useLocale()
@@ -56,7 +57,10 @@ export function AuctionWatchlistSection() {
             <div className="min-w-0">
               <p className="font-medium text-sm line-clamp-2">{item.title}</p>
               <p className="text-xs text-muted mt-1">
-                {(item.currentPriceHuf || item.startPriceHuf).toLocaleString('hu-HU')} Ft
+                <AuctionMoneyLine
+                  amountMinor={item.currentPriceHuf || item.startPriceHuf}
+                  currency={item.currency}
+                />
               </p>
               <p className="text-xs text-muted">{item.status}</p>
             </div>

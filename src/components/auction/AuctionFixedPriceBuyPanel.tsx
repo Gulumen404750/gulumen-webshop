@@ -3,14 +3,17 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AuctionBetaActionNotice } from '@/components/auction/AuctionBetaActionNotice'
+import { AuctionMoneyLine } from '@/components/auction/AuctionMoneyLine'
 
 export function AuctionFixedPriceBuyPanel({
   listingId,
   priceHuf,
+  currency = 'HUF',
   status,
 }: {
   listingId: string
   priceHuf: number
+  currency?: string | null
   status: string
 }) {
   const router = useRouter()
@@ -48,7 +51,9 @@ export function AuctionFixedPriceBuyPanel({
   return (
     <div className="rounded-xl border border-[var(--border)] p-4 space-y-3">
       <AuctionBetaActionNotice />
-      <p className="text-2xl font-bold text-foreground">{priceHuf.toLocaleString('hu-HU')} Ft</p>
+      <p className="text-2xl font-bold text-foreground">
+        <AuctionMoneyLine amountMinor={priceHuf} currency={currency} />
+      </p>
       <button
         type="button"
         disabled={loading || done}

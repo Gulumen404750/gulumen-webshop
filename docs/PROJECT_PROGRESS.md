@@ -10,7 +10,9 @@
 
 **Utolsó éles SHA:** `a680a13713e30a969780a459429dbcb63e1ac6e0` (Railway `gulumen-webshop`, `main` – megegyezik a build-infóval)
 
-**Dátum:** 2026-12-06
+**Dátum:** 2026-12-08
+
+**2026-12-08:** Az automatikus megjelenítési pénznem az országhoz kötött (HU Ft, RO lej, eurózóna euró), a nyelv nem váltja. A kézi választás és az országválasztó a közös fejlécben van. A licit és a fizetés pénzneme változatlan.
 
 ## Szakaszok
 

@@ -10,6 +10,7 @@ export type AuctionWatchlistItem = {
   endsAt: string
   status: string
   bidCount: number
+  currency?: string | null
 }
 
 export async function resolveAuctionWatchlistForUser(userId: string): Promise<{
@@ -33,6 +34,7 @@ export async function resolveAuctionWatchlistForUser(userId: string): Promise<{
           startPriceHuf: true,
           endsAt: true,
           status: true,
+          currency: true,
           _count: { select: { bids: true } },
         },
       },
@@ -61,6 +63,7 @@ export async function resolveAuctionWatchlistForUser(userId: string): Promise<{
       endsAt: l.endsAt.toISOString(),
       status: l.status,
       bidCount: l._count.bids,
+      currency: l.currency,
     })
   }
 

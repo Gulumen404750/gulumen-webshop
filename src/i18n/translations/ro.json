@@ -1040,6 +1040,13 @@
   },
   "common": {
     "language": "Limbă",
+    "currency": "Monedă",
+    "currencyAuto": "Automat",
+    "currencyHuf": "Forint (Ft)",
+    "currencyEur": "Euro (€)",
+    "currencyRon": "Leu (RON)",
+    "currencyCountry": "Țară",
+    "currencyCountryAuto": "Nesetată",
     "lang_hu": "Maghiară",
     "lang_en": "Engleză",
     "lang_de": "Germană",

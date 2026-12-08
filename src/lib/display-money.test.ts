@@ -3,6 +3,7 @@ import { FALLBACK_HUF_PER_EUR, hufToEur } from './euro-rate'
 import {
   formatEurLabel,
   formatMoneyFromHuf,
+  formatShopDisplayPrice,
   formatDisplayDate,
   formatCustomerPrice,
   pointsCopyVars,
@@ -10,6 +11,34 @@ import {
 } from './display-money'
 import { LOYALTY_THRESHOLD_HUF } from './loyalty'
 import { FREE_SHIPPING_THRESHOLD, PURCHASE_EARN_HUF_PER_POINT } from './gamification/constants'
+
+describe('formatShopDisplayPrice', () => {
+  it('puts lei first for Romania in English and keeps the original forint', () => {
+    const shown = formatShopDisplayPrice({
+      huf: 4000,
+      currency: 'RON',
+      locale: 'en',
+      hufPerEur: 400,
+      ronPerEur: 5,
+      rateReliable: true,
+    })
+    expect(shown.primary).toMatch(/RON|lei/i)
+    expect(shown.originalHint).toMatch(/Ft/)
+  })
+
+  it('shows the original forint when the rate is not live', () => {
+    const shown = formatShopDisplayPrice({
+      huf: 4000,
+      currency: 'EUR',
+      locale: 'de',
+      hufPerEur: 400,
+      ronPerEur: 5,
+      rateReliable: false,
+    })
+    expect(shown.primary).toMatch(/Ft/)
+    expect(shown.originalHint).toBeUndefined()
+  })
+})
 
 describe('formatMoneyFromHuf', () => {
   const rate = 395

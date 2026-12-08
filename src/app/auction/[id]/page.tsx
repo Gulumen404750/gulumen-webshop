@@ -133,6 +133,7 @@ export default async function AuctionDetailPage({ params, searchParams }: Props)
         <AuctionFixedPriceBuyPanel
           listingId={listing.id}
           priceHuf={listing.startPriceHuf}
+          currency={listing.currency}
           status={listing.status}
         />
       ) : (

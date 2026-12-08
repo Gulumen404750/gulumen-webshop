@@ -27,6 +27,7 @@ export type AuctionListingCardData = {
   sellerName: string | null
   sellerRatingAvg: number | null
   category: string | null
+  currency?: string | null
 }
 
 type ListingRow = {
@@ -48,6 +49,7 @@ type ListingRow = {
   listingKind: string
   saleMode: string
   category: string | null
+  currency?: string | null
   seller: { displayName: string; user: { name: string | null } }
   _count: { bids: number }
 }
@@ -108,6 +110,7 @@ async function mapRow(row: ListingRow, locale?: string): Promise<AuctionListingC
     sellerProfileId: seller?.sellerProfileId ?? null,
     sellerName: seller?.sellerName ?? null,
     sellerRatingAvg: avg,
+    currency: row.currency ?? 'HUF',
   }
 }
 

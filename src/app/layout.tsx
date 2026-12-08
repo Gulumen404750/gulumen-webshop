@@ -16,6 +16,7 @@ import { CartProvider } from '@/context/CartContext'
 import { WishlistProvider } from '@/context/WishlistContext'
 import { ToastProvider } from '@/context/ToastContext'
 import { EuroRateProvider } from '@/context/EuroRateContext'
+import { DisplayCurrencyProvider } from '@/context/DisplayCurrencyContext'
 import { OrganizationJsonLd } from '@/components/OrganizationJsonLd'
 import { Analytics } from '@/components/Analytics'
 import { WalletErrorGuard } from '@/components/WalletErrorGuard'
@@ -99,6 +100,7 @@ export default async function RootLayout({
         <LocaleProvider>
           <ThemeProvider>
           <EuroRateProvider>
+          <DisplayCurrencyProvider>
           <SourcingDealOrdersProvider>
             <AuthProvider>
               <CatCouponProvider>
@@ -127,6 +129,7 @@ export default async function RootLayout({
               </CatCouponProvider>
             </AuthProvider>
           </SourcingDealOrdersProvider>
+          </DisplayCurrencyProvider>
           </EuroRateProvider>
           </ThemeProvider>
         </LocaleProvider>

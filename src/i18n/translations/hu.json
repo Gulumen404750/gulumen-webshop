@@ -1058,6 +1058,13 @@
   },
   "common": {
     "language": "Nyelv",
+    "currency": "Pénznem",
+    "currencyAuto": "Automatikus",
+    "currencyHuf": "Forint (Ft)",
+    "currencyEur": "Euró (€)",
+    "currencyRon": "Lej (RON)",
+    "currencyCountry": "Ország",
+    "currencyCountryAuto": "Nincs megadva",
     "lang_hu": "Magyar",
     "lang_en": "Angol",
     "lang_de": "Német",
