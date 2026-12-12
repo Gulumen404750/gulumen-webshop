@@ -6,9 +6,9 @@
 
 **Éles feature flag (cél):** `AUCTION_PUBLIC_BETA=true` – nyilvános piactér, szimulált aukciós fizetés. Shop Stripe + `CRYPTO_PAYMENTS_LIVE=false` változatlan.
 
-**03-as ellenőrzési pont (2026-12-06, Europe/Budapest):** utolsó feldolgozott feladat **#200 aukció tartós képtárolás**; éles commit **`a680a13`** (`https://www.gulumen.com/api/build-info`, `bunnyStorageConfigured` mező). Részletes jelentés: `docs/CHECKPOINT_03_2026_12_06.md`. Előző éles referencia (02-es ciklus): **#198**, **`a26c93a`**. Következő jelentés: ~10–15 új feladat múlva.
+**04-es ellenőrzési pont (2026-12-06, Europe/Budapest):** utolsó feldolgozott feladat **#203 termékkártya borító / 360° csak PDP**; éles commit **`af4ebc0`** (`https://www.gulumen.com/api/build-info`, `bunnyStorageConfigured` mező). Részletes jelentés: `docs/CHECKPOINT_04_2026_12_06.md`. Előző éles referencia (03-as ciklus): **#200**, **`a680a13`**.
 
-**Utolsó éles SHA:** `a680a13713e30a969780a459429dbcb63e1ac6e0` (Railway `gulumen-webshop`, `main` – megegyezik a build-infóval)
+**Utolsó éles SHA:** `af4ebc0fa629de89e419698cba33cd408fc6369b` (Railway `gulumen-webshop`, `main` – megegyezik a build-infóval)
 
 **Dátum:** 2026-12-08
 
@@ -24,31 +24,37 @@
 | 2 | Shop/Auction útvonalak, channel nav, redirects | **COMPLETE** |
 | 3 | Shop méret-SKU modell + profit lib | **PARTIAL** (Prisma `ShopProductVariant`, admin UI / CSV **TODO**) |
 | 4 | Auction piactér UI | **PARTIAL** (browse, create, detail; my-bids/listings stub) |
-| 5 | Licit motor | **PARTIAL** (engine + unit; self-bid + gyorsgombok kód kész; éles 2-fiókos QA **nyitott**) |
+| 5 | Licit motor | **PARTIAL** (#202 HU + session fix main-en; **éles 2-fiókos QA nyitott**) |
 | 6 | Account / eladói profil | **PARTIAL** (`SellerProfile` on create listing) |
 | 7 | Marketplace fizetés | **PARTIAL** (`AuctionOrder`, fee %, `/api/auction/checkout` stub) |
 | 8 | Admin center bővítés | **PARTIAL** (shop akció + riport #195–#197 main-en; **éles admin QA nyitott**) |
 | 9 | AI / automatizálás | **PARTIAL** (vision API main-en; szerver draft #179 nyitott) |
 | 10 | Végséges audit | **TODO** |
 
-## Merge-ek a 02-es (#198) óta
+## Merge-ek a 03-as (#200 / `a680a13`) óta
 
 | PR | Téma |
 |----|------|
-| #200 | Aukció Bunny tárolás, legacy `/uploads` → CDN |
+| #202 | Aukció licit HU üzenetek, `resolveSessionUserId` userId, `bid_failed` UI |
+| #203 | Webshop: statikus 3:4 borító listákon, 360°/GLB csak termékoldalon |
 
-## Nyitó blokker (03-as)
+## Nyitó blokker (04-es)
 
-- **Bunny Storage env élesen hiányzik** (`bunnyStorageConfigured: false`) – aukciós feltöltés #200 után is.
+- **`BUNNY_STORAGE_API_KEY` hiányzik** éles Railway-en → `bunnyStorageConfigured: false` – aukciós feltöltés + próbafotó **nem** zárható le.
+- **3 nyilvános aukció borító** CDN-en **404** – eredeti kép **újra feltöltendő**.
+
+## Kész élesen (04-es ellenőrizve)
+
+- **Shop termékkártyák** (#203): listák/főoldal/kereső – statikus borító; PDP 360° (pl. `geometrikusvaza`).
 
 ## CI (agent VM)
 
-- `test:ci`: admin sale + auction proxy/draft libek zöld (03-as futás)
+- 04-es futás: csak dokumentáció; előző PR-ek CI (#202, #203) zöld.
 
-## Következő prioritások (lásd checkpoint 03)
+## Következő prioritások (lásd checkpoint 04)
 
-1. Bunny env + próbafeltöltés  
-2. Aukció borítók újra feltöltése (2 fájl / 3 hirdetés)  
-3. Admin + két tesztfiók éles QA  
+1. Bunny API kulcs + `bunnyStorageConfigured` + próbafeltöltés  
+2. Aukció borítók pótlása (3 hirdetés)  
+3. Két tesztfiók – licit QA (#202)  
 
-**Éles deploy / live fizetés / valódi licit:** tulajdonosi engedély. 03-as futás: **csak dokumentáció**.
+**Éles deploy / live fizetés / valódi licit:** tulajdonosi engedély. **04-es futás: csak dokumentáció.**
