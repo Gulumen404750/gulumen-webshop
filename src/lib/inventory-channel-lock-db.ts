@@ -23,6 +23,8 @@ export async function assertDbInventoryChannelAvailable(
   const existing = await tx.inventoryChannelLock.findUnique({ where: { lockKey: key } })
   if (!existing) return
   if (existing.channel === params.channel && existing.referenceId === params.referenceId) return
+  // A shop csatorna több párhuzamos rendelést enged; csak az aukciós zár tilt.
+  if (params.channel === 'shop' && existing.channel === 'shop') return
   throw new InventoryChannelConflictError(
     existing.channel as InventorySalesChannel,
     existing.referenceId

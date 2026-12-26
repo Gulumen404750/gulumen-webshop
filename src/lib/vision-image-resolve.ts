@@ -22,11 +22,21 @@ const VISION_FETCH_TIMEOUT_MS = 20_000
 /** Nyilvános CDN – szerverről beolvassuk, OpenAI nem függ külső hotlinktől. */
 async function fetchHttpsImageAsDataUrl(url: string): Promise<string | null> {
   try {
+    const parsed = new URL(url)
+    const { isAllowedVisionHost } = await import('@/lib/vision-image-urls')
+    if (!isAllowedVisionHost(parsed.hostname)) return null
     const res = await fetch(url, {
       signal: AbortSignal.timeout(VISION_FETCH_TIMEOUT_MS),
       headers: { 'User-Agent': 'GulumenAuctionVision/1.0 (+https://www.gulumen.com)' },
-      redirect: 'follow',
+      redirect: 'manual',
     })
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get('location')
+      if (!location) return null
+      const next = new URL(location, url)
+      if (!isAllowedVisionHost(next.hostname)) return null
+      return fetchHttpsImageAsDataUrl(next.toString())
+    }
     if (!res.ok) return null
     const buf = Buffer.from(await res.arrayBuffer())
     if (buf.length === 0 || buf.length > VISION_FETCH_MAX_BYTES) return null

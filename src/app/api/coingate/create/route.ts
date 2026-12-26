@@ -72,6 +72,16 @@ export async function POST(request: Request) {
     )
   }
 
+  const { authorizeCheckoutOrderAccess } = await import('@/lib/checkout-order-auth')
+  const allowed = await authorizeCheckoutOrderAccess(request, order)
+  const bodyToken = typeof (body as { orderToken?: string }).orderToken === 'string'
+    ? (body as { orderToken?: string }).orderToken
+    : ''
+  const { verifyCheckoutOrderToken } = await import('@/lib/checkout-order-token')
+  if (!allowed && !(bodyToken && verifyCheckoutOrderToken(bodyToken, order.id))) {
+    return NextResponse.json({ error: 'Nincs jogosultság ehhez a rendeléshez.' }, { status: 403 })
+  }
+
   const networkId = typeof body.networkId === 'string' ? body.networkId.trim() : undefined
   const appUrl = resolvePublicAppUrl()
 

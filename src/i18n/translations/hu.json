@@ -736,7 +736,8 @@
     "errorOffers": "A kuponhoz jelöld be a termékajánlatok elfogadását.",
     "couponGranted": "✅ Egyszeri kedvezménykupon aktiválva! A kosárban automatikusan érvényesül az első vásárlásnál.",
     "withGoogle": "Regisztráció Google-lel",
-    "termsLink": "ÁSZF"
+    "termsLink": "ÁSZF",
+    "checkEmail": "Küldtünk egy megerősítő e-mailt. A belépéshez kattints a levélben lévő linkre."
   },
   "aiTrainingConsent": {
     "title": "Segíts fejleszteni a GULUMEN AI-t!",

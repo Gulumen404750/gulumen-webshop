@@ -308,7 +308,8 @@ export async function sendAbandonedCartOffer(
   if (!snapshot.user.email?.trim()) {
     return { ok: false, error: 'Nincs e-mail cím ehhez a kosárhoz' }
   }
-  if (!snapshot.user.marketingOptIn) {
+  const { canSendMarketingEmail } = await import('@/lib/marketing-consent')
+  if (!(await canSendMarketingEmail(snapshot.user.email))) {
     return {
       ok: false,
       error:
@@ -405,7 +406,8 @@ export async function sendAbandonedCartReminder(
   if (!snapshot.user.email?.trim()) {
     return { ok: false, error: 'Nincs e-mail cím ehhez a kosárhoz' }
   }
-  if (!snapshot.user.marketingOptIn) {
+  const { canSendMarketingEmail } = await import('@/lib/marketing-consent')
+  if (!(await canSendMarketingEmail(snapshot.user.email))) {
     return {
       ok: false,
       error:

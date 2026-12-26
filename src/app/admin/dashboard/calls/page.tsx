@@ -22,6 +22,15 @@ function endReasonIcon(reason: string | null): { icon: string; title: string } {
 }
 
 export default async function AdminCallsDashboardPage() {
+  const { requireAdminPermission } = await import('@/lib/admin-auth')
+  const gate = await requireAdminPermission('support:write')
+  if (!gate.ok) {
+    return (
+      <div className="min-h-screen bg-[var(--card-bg)] p-6">
+        <p className="text-muted">Nincs jogosultság a hívásnaplóhoz.</p>
+      </div>
+    )
+  }
   if (!isDbConfigured()) {
     return (
       <div className="min-h-screen bg-[var(--card-bg)] p-6">

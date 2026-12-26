@@ -31,6 +31,7 @@ export type PaymentResultRedirect = {
   type: 'redirect'
   url: string
   transactionId: string
+  sessionId?: string
 }
 
 /** Client-secret / token alapú: a kliens ezt használja (pl. Stripe Elements). */

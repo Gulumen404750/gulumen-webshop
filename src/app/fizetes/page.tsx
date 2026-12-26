@@ -12,6 +12,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useDisplayMoney } from '@/hooks/useDisplayMoney'
 import { formatDisplayDate } from '@/lib/display-money'
+import { hufToEur as hufToEurAtRate } from '@/lib/euro-rate'
 import { checkoutErrorI18nKey } from '@/lib/checkout-client-errors'
 import {
   readCheckoutPointsSelection,
@@ -548,7 +549,16 @@ export default function PaymentPage() {
     writeCheckoutPointsSelection({ useGiftPoints, useActivityPoints })
   }, [pointsSelectionReady, useGiftPoints, useActivityPoints])
 
-  const totalEur = hufToEur(cardTotalHuf)
+  const [chargeHufPerEur, setChargeHufPerEur] = useState<number | null>(null)
+  useEffect(() => {
+    fetch('/api/checkout/fx-rate')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.hufPerEur === 'number' && d.hufPerEur > 0) setChargeHufPerEur(d.hufPerEur)
+      })
+      .catch(() => {})
+  }, [])
+  const totalEur = hufToEurAtRate(cardTotalHuf, chargeHufPerEur ?? 395)
 
   const applyTypedCoupon = (coupon: StoredTypedCoupon) => {
     setTypedCoupon(coupon)
@@ -947,6 +957,7 @@ export default function PaymentPage() {
           credentials: 'include',
           body: JSON.stringify({
             orderId: cryptoPayment.orderId,
+            orderToken: (cryptoPayment as { orderToken?: string }).orderToken,
             payCurrency: cryptoPayCurrency,
             networkId: cryptoNetworkId,
           }),
@@ -1722,7 +1733,7 @@ export default function PaymentPage() {
               onNetworkChange={setCryptoNetworkId}
               allowedCurrencies={cryptoCurrencies}
               disabled={loading || !!checkoutResult}
-              fiatLabel={`${money(payableHuf)} (${formatEur(hufToEur(payableHuf))})`}
+              fiatLabel={`${money(payableHuf)} (${formatEur(hufToEurAtRate(payableHuf, chargeHufPerEur ?? 395))})`}
               quoteValidMinutes={CRYPTO_QUOTE_VALID_MINUTES}
             />
           </>

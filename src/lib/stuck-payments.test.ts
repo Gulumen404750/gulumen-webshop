@@ -46,6 +46,10 @@ vi.mock('@/lib/logger', () => ({
   logger: { warn: vi.fn(), debug: vi.fn(), error: vi.fn(), info: vi.fn() },
 }))
 
+vi.mock('@/lib/checkout-holds', () => ({
+  releaseCheckoutHoldsForOrder: vi.fn(async () => undefined),
+}))
+
 import {
   cancelPendingOrderWithStockRestore,
   cleanupStuckPayments,
@@ -183,7 +187,7 @@ describe('releasePendingCheckoutHolds', () => {
     vi.mocked(isDbConfigured).mockReturnValue(true)
   })
 
-  it('cancels the buyer payment_pending orders by userId or email and restores stock', async () => {
+  it('cancels the buyer payment_pending orders by userId and restores stock', async () => {
     mockPrisma.prisma.order.findMany.mockResolvedValue([
       {
         id: 'hold-1',
@@ -202,7 +206,7 @@ describe('releasePendingCheckoutHolds', () => {
       expect.objectContaining({
         where: {
           status: 'payment_pending',
-          OR: [{ userId: 'user_1' }, { customerEmail: 'buyer@gulumen.com' }],
+          userId: 'user_1',
         },
       })
     )
@@ -230,7 +234,7 @@ describe('releasePendingCheckoutHolds', () => {
 
     expect(mockPrisma.prisma.order.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { status: 'payment_pending', id: { in: ['ord_new'] } },
+        where: { status: 'payment_pending', id: { in: ['ord_new'] }, userId: 'user_1' },
       })
     )
     expect(result.cancelled).toBe(1)
@@ -241,6 +245,12 @@ describe('releasePendingCheckoutHolds', () => {
     const result = await releasePendingCheckoutHolds({})
     expect(mockPrisma.prisma.order.findMany).not.toHaveBeenCalled()
     expect(result).toEqual({ cancelled: 0, stockRestored: 0, reservationsCanceled: 0 })
+  })
+
+  it('does not cancel holds by email alone', async () => {
+    const result = await releasePendingCheckoutHolds({ customerEmail: 'victim@gulumen.com' })
+    expect(mockPrisma.prisma.order.findMany).not.toHaveBeenCalled()
+    expect(result.cancelled).toBe(0)
   })
 })
 

@@ -44,7 +44,6 @@ const CART_CLEAR_STATUSES = new Set([
   'paid',
   'fulfilled',
   'sourcing_pending',
-  'payment_pending', // Dummy / webhook késés: a siker oldalon már létrejött a rendelés
 ])
 
 function shouldClearCartForOrders(orders: Order[]): boolean {
@@ -138,7 +137,7 @@ export default function PaymentSuccessPage() {
     if (didFinalizeRewardsRef.current) return
     // payment_pending is is számít: Dummy / pending checkout a siker oldalon zárul le
     const actionable = orders.filter((o) =>
-      ['paid', 'fulfilled', 'sourcing_pending', 'payment_pending'].includes(o.status)
+      ['paid', 'fulfilled', 'sourcing_pending'].includes(o.status)
     )
     if (!actionable.length) return
     didFinalizeRewardsRef.current = true
@@ -207,7 +206,7 @@ export default function PaymentSuccessPage() {
     finalizeRewardsOnce(orders)
     if (!didTrackPurchaseRef.current) {
       const paid = orders.filter((o) =>
-        ['paid', 'fulfilled', 'sourcing_pending', 'payment_pending'].includes(o.status)
+        ['paid', 'fulfilled', 'sourcing_pending'].includes(o.status)
       )
       if (paid.length) {
         didTrackPurchaseRef.current = true
@@ -272,10 +271,26 @@ export default function PaymentSuccessPage() {
       if (cancelled) return
       setOrder(data)
       setLoading(false)
-      clearCartOnce([data])
       const terminal = ['paid', 'fulfilled', 'cancelled', 'sourcing_failed', 'sourcing_pending'].includes(
         data.status
       )
+      if (terminal && (data.status === 'paid' || data.status === 'sourcing_pending')) {
+        void fetch(`/api/checkout/continue-payment?session_id=${encodeURIComponent(sessionId)}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((next) => {
+            if (cancelled) return
+            if (next?.nextUrl) {
+              window.location.href = next.nextUrl
+              return
+            }
+            clearCartOnce([data])
+          })
+          .catch(() => {
+            if (!cancelled) clearCartOnce([data])
+          })
+      } else if (terminal) {
+        clearCartOnce([data])
+      }
       return terminal
     }
 

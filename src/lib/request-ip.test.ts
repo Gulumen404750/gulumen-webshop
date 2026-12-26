@@ -16,9 +16,19 @@ describe('normalizeIp', () => {
 })
 
 describe('getClientIp', () => {
-  it('uses the first x-forwarded-for hop', () => {
+  it('uses the last x-forwarded-for hop behind a trusted proxy', () => {
     const request = new Request('http://localhost/admin', {
       headers: { 'x-forwarded-for': '203.0.113.10, 10.0.0.1' },
+    })
+    expect(getClientIp(request)).toBe('10.0.0.1')
+  })
+
+  it('prefers cf-connecting-ip over a spoofed x-forwarded-for first hop', () => {
+    const request = new Request('http://localhost/admin', {
+      headers: {
+        'x-forwarded-for': '198.51.100.9, 10.0.0.1',
+        'cf-connecting-ip': '203.0.113.10',
+      },
     })
     expect(getClientIp(request)).toBe('203.0.113.10')
   })

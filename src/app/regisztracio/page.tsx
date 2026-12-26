@@ -30,6 +30,7 @@ export default function RegistrationPage() {
   const [birthDate, setBirthDate] = useState('')
   const [error, setError] = useState<LocaleNotice | null>(null)
   const [couponGranted, setCouponGranted] = useState(false)
+  const [needsVerification, setNeedsVerification] = useState(false)
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -92,6 +93,10 @@ export default function RegistrationPage() {
       const claimed = claimRegistrationCoupon(uid)
       if (claimed) setCouponGranted(true)
     }
+    if (result.needsVerification) {
+      setNeedsVerification(true)
+      return
+    }
     const next = safeNextPath()
     if (next) {
       router.push(next)
@@ -103,6 +108,14 @@ export default function RegistrationPage() {
       return
     }
     router.push('/termekek')
+  }
+
+  if (needsVerification) {
+    return (
+      <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <p>{t('register.checkEmail')}</p>
+      </div>
+    )
   }
 
   if (isLoggedIn) {

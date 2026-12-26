@@ -36,12 +36,16 @@ export async function POST(request: Request) {
     }
 
     const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu').replace(/\/$/, '')
-    const confirmUrl = `${appUrl}/api/newsletter/confirm?email=${encodeURIComponent(email.toLowerCase())}`
+    const { issueMarketingConfirmToken } = await import('@/lib/marketing-consent')
+    const confirmToken = isDbConfigured() ? await issueMarketingConfirmToken(email) : null
+    const confirmUrl = confirmToken
+      ? `${appUrl}/api/newsletter/confirm?token=${encodeURIComponent(confirmToken)}`
+      : `${appUrl}/api/newsletter/confirm?token=invalid`
 
     if (!isResendConfigured()) {
-      if (isDbConfigured() && process.env.NODE_ENV !== 'production') {
-        const { confirmMarketingOptIn } = await import('@/lib/marketing-consent')
-        await confirmMarketingOptIn(email)
+      if (isDbConfigured() && process.env.NODE_ENV !== 'production' && confirmToken) {
+        const { confirmMarketingOptInByToken } = await import('@/lib/marketing-consent')
+        await confirmMarketingOptInByToken(confirmToken)
       }
       return NextResponse.json({
         ok: true,

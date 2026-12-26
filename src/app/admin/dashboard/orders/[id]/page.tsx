@@ -43,6 +43,13 @@ function formatHuAddress(parts: {
 
 export default async function AdminOrderDetailPage({ params }: Props) {
   const { id } = await params
+  const { requireAdminPermission } = await import('@/lib/admin-auth')
+  const { roleHasPermission, redactCustomerPii } = await import('@/lib/admin-rbac')
+  const gate = await requireAdminPermission('orders:read')
+  if (!gate.ok) {
+    return <p className="text-muted">Nincs jogosultság a rendelés megtekintéséhez.</p>
+  }
+  const canSeePii = roleHasPermission(gate.actor.role, 'customers:pii')
   if (!isDbConfigured()) {
     return <p className="text-muted">Adatbázis nincs konfigurálva.</p>
   }
@@ -52,6 +59,26 @@ export default async function AdminOrderDetailPage({ params }: Props) {
     include: { items: true },
   })
   if (!order) notFound()
+  if (!canSeePii) {
+    order.customerEmail = null
+    order.customerName = null
+    order.customerPhone = null
+    order.shippingPostalCode = null
+    order.shippingCity = null
+    order.shippingStreet = null
+    order.shippingHouseNumber = null
+    order.billingPostalCode = null
+    order.billingCity = null
+    order.billingStreet = null
+    order.billingHouseNumber = null
+    order.deliveryNotes = null
+    order.originalShippingPostalCode = null
+    order.originalShippingCity = null
+    order.originalShippingStreet = null
+    order.originalShippingHouseNumber = null
+    order.originalCustomerName = null
+    order.originalCustomerPhone = null
+  }
 
   const production = buildProductionJobPayload({
     orderId: order.id,
@@ -227,24 +254,26 @@ export default async function AdminOrderDetailPage({ params }: Props) {
             <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{order.deliveryNotes.trim()}</p>
           </div>
         )}
-        <AdminOrderCustomerEditForm
-          orderId={order.id}
-          initial={{
-            customerName: order.customerName ?? '',
-            customerPhone: order.customerPhone ?? '',
-            customerEmail: order.customerEmail ?? '',
-            shippingPostalCode: order.shippingPostalCode ?? '',
-            shippingCity: order.shippingCity ?? '',
-            shippingStreet: order.shippingStreet ?? '',
-            shippingHouseNumber: order.shippingHouseNumber ?? '',
-            billingSameAsShipping: order.billingSameAsShipping !== false,
-            billingPostalCode: order.billingPostalCode ?? '',
-            billingCity: order.billingCity ?? '',
-            billingStreet: order.billingStreet ?? '',
-            billingHouseNumber: order.billingHouseNumber ?? '',
-            deliveryNotes: order.deliveryNotes ?? '',
-          }}
-        />
+        {canSeePii && (
+          <AdminOrderCustomerEditForm
+            orderId={order.id}
+            initial={{
+              customerName: order.customerName ?? '',
+              customerPhone: order.customerPhone ?? '',
+              customerEmail: order.customerEmail ?? '',
+              shippingPostalCode: order.shippingPostalCode ?? '',
+              shippingCity: order.shippingCity ?? '',
+              shippingStreet: order.shippingStreet ?? '',
+              shippingHouseNumber: order.shippingHouseNumber ?? '',
+              billingSameAsShipping: order.billingSameAsShipping !== false,
+              billingPostalCode: order.billingPostalCode ?? '',
+              billingCity: order.billingCity ?? '',
+              billingStreet: order.billingStreet ?? '',
+              billingHouseNumber: order.billingHouseNumber ?? '',
+              deliveryNotes: order.deliveryNotes ?? '',
+            }}
+          />
+        )}
       </div>
 
       <div className="print:hidden">

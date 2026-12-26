@@ -77,7 +77,7 @@ export function placeBidOnListing(input: PlaceBidInput): PlaceBidResult {
 
   /** Set new high bid; returns updated listing. */
   const setHigh = (userId: string, amount: number, proxy: boolean) => {
-    listing.currentPriceHuf = amount
+    listing.currentPriceHuf = Math.max(listing.currentPriceHuf, amount)
     listing.highBidderUserId = userId
     listing.bidCount += 1
     placedBids.push({ userId, amountHuf: amount, isProxyDerived: proxy })
@@ -100,7 +100,7 @@ export function placeBidOnListing(input: PlaceBidInput): PlaceBidResult {
   } else if (incumbentId === challenger) {
     return { ok: false, code: 'already_high_bidder' }
   } else {
-    const incumbentMax = incumbentAuto?.maxAmountHuf ?? listing.currentPriceHuf
+    const incumbentMax = Math.max(incumbentAuto?.maxAmountHuf ?? 0, listing.currentPriceHuf)
   if (effectiveChallengerMax > incumbentMax) {
       const winAmount = Math.min(
         effectiveChallengerMax,

@@ -143,6 +143,9 @@ model User {
   email     String   @unique
   /// Regisztrált / OAuth e-mail megerősítve (tranzakciós aukciós levelekhez).
   emailVerifiedAt DateTime?
+  /// SHA-256 a regisztrációs e-mail megerősítő tokenről.
+  emailVerificationTokenHash String? @unique
+  emailVerificationExpiresAt DateTime?
   /// E-mail: túllicitálás (csak ha ténylegesen elvesztette a vezetést).
   auctionEmailOutbidEnabled Boolean @default(false)
   /// E-mail: kedvenc aukció 1 órával lejárat előtt (egyszer / hirdetés).
@@ -870,6 +873,9 @@ model MarketingConsent {
   optedInAt   DateTime?
   optedOutAt  DateTime?
   unsubToken  String    @unique @default(cuid())
+  /// SHA-256 a double opt-in megerősítő tokenről.
+  confirmTokenHash String? @unique
+  confirmTokenExpiresAt DateTime?
   /// Vendég checkout welcome 10% – e-mailhez kötve, hogy ne lehessen újra.
   hasRedeemedWelcomeCoupon Boolean @default(false)
   createdAt   DateTime  @default(now())
@@ -1028,6 +1034,9 @@ model PaymentTransaction {
   currency    String
   /// Provider-oldali referencia (pl. Stripe PaymentIntent id) – unique a dupla webhook ellen.
   providerRef String?  @unique
+  /// Stripe Checkout session id + URL a vegyes kosár láncolt fizetéséhez.
+  checkoutSessionId String?
+  checkoutUrl       String?
   createdAt   DateTime @default(now())
 
   @@index([orderId])

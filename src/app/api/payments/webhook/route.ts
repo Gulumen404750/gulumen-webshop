@@ -4,7 +4,7 @@ import {
   getPaymentTransactionById,
   claimPaymentTransactionStatus,
 } from '@/lib/payment-transactions'
-import { getOrderById, setOrderStatus, attachOrderPaymentDetails } from '@/lib/orders'
+import { getOrderById, setOrderPaid, attachOrderPaymentDetails } from '@/lib/orders'
 import { markReservationsPaidByOrderId } from '@/lib/reservations'
 import { maybeSendOrderGroupConfirmationEmail } from '@/lib/order-email'
 import { finalizeOrderRewards } from '@/lib/checkout-rewards'
@@ -78,8 +78,13 @@ async function applyTransactionOutcome(
       current: claim.tx.status,
       alreadyInStatus: claim.alreadyInStatus,
     })
-    // Ha már succeeded, próbáljuk újra az e-mailt (pl. korábbi Resend hiba után).
+    // Ha már succeeded, a félbemaradt reward / e-mail lépéseket újrapróbáljuk.
     if (newTxStatus === 'succeeded' && claim.alreadyInStatus) {
+      try {
+        await finalizeOrderRewards(claim.tx.orderId)
+      } catch (err) {
+        console.error('[payments/webhook] finalizeOrderRewards retry failed', claim.tx.orderId, err)
+      }
       try {
         const emailResult = await maybeSendOrderGroupConfirmationEmail(
           claim.tx.orderId,
@@ -108,11 +113,23 @@ async function applyTransactionOutcome(
   }
 
   if (newTxStatus === 'succeeded') {
+    const paidResult = await setOrderPaid({
+      orderId: order.id,
+      stripeSessionId: paymentMeta?.stripeSessionId ?? order.stripeSessionId ?? '',
+      paymentIntentId: providerRef,
+      amountPaid: paymentMeta?.amountPaid ?? order.totalHuf,
+      currencyPaid: paymentMeta?.currencyPaid ?? order.currency,
+      webhookEventId: paymentMeta?.webhookEventId,
+      customerEmail: customerEmail ?? order.customerEmail ?? undefined,
+      nextStatus: tx.mode === 'capture' ? 'paid' : 'sourcing_pending',
+    })
+    if (paidResult.latePayment) {
+      console.warn('[payments/webhook] Late payment on terminal order', order.id)
+      return
+    }
     if (tx.mode === 'capture') {
-      await setOrderStatus(order.id, 'paid')
       console.info('[payments/webhook] Order marked paid (capture)', order.id)
     } else {
-      await setOrderStatus(order.id, 'sourcing_pending')
       console.info('[payments/webhook] Order marked sourcing_pending (authorize)', order.id)
     }
 
@@ -168,8 +185,7 @@ async function applyTransactionOutcome(
     // Korábban csak authorize ágon volt reservation cleanup, a készlet pedig beragadt.
     const result = await cancelPendingOrderWithStockRestore(order)
     if (!result.cancelled) {
-      // Fallback ha a rendelés nem DB-s / már nem pending
-      await setOrderStatus(order.id, 'cancelled')
+      console.debug('[payments/webhook] Cancel skipped; order no longer pending', order.id)
     }
     console.debug('[payments/webhook] Order marked cancelled', {
       orderId: order.id,
@@ -206,7 +222,31 @@ async function handleStripeWebhook(request: Request, signature: string): Promise
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
   }
 
+  if (event.type === 'checkout.session.expired') {
+    const session = event.data.object as Stripe.Checkout.Session
+    const transactionId = session.metadata?.transactionId
+    if (transactionId) {
+      await applyTransactionOutcome(transactionId, 'cancelled', session.id)
+    }
+    return NextResponse.json({ received: true })
+  }
+
   if (event.type === 'checkout.session.completed') {
+    const sessionPeek = event.data.object as Stripe.Checkout.Session
+    const auctionOrderId = sessionPeek.metadata?.auctionOrderId
+    if (auctionOrderId) {
+      const { applyAuctionCheckoutSessionPaid } = await import('@/lib/auction-stripe-webhook')
+      await applyAuctionCheckoutSessionPaid({
+        auctionOrderId,
+        amountTotal: sessionPeek.amount_total ?? 0,
+        currency: sessionPeek.currency ?? 'huf',
+        paymentIntentId:
+          typeof sessionPeek.payment_intent === 'string'
+            ? sessionPeek.payment_intent
+            : sessionPeek.payment_intent?.id,
+      })
+      return NextResponse.json({ received: true })
+    }
     const session = event.data.object as Stripe.Checkout.Session
     const transactionId = session.metadata?.transactionId
     if (!transactionId) {
@@ -224,6 +264,11 @@ async function handleStripeWebhook(request: Request, signature: string): Promise
     if (tx.status === 'succeeded') {
       const customerEmail =
         session.customer_details?.email ?? session.customer_email ?? null
+      try {
+        await finalizeOrderRewards(tx.orderId)
+      } catch (err) {
+        console.error('[payments/webhook] finalizeOrderRewards retry (already succeeded) failed', tx.orderId, err)
+      }
       try {
         const emailResult = await maybeSendOrderGroupConfirmationEmail(
           tx.orderId,
