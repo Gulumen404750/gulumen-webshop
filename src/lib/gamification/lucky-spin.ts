@@ -1,5 +1,7 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import { isLuckySpinEligibleProduct } from '@/lib/wishlist-catalog'
+import { isSaleActive } from '@/lib/storefront-config'
+import type { Product } from '@/lib/data'
 import {
   GAMIFICATION_TIMEZONE,
   LUCKY_SPIN_COOLDOWN_DAYS,
@@ -289,10 +291,18 @@ export async function generateLuckySpin(userId: string, now: Date = new Date()):
   for (const id of productIds) {
     const product = await prisma.product.findUnique({
       where: { id },
-      select: { priceHuf: true, discountPriceHuf: true },
+      select: {
+        priceHuf: true,
+        discountPriceHuf: true,
+        onSale: true,
+        saleStartAt: true,
+        saleEndAt: true,
+      },
     })
     if (product) {
-      priceSnapshot[id] = product.discountPriceHuf ?? product.priceHuf
+      const saleActive = isSaleActive(product as unknown as Product, now)
+      priceSnapshot[id] =
+        saleActive && product.discountPriceHuf != null ? product.discountPriceHuf : product.priceHuf
     }
   }
 

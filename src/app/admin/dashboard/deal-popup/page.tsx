@@ -1,6 +1,11 @@
 import DealPopupSettings from '../settings/DealPopupSettings'
 
-export default function AdminDealPopupPage() {
+export default async function AdminDealPopupPage() {
+  const { requireAdminPage } = await import('@/lib/admin-page-guard')
+  const gate = await requireAdminPage('settings:write')
+  if (!gate.ok) {
+    return <p className="text-muted">Nincs jogosultság.</p>
+  }
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-heading font-bold text-foreground">

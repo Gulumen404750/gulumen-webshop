@@ -7,10 +7,16 @@ export async function checkGulumenAiDailyLimit(
   userId: string | null | undefined
 ): Promise<{ ok: true } | { ok: false; code: 'daily_limit'; limit: number }> {
   if (!userId || !isDbConfigured()) return { ok: true }
-  if (feature !== 'auction_listing_vision') return { ok: true }
 
   const config = await getGulumenAiConfig()
-  const limit = config.auctionVisionDailyLimitPerUser
+  const limit =
+    feature === 'auction_listing_vision'
+      ? config.auctionVisionDailyLimitPerUser
+      : feature === 'shop_chat' || feature === 'shop_voice'
+        ? 80
+        : feature === 'auction_listing_copy'
+          ? 40
+          : 60
   const start = new Date()
   start.setUTCHours(0, 0, 0, 0)
 

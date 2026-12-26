@@ -2,14 +2,12 @@ import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import {
   getOrderById,
-  getOrderByPaymentIntentId,
   setOrderPaid,
   setOrderFailed,
-  setOrderCountedForLoyalty,
 } from '@/lib/orders'
 import { markReservationsPaidByOrderId } from '@/lib/reservations'
 import { maybeSendOrderGroupConfirmationEmail } from '@/lib/order-email'
-import { applyLoyaltyForPaidOrder, decrementQualifyingOrder } from '@/lib/loyalty'
+import { applyLoyaltyForPaidOrder } from '@/lib/loyalty'
 import { finalizeOrderRewards } from '@/lib/checkout-rewards'
 import { clearUserCartSnapshot } from '@/lib/cart-snapshot'
 import { logger } from '@/lib/logger'
@@ -17,7 +15,6 @@ import { dispatchProductionJobForPaidOrder } from '@/lib/production-dispatch'
 import {
   stripeAmountPaidForStorage,
   stripeCheckoutAmountMatches,
-  stripeRefundCoversAmountPaid,
   toStripeUnitAmount,
   type ChargeCurrency,
 } from '@/lib/checkout-payment-methods'
@@ -116,6 +113,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true })
     }
 
+    case 'checkout.session.async_payment_failed': {
+      const session = event.data.object as Stripe.Checkout.Session
+      const orderId = session.metadata?.orderId
+      if (orderId) {
+        const order = await getOrderById(orderId)
+        if (order?.status === 'payment_pending') {
+          const { cancelPendingOrderWithStockRestore } = await import('@/lib/stuck-payments')
+          await cancelPendingOrderWithStockRestore(order)
+        }
+      }
+      return NextResponse.json({ received: true })
+    }
+
+    case 'checkout.session.async_payment_succeeded':
     case 'checkout.session.completed': {
       const session = event.data.object as Stripe.Checkout.Session
       const auctionOrderId = session.metadata?.auctionOrderId
@@ -207,7 +218,13 @@ export async function POST(request: Request) {
           { orderId, amountTotal, currency, orderTotalHuf: order.totalHuf, transactionId },
           'checkout.session.completed: amount/currency mismatch'
         )
-        await setOrderFailed(orderId)
+        const mismatchOrder = await getOrderById(orderId)
+        if (mismatchOrder?.status === 'payment_pending') {
+          const { cancelPendingOrderWithStockRestore } = await import('@/lib/stuck-payments')
+          await cancelPendingOrderWithStockRestore(mismatchOrder)
+        } else {
+          await setOrderFailed(orderId)
+        }
         return NextResponse.json({ received: true })
       }
 
@@ -288,7 +305,13 @@ export async function POST(request: Request) {
       const paymentIntent = event.data.object as Stripe.PaymentIntent
       const orderId = paymentIntent.metadata?.orderId
       if (orderId) {
-        await setOrderFailed(orderId)
+        const order = await getOrderById(orderId)
+        if (order?.status === 'payment_pending') {
+          const { cancelPendingOrderWithStockRestore } = await import('@/lib/stuck-payments')
+          await cancelPendingOrderWithStockRestore(order)
+        } else {
+          await setOrderFailed(orderId)
+        }
       }
       return NextResponse.json({ received: true })
     }
@@ -300,20 +323,25 @@ export async function POST(request: Request) {
       const paymentIntentId =
         typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id
       if (!paymentIntentId) return NextResponse.json({ received: true })
-      const order = await getOrderByPaymentIntentId(paymentIntentId)
-      if (!order || !order.countedForLoyalty || !order.customerEmail) {
-        return NextResponse.json({ received: true })
-      }
-      const amountPaid = order.amountPaid ?? 0
-      const amountRefunded = charge.amount_refunded ?? 0
-      const isFullRefund = stripeRefundCoversAmountPaid({
-        amountPaid,
-        amountRefunded,
-        currency: charge.currency || order.currencyPaid || 'huf',
+      const { applyShopChargeRefunded } = await import('@/lib/shop-payment-refund')
+      await applyShopChargeRefunded({
+        paymentIntentId,
+        amountRefunded: charge.amount_refunded ?? 0,
+        currency: charge.currency || 'huf',
       })
-      if (isFullRefund) {
-        await decrementQualifyingOrder(order.customerEmail)
-        await setOrderCountedForLoyalty(order.id, false)
+      return NextResponse.json({ received: true })
+    }
+
+    case 'charge.dispute.created':
+    case 'charge.dispute.closed': {
+      const dispute = event.data.object as Stripe.Dispute
+      const paymentIntentId =
+        typeof dispute.payment_intent === 'string'
+          ? dispute.payment_intent
+          : dispute.payment_intent?.id
+      if (paymentIntentId) {
+        const { applyShopChargeDispute } = await import('@/lib/shop-payment-refund')
+        await applyShopChargeDispute({ paymentIntentId, disputeId: dispute.id })
       }
       return NextResponse.json({ received: true })
     }

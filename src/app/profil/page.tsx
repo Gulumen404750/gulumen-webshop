@@ -407,6 +407,11 @@ export default function ProfilePage() {
         {loginError && (
           <p className="text-red-600 text-sm">{localeNoticeText(t, loginError)}</p>
         )}
+        <p className="text-sm">
+          <a href="/elfelejtett-jelszo" className="text-accent hover:underline">
+            Elfelejtett jelszó
+          </a>
+        </p>
         <button
           type="submit"
           className="w-full py-3 px-4 bg-accent text-white font-heading font-semibold rounded-lg hover:opacity-90 transition-opacity"

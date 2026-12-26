@@ -63,6 +63,14 @@ export async function POST(request: Request) {
   if (!limit.ok) {
     return NextResponse.json({ error: 'Túl sok kérés. Próbáld újra később.' }, { status: 429 })
   }
+  const { getSession, resolveSessionUserId } = await import('@/lib/auth')
+  const { checkGulumenAiDailyLimit } = await import('@/lib/gulumen-ai/limits')
+  const chatSession = await getSession(request)
+  const chatUserId = chatSession ? await resolveSessionUserId(chatSession) : null
+  const daily = await checkGulumenAiDailyLimit('shop_chat', chatUserId)
+  if (!daily.ok) {
+    return NextResponse.json({ error: 'daily_limit', limit: daily.limit }, { status: 429 })
+  }
 
   const MAX_MESSAGE_LENGTH = 2000
   const MAX_HISTORY_MESSAGES = 12

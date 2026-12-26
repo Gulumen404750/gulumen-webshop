@@ -81,11 +81,12 @@ export default function PaymentPage() {
   const { t, locale } = useLocale()
   const { money, copy, hufToEur, formatEur } = useDisplayMoney()
   const { userId } = useAuth()
-  const { items, clearCart } = useCart()
+  const { items, clearCart, cartReady } = useCart()
   const { getProductById: getProductByIdFromContext } = useProducts()
   const getProductById = (id: string) => getProductByIdFromContext(id) ?? getProductByIdFromData(id)
   const { catStatus, registrationStatus } = useCatCoupon()
   const [loading, setLoading] = useState(false)
+  const checkoutHoldRef = useRef(false)
   const [error, setError] = useState<LocaleNotice | null>(null)
   const [loyaltyPercent, setLoyaltyPercent] = useState(0)
   const [guestEmail, setGuestEmail] = useState('')
@@ -714,10 +715,23 @@ export default function PaymentPage() {
   }, [userId, displayTotalHuf, wallet?.balance])
 
   useEffect(() => {
+    if (!cartReady) return
+    // Dummy / pending checkout kiüríti a kosarat a siker oldal előtt – ne dobjon vissza.
+    let heldGroup: string | null = null
+    try {
+      heldGroup = sessionStorage.getItem('gulumen-checkout-hold')
+    } catch {
+      heldGroup = null
+    }
+    if (heldGroup) {
+      router.replace(`/fizetes/siker?order_group_id=${encodeURIComponent(heldGroup)}`)
+      return
+    }
+    if (checkoutHoldRef.current || checkoutResult || loading) return
     if (items.length === 0) {
       router.replace('/kosar')
     }
-  }, [items.length, router])
+  }, [cartReady, items.length, checkoutResult, loading, router])
 
   useEffect(() => {
     idempotencyKeyRef.current = null
@@ -990,15 +1004,19 @@ export default function PaymentPage() {
       }
       const clientSecretPayment = data.payments?.find((p: { type: string }) => p.type === 'client_secret')
       if (clientSecretPayment?.clientSecret) {
-        setCheckoutResult({ orderGroupId: data.orderGroupId, payments: data.payments })
-        checkoutInFlightRef.current = false
-        setLoading(false)
-        clearCart()
+        checkoutHoldRef.current = true
+      try { sessionStorage.setItem('gulumen-checkout-hold', data.orderGroupId) } catch { /* ignore */ }
+      setCheckoutResult({ orderGroupId: data.orderGroupId, payments: data.payments })
+      checkoutInFlightRef.current = false
+      setLoading(false)
+      clearCart()
         setTimeout(() => {
           router.push(`/fizetes/siker?order_group_id=${encodeURIComponent(data.orderGroupId)}`)
         }, 2000)
         return
       }
+      checkoutHoldRef.current = true
+      try { sessionStorage.setItem('gulumen-checkout-hold', data.orderGroupId) } catch { /* ignore */ }
       setCheckoutResult({ orderGroupId: data.orderGroupId, payments: data.payments || [] })
       void refreshWallet()
       checkoutInFlightRef.current = false
@@ -1055,7 +1073,15 @@ export default function PaymentPage() {
     clearCart,
   ])
 
-  if (items.length === 0 && !checkoutResult) {
+  let checkoutHoldActive = Boolean(checkoutResult)
+  if (!checkoutHoldActive && typeof window !== 'undefined') {
+    try {
+      checkoutHoldActive = Boolean(sessionStorage.getItem('gulumen-checkout-hold'))
+    } catch {
+      checkoutHoldActive = false
+    }
+  }
+  if (items.length === 0 && !checkoutHoldActive) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <p className="text-muted">{t('cart.empty')}</p>

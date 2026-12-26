@@ -23,21 +23,27 @@ export async function processEndingSoonAuctionNotifications(now = new Date()) {
   })
 
   let notified = 0
+  const listingIds = listings.map((l) => l.id)
+  const recentRows =
+    listingIds.length === 0
+      ? []
+      : await prisma.auctionNotification.findMany({
+          where: {
+            listingId: { in: listingIds },
+            kind: 'ending_soon',
+            createdAt: { gte: new Date(now.getTime() - ENDING_SOON_MS) },
+          },
+          select: { userId: true, listingId: true },
+        })
+  const recentKeys = new Set(recentRows.map((r) => `${r.userId}:${r.listingId}`))
+
   for (const listing of listings) {
     const userIds = new Set<string>()
     for (const w of listing.watchlists) userIds.add(w.userId)
     for (const b of listing.bids) userIds.add(b.bidderUserId)
 
     for (const userId of userIds) {
-      const recent = await prisma.auctionNotification.findFirst({
-        where: {
-          userId,
-          listingId: listing.id,
-          kind: 'ending_soon',
-          createdAt: { gte: new Date(now.getTime() - ENDING_SOON_MS) },
-        },
-      })
-      if (recent) continue
+      if (recentKeys.has(`${userId}:${listing.id}`)) continue
 
       await createAuctionNotification({
         userId,

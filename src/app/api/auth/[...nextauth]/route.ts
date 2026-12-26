@@ -22,7 +22,8 @@ function handleProviderSignInGet(req: NextRequest): NextResponse | null {
   if (parentSegment !== 'signin' || !providerId || providerId === 'signin') return null
 
   const authOrigin = resolveNextAuthUrl()
-  const callbackUrl = url.searchParams.get('callbackUrl') ?? `${authOrigin}/profil`
+  const rawCallback = url.searchParams.get('callbackUrl') ?? `${authOrigin}/profil`
+  const callbackUrl = safeSameOriginCallback(rawCallback, authOrigin)
   const postAction = `${authOrigin}/api/auth/signin/${providerId}`
   const csrfUrl = `${authOrigin}/api/auth/csrf`
   // Middleware állítja az x-nonce-t; production CSP tiltja az unsafe-inline scriptet.
@@ -40,12 +41,12 @@ function handleProviderSignInGet(req: NextRequest): NextResponse | null {
   <script${nonceAttr}>
     (async function () {
       try {
-        const csrfRes = await fetch(${JSON.stringify(csrfUrl)}, { credentials: 'include' });
+        const csrfRes = await fetch(${jsonForScript(csrfUrl)}, { credentials: 'include' });
         if (!csrfRes.ok) throw new Error('CSRF ' + csrfRes.status);
         const { csrfToken } = await csrfRes.json();
         const form = document.createElement('form');
         form.method = 'POST';
-        form.action = ${JSON.stringify(postAction)};
+        form.action = ${jsonForScript(postAction)};
         const csrfInput = document.createElement('input');
         csrfInput.type = 'hidden';
         csrfInput.name = 'csrfToken';
@@ -54,7 +55,7 @@ function handleProviderSignInGet(req: NextRequest): NextResponse | null {
         const cbInput = document.createElement('input');
         cbInput.type = 'hidden';
         cbInput.name = 'callbackUrl';
-        cbInput.value = ${JSON.stringify(callbackUrl)};
+        cbInput.value = ${jsonForScript(callbackUrl)};
         form.appendChild(cbInput);
         document.body.appendChild(form);
         form.submit();
@@ -67,11 +68,26 @@ function handleProviderSignInGet(req: NextRequest): NextResponse | null {
 </body>
 </html>`
 
-  console.log('[auth-handler] GET signin → browser auto POST', { providerId, callbackUrl, postAction })
+  console.log('[auth-handler] GET signin → browser auto POST', { providerId, postAction })
   return new NextResponse(html, {
     status: 200,
     headers: { 'Content-Type': 'text/html; charset=utf-8' },
   })
+}
+
+function jsonForScript(value: string): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c')
+}
+
+function safeSameOriginCallback(raw: string, authOrigin: string): string {
+  try {
+    const base = new URL(authOrigin)
+    const parsed = new URL(raw, base)
+    if (parsed.origin !== base.origin) return `${authOrigin.replace(/\/$/, '')}/profil`
+    return parsed.toString()
+  } catch {
+    return `${authOrigin.replace(/\/$/, '')}/profil`
+  }
 }
 
 /** Runtime handler – bootstrap + fresh options every request (NO_SECRET safe). */
@@ -79,7 +95,7 @@ async function authHandler(req: NextRequest, ctx: { params: Promise<{ nextauth: 
   bootstrapAuthEnv()
   const url = req.nextUrl
   if (url.pathname.includes('/api/auth/')) {
-    console.log('[auth-handler]', req.method, url.pathname, url.search || '')
+    console.log('[auth-handler]', req.method, url.pathname)
   }
 
   if (req.method === 'GET') {

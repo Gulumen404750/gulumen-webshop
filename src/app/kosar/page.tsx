@@ -278,6 +278,7 @@ export default function CartPage() {
   }, [searchParams, addItem, placeOrder, items, t, toast, getProductById, products])
 
   const handleCompleteOrder = () => {
+    if (!productsLoaded) return
     let corrected = false
     for (const item of items) {
       const product = getProductById(item.productId)
@@ -550,7 +551,7 @@ export default function CartPage() {
         <button
           type="button"
           onClick={handleCheckoutClick}
-          disabled={items.length === 0 || (productsLoaded && displayTotalHuf <= 0)}
+          disabled={!productsLoaded || items.length === 0 || displayTotalHuf <= 0}
           className="py-3 px-6 bg-accent text-white font-heading font-semibold rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {t('buttons.checkout')}

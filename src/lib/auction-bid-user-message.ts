@@ -36,9 +36,6 @@ export function auctionBidUserMessage(
   if (!payload) {
     return resolveBidMessage('bid_failed', t)
   }
-  if (payload.message && typeof payload.message === 'string' && payload.message.trim()) {
-    return payload.message.trim()
-  }
   const key = payload.code ?? payload.error
   if (key) {
     return resolveBidMessage(key, t)

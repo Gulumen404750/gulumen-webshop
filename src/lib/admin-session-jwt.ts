@@ -111,6 +111,8 @@ export async function signAdminSessionToken(opts?: {
   act?: number
   /** Admin.sessionEpoch – hívó (Node) tölti a DB-ből; Edge refresh esetén a régi payloadból örökölt. */
   ep?: number
+  /** Eredeti belépés ideje; refresh nem hosszabbíthatja a 8 órás abszolút élettartamot. */
+  iat?: number
 }): Promise<string> {
   const secret = getSecret()
   if (!secret) throw new Error('JWT_SECRET / NEXTAUTH_SECRET not configured')
@@ -120,6 +122,12 @@ export async function signAdminSessionToken(opts?: {
   const jti = opts?.jti || newAdminSessionJti()
   const act = opts?.act ?? now
   const ep = parseSessionEpoch(opts?.ep ?? 0)
+  const issuedAt =
+    typeof opts?.iat === 'number' && Number.isFinite(opts.iat) ? opts.iat : now
+  const absoluteExp = issuedAt + ADMIN_SESSION_MAX_AGE_SEC
+  if (now >= absoluteExp) {
+    throw new Error('admin_session_absolute_expired')
+  }
   return new SignJWT({
     role: actor.role,
     [ADMIN_SESSION_VERSION_CLAIM]: sv,
@@ -134,9 +142,9 @@ export async function signAdminSessionToken(opts?: {
     .setSubject(actor.id)
     .setIssuer(JWT_ISSUER)
     .setAudience(JWT_AUDIENCE)
-    .setIssuedAt(now)
+    .setIssuedAt(issuedAt)
     .setJti(jti)
-    .setExpirationTime(now + ADMIN_SESSION_MAX_AGE_SEC)
+    .setExpirationTime(absoluteExp)
     .sign(secret)
 }
 

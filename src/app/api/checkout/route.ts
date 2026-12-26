@@ -450,6 +450,16 @@ export async function POST(request: Request) {
     }
   }
 
+  if (wantsWelcomeOffer && (selectedCoupons.has('registration') || selectedCoupons.has('cat'))) {
+    return NextResponse.json(
+      {
+        code: 'coupon_stack_disabled',
+        error: 'Coupons cannot be combined',
+      },
+      { status: 400 }
+    )
+  }
+
   if (wantsWelcomeOffer) {
     const welcome = await acceptWelcomeCheckoutOffer({
       email: customer.email,

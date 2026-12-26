@@ -10,6 +10,7 @@ const COOKIE_NAME = 'gulumen-session'
 const JWT_ISSUER = 'gulumen'
 const JWT_AUDIENCE = 'gulumen-app'
 const MAX_AGE_SEC = 30 * 24 * 60 * 60 // 30 nap
+const SESSION_VERSION_CLAIM = 'sv'
 
 export type SessionUser = {
   userId: string
@@ -29,6 +30,43 @@ export function isJwtConfigured(): boolean {
   return getSecret() !== null
 }
 
+function parseSessionVersion(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value)
+  if (!Number.isInteger(n) || n < 0) return 0
+  return n
+}
+
+async function loadLiveUser(userId: string): Promise<{
+  id: string
+  email: string
+  sessionVersion: number
+} | null> {
+  const { isDbConfigured, prisma } = await import('@/lib/prisma')
+  if (isDbConfigured()) {
+    return prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, sessionVersion: true },
+    })
+  }
+  const { devFindUserById } = await import('@/lib/dev-auth')
+  const dev = devFindUserById(userId)
+  if (!dev) return null
+  return { id: dev.id, email: dev.email, sessionVersion: 0 }
+}
+
+async function sessionMatchesLiveUser(
+  userId: string,
+  email: string,
+  tokenVersion: number
+): Promise<boolean> {
+  const { isDbConfigured } = await import('@/lib/prisma')
+  if (!isDbConfigured()) return true
+  const live = await loadLiveUser(userId)
+  if (!live) return false
+  if (live.email.trim().toLowerCase() !== email.trim().toLowerCase()) return false
+  return live.sessionVersion === tokenVersion
+}
+
 async function getCredentialsSession(request: Request): Promise<SessionUser | null> {
   const secret = getSecret()
   if (!secret) return null
@@ -45,7 +83,10 @@ async function getCredentialsSession(request: Request): Promise<SessionUser | nu
     const sub = payload.sub
     const email = payload.email as string | undefined
     if (!sub || !email) return null
-    return { userId: sub, email: email.trim().toLowerCase(), provider: 'credentials' }
+    const emailNorm = email.trim().toLowerCase()
+    const sv = parseSessionVersion(payload[SESSION_VERSION_CLAIM])
+    if (!(await sessionMatchesLiveUser(sub, emailNorm, sv))) return null
+    return { userId: sub, email: emailNorm, provider: 'credentials' }
   } catch {
     return null
   }
@@ -71,7 +112,10 @@ async function getGoogleSession(request: Request): Promise<SessionUser | null> {
     const token = await decode({ token: sessionToken, secret })
     if (!token?.email) return null
     const email = String(token.email).trim().toLowerCase()
-    const userId = (token.userId as string | undefined) || (token.sub as string | undefined) || email
+    const userId = (token.userId as string | undefined) || (token.sub as string | undefined)
+    if (!userId) return null
+    const sv = parseSessionVersion(token[SESSION_VERSION_CLAIM] ?? token.sessionVersion)
+    if (!(await sessionMatchesLiveUser(userId, email, sv))) return null
     return {
       userId,
       email,
@@ -100,32 +144,41 @@ export async function getSession(request: Request): Promise<SessionUser | null> 
 
 /** Prisma User.id – kedvelésekhez és wishlisthez (email/jelszó és Google OAuth). */
 export async function resolveSessionUserId(session: SessionUser): Promise<string | null> {
+  const sessionId = session.userId?.trim()
   const email = session.email?.trim().toLowerCase()
-  if (!email) return null
+  if (!sessionId) return null
   const { isDbConfigured, prisma } = await import('@/lib/prisma')
   if (isDbConfigured()) {
-    if (email) {
-      const byEmail = await prisma.user.findUnique({ where: { email }, select: { id: true } })
-      if (byEmail) return byEmail.id
-    }
-    const sessionId = session.userId?.trim()
-    if (sessionId) {
-      const byId = await prisma.user.findUnique({ where: { id: sessionId }, select: { id: true } })
-      if (byId) return byId.id
-    }
-    return null
+    const byId = await prisma.user.findUnique({
+      where: { id: sessionId },
+      select: { id: true, email: true },
+    })
+    if (!byId) return null
+    if (email && byId.email.trim().toLowerCase() !== email) return null
+    return byId.id
   }
-  const { devFindUserByEmail, devFindUserById } = await import('@/lib/dev-auth')
-  const byEmail = devFindUserByEmail(email)
-  if (byEmail) return byEmail.id
-  const byId = devFindUserById(session.userId)
-  return byId?.id ?? session.userId
+  const { devFindUserById } = await import('@/lib/dev-auth')
+  const byId = devFindUserById(sessionId)
+  if (!byId) return sessionId
+  if (email && byId.email.trim().toLowerCase() !== email) return null
+  return byId.id
+}
+
+export async function bumpUserSessionVersion(userId: string): Promise<void> {
+  const { isDbConfigured, prisma } = await import('@/lib/prisma')
+  if (!isDbConfigured()) return
+  await prisma.user.update({
+    where: { id: userId },
+    data: { sessionVersion: { increment: 1 } },
+  })
 }
 
 export async function createSession(userId: string, email: string): Promise<string> {
   const secret = getSecret()
   if (!secret) throw new Error('JWT_SECRET not configured')
-  const token = await new SignJWT({ email })
+  const live = await loadLiveUser(userId)
+  const sv = live?.sessionVersion ?? 0
+  const token = await new SignJWT({ email, [SESSION_VERSION_CLAIM]: sv })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(userId)
     .setIssuer(JWT_ISSUER)

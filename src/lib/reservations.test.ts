@@ -12,6 +12,7 @@ const mockPrisma = vi.hoisted(() => {
   let idCounter = 0
 
   const tx = {
+    $queryRaw: vi.fn(async () => [{ id: 'prod-1' }]),
     productReservation: {
       count: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
         const now = (where.OR as Array<{ expiresAt?: { gt: Date } }> | undefined)
@@ -30,6 +31,16 @@ const mockPrisma = vi.hoisted(() => {
           }
           return r.status === 'PAID' || r.status === 'RESERVED'
         }).length
+      }),
+      updateMany: vi.fn(async ({ where, data }: { where: { productId: string; status: string; expiresAt: { lte: Date } }; data: { status: string } }) => {
+        let count = 0
+        for (const r of reservations) {
+          if (r.productId === where.productId && r.status === where.status && r.expiresAt <= where.expiresAt.lte) {
+            r.status = data.status
+            count += 1
+          }
+        }
+        return { count }
       }),
       create: vi.fn(async ({ data }: { data: { productId: string; status: string; expiresAt: Date } }) => {
         const row = {

@@ -2,7 +2,12 @@ import ChatSettingsForm from '../settings/ChatSettingsForm'
 import { ChatTopQuestions } from '../settings/ChatTopQuestions'
 import ProfileAvatarSettings from '../settings/ProfileAvatarSettings'
 
-export default function AdminChatPage() {
+export default async function AdminChatPage() {
+  const { requireAdminPage } = await import('@/lib/admin-page-guard')
+  const gate = await requireAdminPage('settings:write')
+  if (!gate.ok) {
+    return <p className="text-muted">Nincs jogosultság.</p>
+  }
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-heading font-bold text-foreground">Chat / AI beállítások</h1>
