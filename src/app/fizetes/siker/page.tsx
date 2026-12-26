@@ -80,6 +80,9 @@ function fetchOrdersByGroup(orderGroupId: string): Promise<Order[]> {
 }
 
 export default function PaymentSuccessPage() {
+  useEffect(() => {
+    try { sessionStorage.removeItem('gulumen-checkout-hold') } catch { /* ignore */ }
+  }, [])
   const searchParams = useSearchParams()
   const sessionId = searchParams.get('session_id')
   const orderGroupId = searchParams.get('order_group_id')
