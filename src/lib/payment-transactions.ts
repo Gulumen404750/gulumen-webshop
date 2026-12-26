@@ -158,6 +158,19 @@ export async function getPaymentTransactionById(id: string): Promise<PaymentTran
   return list.find((t) => t.id === id) ?? null
 }
 
+export async function getPaymentTransactionByProviderRef(
+  providerRef: string
+): Promise<PaymentTransaction | null> {
+  const ref = providerRef.trim()
+  if (!ref) return null
+  if (isDbConfigured()) {
+    const row = await prisma.paymentTransaction.findUnique({ where: { providerRef: ref } })
+    return row ? rowToTx(row) : null
+  }
+  const list = load()
+  return list.find((t) => t.providerRef === ref) ?? null
+}
+
 export async function getPaymentTransactionsByOrderId(orderId: string): Promise<PaymentTransaction[]> {
   if (isDbConfigured()) {
     const rows = await prisma.paymentTransaction.findMany({

@@ -5,6 +5,7 @@ import {
   loyaltyPercentFromCount,
   paidGroupQualifiesForLoyalty,
   qualifiesForLoyalty,
+  qualifiesForLoyaltyFromStripeAmount,
   LOYALTY_MAX_PERCENT,
   LOYALTY_THRESHOLD_HUF,
 } from './loyalty'
@@ -37,6 +38,12 @@ describe('qualifiesForLoyalty', () => {
     expect(qualifiesForLoyalty(LOYALTY_THRESHOLD_HUF - 1, 'huf')).toBe(false)
     expect(qualifiesForLoyalty(LOYALTY_THRESHOLD_HUF, 'huf')).toBe(true)
     expect(qualifiesForLoyalty(80_000, 'HUF')).toBe(true)
+  })
+
+  it('treats Stripe HUF amount_total as two-decimal minor units', () => {
+    expect(qualifiesForLoyaltyFromStripeAmount(LOYALTY_THRESHOLD_HUF * 100 - 1, 'huf')).toBe(false)
+    expect(qualifiesForLoyaltyFromStripeAmount(LOYALTY_THRESHOLD_HUF * 100, 'huf')).toBe(true)
+    expect(qualifiesForLoyaltyFromStripeAmount(LOYALTY_THRESHOLD_HUF, 'huf')).toBe(false)
   })
 })
 

@@ -271,6 +271,7 @@ describe('separate charges and transfers', () => {
     expect(created).toEqual({ id: 'tr_test_1' })
     expect(create).toHaveBeenCalledOnce()
     expect(create.mock.calls[0]?.[1].idempotencyKey).toBe('auction-seller-transfer:ord-1')
+    expect(create.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ amount: 900_000, currency: 'huf' }))
   })
 })
 

@@ -12,7 +12,12 @@ import {
 import {
   createPaymentTransaction,
 } from '@/lib/payment-transactions'
-import { getPaymentProvider } from '@/lib/payment-provider'
+import {
+  getPaymentProvider,
+  isDummyPaymentFallbackAllowed,
+  PaymentProviderUnavailableError,
+} from '@/lib/payment-provider'
+import { isProductionRuntime } from '@/lib/bootstrap-auth-env'
 import { getLoyaltyByEmail } from '@/lib/loyalty'
 import {
   capCombinedCouponPercent,
@@ -629,7 +634,28 @@ export async function POST(request: Request) {
   }
 
   const orderGroupId = generateOrderGroupId()
-  const provider = getPaymentProvider()
+  let provider: ReturnType<typeof getPaymentProvider> | null = null
+  if (!isCryptoCheckoutMethod(paymentMethod)) {
+    try {
+      provider = getPaymentProvider()
+    } catch (err) {
+      if (err instanceof PaymentProviderUnavailableError) {
+        logger.error({ err }, 'checkout: payment provider unavailable')
+        return NextResponse.json(
+          { error: 'Payment is not configured', code: err.code },
+          { status: 503 }
+        )
+      }
+      throw err
+    }
+    if (provider.name === 'dummy' && (isProductionRuntime() || !isDummyPaymentFallbackAllowed())) {
+      logger.error('checkout: DummyProvider refused outside non-production fallback')
+      return NextResponse.json(
+        { error: 'Payment is not configured', code: 'payment_provider_unavailable' },
+        { status: 503 }
+      )
+    }
+  }
   /** Rendelés belső elszámolása HUF; a Stripe-terhelés HUF vagy EUR. */
   const currency = 'huf'
   const customerSnapshot = toOrderCustomerSnapshot(customer)
@@ -797,13 +823,20 @@ export async function POST(request: Request) {
       continue
     }
 
+    if (!provider) {
+      return NextResponse.json(
+        { error: 'Payment is not configured', code: 'payment_provider_unavailable' },
+        { status: 503 }
+      )
+    }
+    const paymentProvider = provider
     const mode = resolvePaymentMode(order.orderType!, paymentMethod)
     const isCapture = mode === 'capture'
     let usedCurrency = chargeCurrency
     let usedAmount = toStripeUnitAmount(order.totalHuf, usedCurrency, fxRate)
     const tx = await createPaymentTransaction({
       orderId: order.id,
-      provider: provider.name,
+      provider: paymentProvider.name,
       mode,
       amount: usedAmount,
       currency: usedCurrency,
@@ -826,8 +859,8 @@ export async function POST(request: Request) {
     try {
       const first = paymentParams(usedTxId, usedAmount, usedCurrency)
       result = isCapture
-        ? await provider.createCapturePayment(first)
-        : await provider.createAuthorizationPayment(first)
+        ? await paymentProvider.createCapturePayment(first)
+        : await paymentProvider.createAuthorizationPayment(first)
     } catch (err) {
       const stripeErr = err instanceof StripeCheckoutError ? err : null
       const message = stripeErr?.message || (err instanceof Error ? err.message : '')
@@ -837,7 +870,7 @@ export async function POST(request: Request) {
         usedAmount = toStripeUnitAmount(order.totalHuf, 'eur', fxRate)
         const eurTx = await createPaymentTransaction({
           orderId: order.id,
-          provider: provider.name,
+          provider: paymentProvider.name,
           mode,
           amount: usedAmount,
           currency: 'eur',
@@ -847,8 +880,8 @@ export async function POST(request: Request) {
         try {
           const retry = paymentParams(usedTxId, usedAmount, 'eur')
           result = isCapture
-            ? await provider.createCapturePayment(retry)
-            : await provider.createAuthorizationPayment(retry)
+            ? await paymentProvider.createCapturePayment(retry)
+            : await paymentProvider.createAuthorizationPayment(retry)
         } catch (retryErr) {
           const retryStripe = retryErr instanceof StripeCheckoutError ? retryErr : null
           logger.error(
@@ -913,7 +946,12 @@ export async function POST(request: Request) {
     (p) => p.type === 'redirect' || p.type === 'client_secret' || p.type === 'crypto_pending'
   )
   // Dummy / pending provider: nincs Stripe redirect → azonnal paid + kupon/pont égetés
-  if (!needsExternalPayment && createdOrders.length > 0) {
+  // Élesben Dummy nincs; fizetés nélkül nem jelölünk paid-et.
+  if (
+    !needsExternalPayment &&
+    createdOrders.length > 0 &&
+    isDummyPaymentFallbackAllowed()
+  ) {
     try {
       const { confirmPendingAndFinalizeOrderGroup } = await import('@/lib/checkout-rewards')
       await confirmPendingAndFinalizeOrderGroup(orderGroupId)

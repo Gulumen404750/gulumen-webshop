@@ -24,6 +24,7 @@ import {
 import { buildProductionJobPayload, orderItemSpecForAdmin } from '@/lib/production-payload'
 import { shippingLabelItemsFromOrderItems, shippingLabelQrText } from '@/lib/shipping-label'
 import { generateShippingLabelQrDataUrl } from '@/lib/shipping-label-qr'
+import { formatStoredAmountPaid } from '@/lib/checkout-payment-methods'
 
 export const dynamic = 'force-dynamic'
 
@@ -148,7 +149,7 @@ export default async function AdminOrderDetailPage({ params }: Props) {
             </div>
           )
         })()}
-        <p><span className="font-medium">Fizetve:</span> {order.paidAt ? new Date(order.paidAt).toLocaleString('hu-HU') : '–'} {order.amountPaid != null && `(${order.amountPaid} ${order.currencyPaid ?? 'HUF'})`}</p>
+        <p><span className="font-medium">Fizetve:</span> {order.paidAt ? new Date(order.paidAt).toLocaleString('hu-HU') : '–'} {order.amountPaid != null && `(${formatStoredAmountPaid(order.amountPaid, order.currencyPaid, order.totalHuf)})`}</p>
         <p><span className="font-medium">Email:</span> {order.customerEmail ?? '–'}</p>
         <p><span className="font-medium">Címke:</span> {order.printedAt ? `kinyomtatva (${new Date(order.printedAt).toLocaleString('hu-HU')})` : 'még nincs nyomtatva'}</p>
         <p><span className="font-medium">Létrehozva:</span> {order.createdAt.toLocaleString('hu-HU')}</p>

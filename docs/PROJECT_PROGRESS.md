@@ -10,7 +10,9 @@
 
 **Utolsó éles SHA:** `a680a13713e30a969780a459429dbcb63e1ac6e0` (Railway `gulumen-webshop`, `main` – megegyezik a build-infóval)
 
-**Dátum:** 2026-12-08
+**Dátum:** 2026-12-26
+
+**2026-12-26:** Audit 1. rész (kritikus): HUF Stripe összeg, finalize-rewards PI kötés, admin jogosultsági kapuk + CSRF kulcs, éles DummyProvider tiltás. Draft PR, merge és deploy nélkül. Magas / közepes / alacsony találatok érintetlenek.
 
 **2026-12-08:** Az első belépés a CDN országjelzéséből állítja a nyelvet és a megjelenítési pénznemet (HU magyar+Ft, RO román+lej, DE/AT német+euró). A felismert ország automatikusként látszik. A kézi nyelv, ország és pénznem megmarad. A licit és a fizetés pénzneme változatlan. Nyers IP nem tárolódik.
 

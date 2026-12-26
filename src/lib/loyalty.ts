@@ -93,7 +93,11 @@ export function paidGroupQualifiesForLoyalty(
   return qualifiesForLoyalty(paidHuf, currency)
 }
 
-/** Stripe amount_total alapján minősül-e a vásárlás (HUF zero-decimal, EUR cent). */
+/**
+ * Kártyás végösszeg alapján minősül-e a vásárlás.
+ * HUF: egész forint (belső elszámolás). EUR: Stripe cent.
+ * Stripe HUF `amount_total` kétdecimális; azt előbb `fromStripeUnitAmount`-tal kell forintra váltani.
+ */
 export function qualifiesForLoyalty(amountTotal: number, currency: string): boolean {
   const curr = (currency || 'huf').toLowerCase()
   if (curr === 'huf') {
@@ -104,6 +108,15 @@ export function qualifiesForLoyalty(amountTotal: number, currency: string): bool
     return amountEur >= getThresholdEur()
   }
   return false
+}
+
+/** Stripe `amount_total` (HUF/EUR minor units) alapján. */
+export function qualifiesForLoyaltyFromStripeAmount(amountTotal: number, currency: string): boolean {
+  const curr = (currency || 'huf').toLowerCase()
+  if (curr === 'huf') {
+    return amountTotal >= LOYALTY_THRESHOLD_HUF * 100
+  }
+  return qualifiesForLoyalty(amountTotal, curr)
 }
 
 function normalizeEmail(email: string): string {

@@ -1,17 +1,23 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { getOrderById, getOrdersByGroupId, setOrderStatus } from '@/lib/orders'
+import { getOrderById, getOrderByPaymentIntentId, getOrdersByGroupId, setOrderStatus } from '@/lib/orders'
 import {
   finalizeOrderGroupRewards,
   finalizeOrderRewards,
 } from '@/lib/checkout-rewards'
 import { logger } from '@/lib/logger'
 import {
+  boundOrderIdFromProof,
   canElevateOrderFromProof,
+  paymentProofMatchesOrderCharge,
   verifyStripeCheckoutSession,
   verifyStripePaymentIntent,
   type StripePaymentProof,
 } from '@/lib/stripe-payment-proof'
+import {
+  getPaymentTransactionByProviderRef,
+  getPaymentTransactionsByOrderId,
+} from '@/lib/payment-transactions'
 
 /**
  * POST /api/checkout/finalize-rewards
@@ -19,7 +25,8 @@ import {
  *
  * Státuszemelés (payment_pending → paid / sourcing_pending) CSAK Stripe bizonyítékkal:
  * sessionId (Checkout Session) vagy paymentIntentId.
- * orderId / orderGroupId önmagában csak már paid-like rendeléseken futtat reward finalize-t.
+ * A PaymentIntent / Session a szerveren kötött rendeléshez tartozik; összeg és pénznem egyezés kell.
+ * A kliens orderId / orderGroupId önmagában csak már paid-like rendeléseken futtat reward finalize-t.
  * Idempotens.
  */
 const bodySchema = z.object({
@@ -67,41 +74,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Stripe not configured' }, { status: 500 })
       }
 
-      const metaGroupId = proof.orderGroupId
-      const metaOrderId = proof.orderId
-      const canElevate = canElevateOrderFromProof(proof)
-
-      if (metaGroupId) {
-        if (canElevate) {
-          const results = await elevateAndFinalizeGroup(metaGroupId)
-          return NextResponse.json({ ok: true, results, ...summarizeFinalizeResults(results) })
-        }
-        const results = await finalizeOrderGroupRewards(metaGroupId)
-        return NextResponse.json({
-          ok: true,
-          results,
-          waitingForPayment: true,
-          ...summarizeFinalizeResults(results),
-        })
-      }
-
-      if (metaOrderId) {
-        if (canElevate) {
-          await elevateOrderIfPending(metaOrderId)
-        }
-        const result = await finalizeOrderRewards(metaOrderId)
-        return NextResponse.json({
-          ok: true,
-          results: [result],
-          waitingForPayment: Boolean(result.skipped) || !canElevate,
-          ...summarizeFinalizeResults([result]),
-        })
-      }
-
-      return NextResponse.json({ error: 'Order not found for session' }, { status: 404 })
+      return finalizeFromBoundProof(proof)
     }
 
-    // 2) PaymentIntent bizonyíték
+    // 2) PaymentIntent bizonyíték – csak a PI-hoz kötött rendelés, kliensazonosító nélkül
     if (paymentIntentId) {
       if (!process.env.STRIPE_SECRET_KEY) {
         return NextResponse.json({ error: 'Stripe not configured' }, { status: 500 })
@@ -123,23 +99,7 @@ export async function POST(request: Request) {
         )
       }
 
-      const targetGroupId = proof.orderGroupId ?? orderGroupId
-      const targetOrderId = proof.orderId ?? orderId
-
-      if (targetGroupId) {
-        const results = await elevateAndFinalizeGroup(targetGroupId)
-        return NextResponse.json({ ok: true, results, ...summarizeFinalizeResults(results) })
-      }
-      if (targetOrderId) {
-        await elevateOrderIfPending(targetOrderId)
-        const result = await finalizeOrderRewards(targetOrderId)
-        return NextResponse.json({
-          ok: true,
-          results: [result],
-          ...summarizeFinalizeResults([result]),
-        })
-      }
-      return NextResponse.json({ error: 'Order not found for payment intent' }, { status: 404 })
+      return finalizeFromBoundProof(proof)
     }
 
     // 3) orderGroupId / orderId ÖNMAGÁBAN: NINCS státuszemelés (Dummy már a checkoutban zár)
@@ -172,13 +132,75 @@ export async function POST(request: Request) {
   }
 }
 
-/** payment_pending → paid / sourcing_pending, majd reward finalize a csoportra. */
-async function elevateAndFinalizeGroup(orderGroupId: string) {
-  const orders = await getOrdersByGroupId(orderGroupId)
-  for (const order of orders) {
+async function resolveBoundOrderId(proof: StripePaymentProof): Promise<string | undefined> {
+  const fromMeta = boundOrderIdFromProof(proof)
+  if (fromMeta) return fromMeta
+  if (proof.paymentIntentId) {
+    const byPi = await getOrderByPaymentIntentId(proof.paymentIntentId)
+    if (byPi) return byPi.id
+    const tx = await getPaymentTransactionByProviderRef(proof.paymentIntentId)
+    if (tx?.orderId) return tx.orderId
+  }
+  if (proof.orderGroupId) {
+    const group = await getOrdersByGroupId(proof.orderGroupId)
+    if (group.length === 1) return group[0]?.id
+  }
+  return undefined
+}
+
+async function chargeExpectationForOrder(orderId: string): Promise<{
+  expectedAmount?: number
+  expectedCurrency?: string
+}> {
+  const txs = await getPaymentTransactionsByOrderId(orderId)
+  const stripeTx = [...txs].reverse().find((tx) => tx.provider === 'stripe')
+  if (!stripeTx) return {}
+  return { expectedAmount: stripeTx.amount, expectedCurrency: stripeTx.currency }
+}
+
+async function finalizeFromBoundProof(proof: StripePaymentProof) {
+  const canElevate = canElevateOrderFromProof(proof)
+  const boundOrderId = await resolveBoundOrderId(proof)
+  if (!boundOrderId) {
+    return NextResponse.json({ error: 'Order not found for payment' }, { status: 404 })
+  }
+
+  const order = await getOrderById(boundOrderId)
+  if (!order) {
+    return NextResponse.json({ error: 'Order not found for payment' }, { status: 404 })
+  }
+
+  if (canElevate) {
+    const expectation = await chargeExpectationForOrder(order.id)
+    const amountOk = paymentProofMatchesOrderCharge({
+      proof,
+      orderTotalHuf: order.totalHuf,
+      expectedAmount: expectation.expectedAmount,
+      expectedCurrency: expectation.expectedCurrency,
+    })
+    if (!amountOk) {
+      logger.error(
+        {
+          orderId: order.id,
+          amountTotal: proof.amountTotal,
+          currency: proof.currency,
+          expectedAmount: expectation.expectedAmount,
+          expectedCurrency: expectation.expectedCurrency,
+        },
+        'finalize-rewards: amount/currency mismatch'
+      )
+      return NextResponse.json({ error: 'Payment amount mismatch' }, { status: 409 })
+    }
     await elevateOrderIfPending(order.id)
   }
-  return finalizeOrderGroupRewards(orderGroupId)
+
+  const result = await finalizeOrderRewards(order.id)
+  return NextResponse.json({
+    ok: true,
+    results: [result],
+    waitingForPayment: Boolean(result.skipped) || !canElevate,
+    ...summarizeFinalizeResults([result]),
+  })
 }
 
 async function elevateOrderIfPending(orderId: string): Promise<void> {

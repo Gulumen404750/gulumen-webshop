@@ -2,6 +2,13 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-26 (Audit 1. rész – kritikus fizetés és admin kapuk)
+
+- A Stripe HUF terhelés kétdecimális: a forintösszeg 100-zal szorozva megy a Checkout `unit_amount` mezőbe. Az `amountPaid` egész forintban tárolódik, a visszatérítés-összevetés és a hűség Stripe-összeg ellenőrzése ehhez igazodik. Az aukciós Checkout és a teszt transfer ugyanezt a Stripe-egységet használja.
+- A `finalize-rewards` PaymentIntent ága csak a szerveren a fizetéshez kötött rendelést emelheti, összeg- és pénznemegyezéssel. A kliens rendelésazonosítója nem számít.
+- Hat admin route a `requireAdminPermission` `ok` mezőjét ellenőrzi. A CSRF és a kanonikus admin API csak a helyes `ADMIN_API_KEY` értéknél hagyja ki a böngészős védelmet.
+- Éles környezetben Stripe kulcs nélkül nincs DummyProvider, és a checkout nem jelöl fizetés nélkül fizetettnek rendelést.
+
 ## 2026-12-08 (Aukció – separate charges and transfers, teszt)
 
 - A vevő fizetése a platformon marad, vásárláskor nincs eladói átutalás. A rendelésen külön látszik a vevő fizetése és a várakozó eladói kifizetés. Továbbítás csak igazolt kézbesítés után, megerősítéskor vagy a határidő lejártakor, ha nincs vita, visszatérítés vagy visszaterhelés. Egy rendeléshez egy transfer. Tesztmódban a Stripe-egyenleg és a bankszámla külön van jelezve. Éles kulccsal pénz nem mozog.

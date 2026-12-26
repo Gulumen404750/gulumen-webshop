@@ -11,9 +11,11 @@ import {
   isStripeCurrencyUnsupportedMessage,
   resolveChargeCurrency,
   resolvePaymentMode,
+  stripeAmountPaidForStorage,
   stripeCheckoutAmountMatches,
   stripeCheckoutMethodFields,
   stripePaymentMethodTypes,
+  stripeRefundCoversAmountPaid,
   toStripeUnitAmount,
 } from '@/lib/checkout-payment-methods'
 
@@ -46,9 +48,43 @@ describe('checkout payment methods', () => {
     expect(isStripeCurrencyUnsupportedMessage('card declined')).toBe(false)
   })
 
-  it('converts HUF totals to Stripe zero-decimal HUF and EUR cents', () => {
-    expect(toStripeUnitAmount(12_345, 'huf', FALLBACK_HUF_PER_EUR)).toBe(12_345)
+  it('converts HUF totals to Stripe two-decimal HUF and EUR cents', () => {
+    expect(toStripeUnitAmount(12_345, 'huf', FALLBACK_HUF_PER_EUR)).toBe(1_234_500)
+    expect(toStripeUnitAmount(20_000, 'huf', FALLBACK_HUF_PER_EUR)).toBe(2_000_000)
     expect(toStripeUnitAmount(3950, 'eur', FALLBACK_HUF_PER_EUR)).toBe(1000)
+  })
+
+  it('stores HUF Stripe amount_total as whole forints and matches refunds', () => {
+    expect(stripeAmountPaidForStorage(2_000_000, 'huf')).toBe(20_000)
+    expect(stripeAmountPaidForStorage(1000, 'eur')).toBe(1000)
+    expect(
+      stripeRefundCoversAmountPaid({
+        amountPaid: 20_000,
+        amountRefunded: 2_000_000,
+        currency: 'huf',
+      })
+    ).toBe(true)
+    expect(
+      stripeRefundCoversAmountPaid({
+        amountPaid: 20_000,
+        amountRefunded: 1_000_000,
+        currency: 'huf',
+      })
+    ).toBe(false)
+    expect(
+      stripeRefundCoversAmountPaid({
+        amountPaid: 20_000,
+        amountRefunded: 20_000,
+        currency: 'huf',
+      })
+    ).toBe(true)
+    expect(
+      stripeRefundCoversAmountPaid({
+        amountPaid: 20_000,
+        amountRefunded: 10_000,
+        currency: 'huf',
+      })
+    ).toBe(false)
   })
 
   it('maps wallets to card (Express Checkout) and PayPal/Klarna to their types', () => {
@@ -110,9 +146,9 @@ describe('checkout payment methods', () => {
     ).toBe(true)
     expect(
       stripeCheckoutAmountMatches({
-        amountTotal: 12_345,
+        amountTotal: 1_234_500,
         currency: 'HUF',
-        expectedAmount: 12_345,
+        expectedAmount: 1_234_500,
         expectedCurrency: 'huf',
       })
     ).toBe(true)

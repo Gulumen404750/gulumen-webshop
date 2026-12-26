@@ -1,7 +1,7 @@
 # Funkcióállapot – Gulumen Shop & Auction
 
 Státuszok: **COMPLETE** | **PARTIAL** | **MISSING** | **BROKEN** | **UNVERIFIED**  
-Utolsó frissítés: 2026-12-08
+Utolsó frissítés: 2026-12-26
 
 ## SHOP
 
@@ -12,7 +12,7 @@ Utolsó frissítés: 2026-12-08
 | 3D anyag + szín kosár | UNVERIFIED E2E | `cart-line.ts`, `AHOL_TARTUNK_2026_02.md` |
 | Kosár | COMPLETE | `CartContext`, `gulumen-cart` |
 | Megjelenítési pénznem (ország, nem nyelv) | COMPLETE | `DisplayCurrencyContext`, `VisitorCurrencyMenu` |
-| Checkout + Stripe | PARTIAL | `api/checkout`, env-függő |
+| Checkout + Stripe | PARTIAL | `api/checkout`; HUF Stripe minor unit; éles Dummy tiltva; finalize-rewards PI kötés |
 | Kupon / pont | PARTIAL | `coupon-checkout`, tesztek |
 | Rendelés e-mail | COMPLETE | `order-email.ts` |
 | Sourcing deal | COMPLETE | `Product.type=sourcing_deal` |

@@ -22,6 +22,8 @@ describe('checkout API payment methods', () => {
     expect(src).toMatch(/releasePendingCheckoutHolds/)
     expect(src).toMatch(/restored stock after Stripe session failure/)
     expect(src).toMatch(/released pending holds after out_of_stock/)
+    expect(src).toMatch(/isDummyPaymentFallbackAllowed/)
+    expect(src).toMatch(/PaymentProviderUnavailableError/)
   })
 
   it('still blocks two percent coupons before creating a payment', () => {
