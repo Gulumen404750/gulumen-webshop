@@ -753,7 +753,8 @@
     "errorOffers": "Acceptă ofertele de produse pentru a activa cuponul.",
     "couponGranted": "✅ Cupon unic activat! Se aplică automat în coș la prima achiziție.",
     "withGoogle": "Înregistrare cu Google",
-    "termsLink": "Termeni"
+    "termsLink": "Termeni",
+    "checkEmail": "Ți-am trimis un e-mail de confirmare. Accesează linkul înainte de autentificare."
   },
   "aiTrainingConsent": {
     "title": "Ajută la îmbunătățirea GULUMEN AI!",

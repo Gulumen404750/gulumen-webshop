@@ -63,8 +63,19 @@ function resolveSecret() {
     process.exit(1)
   }
 
+  const nodeEnv = readEnv('NODE_ENV')
+  if (nodeEnv && nodeEnv !== 'development' && nodeEnv !== 'test') {
+    console.error('[start] FATAL: NEXTAUTH_SECRET or JWT_SECRET required. No DATABASE_URL-derived fallback.')
+    process.exit(1)
+  }
   const url = readEnv('DATABASE_URL')
-  if (url) return createHash('sha256').update(`gulumen-nextauth-dev:${url}`).digest('base64')
+  if (url && /localhost|127\.0\.0\.1/i.test(url)) {
+    return createHash('sha256').update(`gulumen-nextauth-dev:${url}`).digest('base64')
+  }
+  if (url && !/localhost|127\.0\.0\.1/i.test(url)) {
+    console.error('[start] FATAL: NEXTAUTH_SECRET or JWT_SECRET required for a remote DATABASE_URL.')
+    process.exit(1)
+  }
   return 'local-dev-nextauth-secret'
 }
 
@@ -81,8 +92,19 @@ function resolveJwt() {
     process.exit(1)
   }
 
+  const nodeEnv = readEnv('NODE_ENV')
+  if (nodeEnv && nodeEnv !== 'development' && nodeEnv !== 'test') {
+    console.error('[start] FATAL: JWT_SECRET or NEXTAUTH_SECRET required. No DATABASE_URL-derived fallback.')
+    process.exit(1)
+  }
   const url = readEnv('DATABASE_URL')
-  if (url) return createHash('sha256').update(`gulumen-jwt-dev:${url}`).digest('base64')
+  if (url && /localhost|127\.0\.0\.1/i.test(url)) {
+    return createHash('sha256').update(`gulumen-jwt-dev:${url}`).digest('base64')
+  }
+  if (url && !/localhost|127\.0\.0\.1/i.test(url)) {
+    console.error('[start] FATAL: JWT_SECRET or NEXTAUTH_SECRET required for a remote DATABASE_URL.')
+    process.exit(1)
+  }
   return 'local-dev-jwt-secret-16'
 }
 

@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextResponse } from 'next/server'
 
-const requireAdmin = vi.fn()
+const requireAdminPermission = vi.fn()
 const isDbConfigured = vi.fn()
 const getAdminKeyPolicyStatus = vi.fn()
 const setAdminMustChangeKey = vi.fn()
 const logAdminAction = vi.fn()
 
 vi.mock('@/lib/admin-auth', () => ({
-  requireAdmin: () => requireAdmin(),
+  requireAdminPermission: (...args: unknown[]) => requireAdminPermission(...args),
 }))
 
 vi.mock('@/lib/prisma', () => ({
@@ -26,7 +27,10 @@ vi.mock('@/lib/admin-audit', () => ({
 describe('/api/admin/key-policy', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    requireAdmin.mockResolvedValue(true)
+    requireAdminPermission.mockResolvedValue({
+      ok: true,
+      actor: { id: 'admin', username: 'admin', role: 'owner' },
+    })
     isDbConfigured.mockReturnValue(true)
     logAdminAction.mockResolvedValue(undefined)
     setAdminMustChangeKey.mockResolvedValue(undefined)
@@ -47,6 +51,7 @@ describe('/api/admin/key-policy', () => {
     expect(data.maxAgeDays).toBe(90)
     expect(data.mustChangeKey).toBe(false)
     expect(data).not.toHaveProperty('apiKeyFingerprint')
+    expect(requireAdminPermission).toHaveBeenCalledWith('settings:write')
   })
 
   it('sets mustChangeKey', async () => {
@@ -66,7 +71,10 @@ describe('/api/admin/key-policy', () => {
   })
 
   it('returns 401 when not admin', async () => {
-    requireAdmin.mockResolvedValue(false)
+    requireAdminPermission.mockResolvedValue({
+      ok: false,
+      response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
+    })
     const { GET } = await import('@/app/api/admin/key-policy/route')
     expect((await GET()).status).toBe(401)
   })

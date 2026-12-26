@@ -6,7 +6,12 @@ import StaffSettings from './StaffSettings'
 import LoginFingerprintSettings from './LoginFingerprintSettings'
 import KeyPolicySettings from './KeyPolicySettings'
 
-export default function AdminSettingsPage() {
+export default async function AdminSettingsPage() {
+  const { requireAdminPage } = await import('@/lib/admin-page-guard')
+  const gate = await requireAdminPage('settings:write')
+  if (!gate.ok) {
+    return <p className="text-muted">Nincs jogosultság a beállításokhoz.</p>
+  }
   const envStatus = [
     { key: 'DATABASE_URL', label: 'Adatbázis', value: process.env.DATABASE_URL ? '✓ beállítva' : '– nincs' },
     { key: 'STRIPE_SECRET_KEY', label: 'Stripe', value: process.env.STRIPE_SECRET_KEY ? '✓ beállítva' : '– nincs' },

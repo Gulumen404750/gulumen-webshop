@@ -49,15 +49,79 @@ export function isStripeCurrencyUnsupportedMessage(message: string): boolean {
   return /currency|not supported|presentment|invalid.*huf|\bhuf\b/i.test(message)
 }
 
-/** Stripe unit amount: HUF = forint, EUR = cent. */
+/**
+ * Stripe unit amount: HUF and EUR are both two-decimal at charge time.
+ * 12 345 Ft → 1 234 500; 10 EUR → 1 000.
+ * HUF payouts are a separate Stripe rule (amounts divisible by 100).
+ */
 export function toStripeUnitAmount(
   amountHuf: number,
   currency: ChargeCurrency,
   hufPerEur: number = getConfiguredHufPerEur()
 ): number {
   const huf = Number.isFinite(amountHuf) ? amountHuf : 0
-  if (currency === 'huf') return Math.round(huf)
+  if (currency === 'huf') return Math.round(huf) * 100
   return Math.round(hufToEur(huf, hufPerEur) * 100)
+}
+
+/** Stripe minor units → whole forints (HUF) or cents stay cents for EUR callers that need major units. */
+export function fromStripeUnitAmount(amountTotal: number, currency: string): number {
+  const curr = (currency || 'huf').toLowerCase()
+  const amount = Number.isFinite(amountTotal) ? amountTotal : 0
+  if (curr === 'huf' || curr === 'eur') return Math.round(amount) / 100
+  return amount
+}
+
+/**
+ * Persist Stripe `amount_total` as the shop's paid amount.
+ * HUF is stored in whole forints so admin, CoinGate, and refunds share one unit.
+ * EUR stays in Stripe cents, matching the previous webhook behaviour.
+ */
+export function stripeAmountPaidForStorage(amountTotal: number, currency: string): number {
+  const curr = (currency || 'huf').toLowerCase()
+  const amount = Number.isFinite(amountTotal) ? Math.round(amountTotal) : 0
+  if (curr === 'huf') return Math.round(amount / 100)
+  return amount
+}
+
+/**
+ * Full Stripe refund vs stored `amountPaid`.
+ * New HUF rows store whole forints; Stripe `amount_refunded` is minor units.
+ * Legacy HUF rows stored the (buggy) Stripe amount_total, which equalled the forint figure.
+ */
+export function stripeRefundCoversAmountPaid(params: {
+  amountPaid: number
+  amountRefunded: number
+  currency: string
+}): boolean {
+  const paid = Number.isFinite(params.amountPaid) ? params.amountPaid : 0
+  const refunded = Number.isFinite(params.amountRefunded) ? params.amountRefunded : 0
+  if (paid <= 0 || refunded <= 0) return false
+  const currency = (params.currency || 'huf').toLowerCase()
+  if (currency !== 'huf') return refunded >= paid
+
+  // New charges: Stripe amount_refunded is two-decimal (forints * 100).
+  // Legacy charges stored amountPaid and amount_refunded in the old 1:1 HUF integers.
+  if (refunded >= paid * 100) return true
+  if (refunded <= paid * 2) return refunded >= paid
+  return Math.round(refunded / 100) >= paid
+}
+
+/** Admin / public display of stored amountPaid. */
+export function formatStoredAmountPaid(
+  amountPaid: number,
+  currency: string | null | undefined,
+  orderTotalHuf?: number | null
+): string {
+  const curr = (currency || 'HUF').toUpperCase()
+  if (curr === 'HUF') {
+    if (orderTotalHuf != null && amountPaid === orderTotalHuf * 100) {
+      return `${orderTotalHuf} HUF`
+    }
+    return `${amountPaid} HUF`
+  }
+  if (curr === 'EUR') return `${amountPaid} EUR`
+  return `${amountPaid} ${curr}`
 }
 
 export function stripeCheckoutAmountMatches(params: {

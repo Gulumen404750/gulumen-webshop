@@ -14,6 +14,16 @@ export async function GET(_request: Request, { params }: RouteParams) {
     return NextResponse.json({ error: 'Hiányzó orderId.' }, { status: 400 })
   }
 
+  const { getOrderById } = await import('@/lib/orders')
+  const order = await getOrderById(orderId)
+  if (!order) {
+    return NextResponse.json({ error: 'A rendelés nem található.' }, { status: 404 })
+  }
+  const { authorizeCheckoutOrderAccess } = await import('@/lib/checkout-order-auth')
+  if (!(await authorizeCheckoutOrderAccess(_request, order))) {
+    return NextResponse.json({ error: 'Nincs jogosultság ehhez a rendeléshez.' }, { status: 403 })
+  }
+
   const payments = await prisma.cryptoPayment.findMany({
     where: { orderId },
     orderBy: { createdAt: 'desc' },

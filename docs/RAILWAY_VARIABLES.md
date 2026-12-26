@@ -77,6 +77,8 @@ A `vercel.json` cron Railway-en nem fut. Állíts be külső cron-t (vagy Railwa
 
 **GitHub Actions:** `.github/workflows/gulumen-ai-cron.yml` – a repo `CRON_SECRET` secretje **ugyanaz**, mint a Railway `CRON_SECRET`.
 
+**GitHub Actions (shop + aukció):** `.github/workflows/gulumen-shop-cron.yml` – `close-auctions`, `process-point-events`, `process-outbox`, `cleanup-stuck-payments`, `auction-notifications`, `data-retention`, `birthday-coupons`. A Railway dashboard cron beállítását a repó nem írja felül; ha ott már van ütemező, a kettős futásnak idempotensnek kell lennie.
+
 ---
 
 ## PORT

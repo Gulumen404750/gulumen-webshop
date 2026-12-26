@@ -26,10 +26,10 @@ describe('parseAppliedCoupons', () => {
 
 describe('success-page finalize eligibility', () => {
   const actionable = (status: string) =>
-    ['paid', 'fulfilled', 'sourcing_pending', 'payment_pending'].includes(status)
+    ['paid', 'fulfilled', 'sourcing_pending'].includes(status)
 
-  it('treats payment_pending as actionable for order_group_id success path', () => {
-    expect(actionable('payment_pending')).toBe(true)
+  it('does not treat unpaid payment_pending as a completed mixed-cart success', () => {
+    expect(actionable('payment_pending')).toBe(false)
     expect(actionable('paid')).toBe(true)
     expect(actionable('cancelled')).toBe(false)
   })

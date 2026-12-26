@@ -4,6 +4,7 @@
  */
 
 import { formatAdminOrderStatusLabel } from '@/lib/admin-order-badges'
+import { neutralizeCsvFormula } from '@/lib/csv-safe'
 import { orderItemSpecForAdmin } from '@/lib/production-payload'
 import {
   formatInternalPointsSettlement,
@@ -62,10 +63,11 @@ export type OrdersCsvOrder = {
 }
 
 export function escapeCsvField(value: string, separator = ORDERS_CSV_SEPARATOR): string {
-  if (value.includes(separator) || /["\n\r]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`
+  const safe = neutralizeCsvFormula(value)
+  if (safe.includes(separator) || /["\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`
   }
-  return value
+  return safe
 }
 
 /** Könyvelői dátum: Budapest-idő, `YYYY-MM-DD HH:mm:ss`. */

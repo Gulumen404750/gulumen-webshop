@@ -4,7 +4,7 @@
  */
 
 import { StripeProvider } from '@/lib/stripe-provider'
-import { readEnv } from '@/lib/bootstrap-auth-env'
+import { isProductionRuntime, readEnv } from '@/lib/bootstrap-auth-env'
 import type { Locale } from '@/i18n/locales'
 import type { CheckoutPaymentMethod } from '@/lib/checkout-payment-methods'
 
@@ -16,7 +16,7 @@ export type PaymentCustomer = {
 export type CreatePaymentParams = {
   /** Belső tranzakció id – webhook/callback egyezményhez. */
   transactionId: string
-  /** Stripe unit amount: HUF forint, EUR cent. */
+  /** Stripe unit amount: HUF and EUR minor units (two-decimal). */
   amount: number
   currency: string
   orderId: string
@@ -31,6 +31,7 @@ export type PaymentResultRedirect = {
   type: 'redirect'
   url: string
   transactionId: string
+  sessionId?: string
 }
 
 /** Client-secret / token alapú: a kliens ezt használja (pl. Stripe Elements). */
@@ -111,9 +112,23 @@ export class DummyProvider implements PaymentProvider {
 
 let defaultProvider: PaymentProvider | null = null
 
+export class PaymentProviderUnavailableError extends Error {
+  readonly code = 'payment_provider_unavailable'
+
+  constructor(message = 'Payment provider is not configured') {
+    super(message)
+    this.name = 'PaymentProviderUnavailableError'
+  }
+}
+
 /** Beállítja az alapértelmezett providert (pl. DummyProvider vagy StripeProvider). */
 export function setDefaultPaymentProvider(provider: PaymentProvider): void {
   defaultProvider = provider
+}
+
+/** Tesztek: a cache ürítése env-váltás után. */
+export function resetPaymentProviderForTests(): void {
+  defaultProvider = null
 }
 
 function stripeSecretKey(): string | undefined {
@@ -124,10 +139,33 @@ export function isStripeConfigured(): boolean {
   return Boolean(stripeSecretKey())
 }
 
-/** Visszaadja az alapértelmezett providert. STRIPE_SECRET_KEY esetén Stripe, különben Dummy. */
+/** Dummy csak nem éles környezetben, Stripe kulcs nélkül. Élesben tilos. */
+export function isDummyPaymentFallbackAllowed(): boolean {
+  return !isStripeConfigured() && !isProductionRuntime()
+}
+
+/**
+ * Alapértelmezett provider.
+ * Stripe kulcs → Stripe. Kulcs nélkül fejlesztésben Dummy. Élesben hiba, Dummy nincs.
+ */
 export function getPaymentProvider(): PaymentProvider {
-  if (!defaultProvider) {
-    defaultProvider = stripeSecretKey() ? new StripeProvider() : new DummyProvider()
+  if (defaultProvider) {
+    if (defaultProvider.name === 'dummy' && isProductionRuntime()) {
+      throw new PaymentProviderUnavailableError(
+        'Dummy payment provider is not allowed in production'
+      )
+    }
+    return defaultProvider
   }
+  if (stripeSecretKey()) {
+    defaultProvider = new StripeProvider()
+    return defaultProvider
+  }
+  if (isProductionRuntime()) {
+    throw new PaymentProviderUnavailableError(
+      'STRIPE_SECRET_KEY is required in production'
+    )
+  }
+  defaultProvider = new DummyProvider()
   return defaultProvider
 }

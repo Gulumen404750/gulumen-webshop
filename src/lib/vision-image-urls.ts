@@ -1,12 +1,60 @@
 import { readEnv } from '@/lib/bootstrap-auth-env'
 import { normalizeImageUrl } from '@/lib/product-images'
 
+const PRIVATE_HOST_RE =
+  /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0|\[::1\]|::1)/i
+
+function extraAllowedVisionHosts(): string[] {
+  const raw = [
+    process.env.NEXT_PUBLIC_BUNNY_CDN_HOST,
+    process.env.BUNNY_CDN_HOST,
+    'gulumen.b-cdn.net',
+  ]
+  return raw
+    .map((h) => h?.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase())
+    .filter((h): h is string => Boolean(h))
+}
+
+export function isPrivateOrLocalHostname(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().replace(/\.$/, '')
+  if (!host) return true
+  if (PRIVATE_HOST_RE.test(host)) return true
+  if (host.endsWith('.local') || host.endsWith('.internal')) return true
+  if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(host)) return true
+  return false
+}
+
+export function isAllowedVisionHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().replace(/\.$/, '')
+  if (!host || isPrivateOrLocalHostname(host)) return false
+  if (host === 'gulumen.com' || host.endsWith('.gulumen.com')) return true
+  if (host === 'b-cdn.net' || host.endsWith('.b-cdn.net')) return true
+  if (host === 'bunnycdn.com' || host.endsWith('.bunnycdn.com')) return true
+  for (const allowed of extraAllowedVisionHosts()) {
+    if (host === allowed || host.endsWith(`.${allowed}`)) return true
+  }
+  try {
+    for (const origin of Array.from(appOrigins())) {
+      if (new URL(origin).hostname.toLowerCase() === host) return true
+    }
+  } catch {
+    /* */
+  }
+  return false
+}
+
 /** OpenAI csak nyilvános http(s) vagy data: URL-t tud használni – blob/relatív (külső fetch) nem. */
 export function isVisionFetchableUrl(url: string): boolean {
   const u = url.trim()
   if (!u.startsWith('http://') && !u.startsWith('https://')) return false
   if (u.startsWith('blob:') || u.startsWith('data:')) return false
-  return true
+  try {
+    const parsed = new URL(u)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false
+    return isAllowedVisionHost(parsed.hostname)
+  } catch {
+    return false
+  }
 }
 
 export function publicAppOrigin(): string {
@@ -90,7 +138,8 @@ export function isVisionInputImageRef(url: string): boolean {
   const normalized = normalizeImageUrl(url)
   if (!normalized) return false
   if (normalized.startsWith('blob:') || normalized.startsWith('data:')) return false
-  if (normalized.startsWith('/')) return true
+  if (normalized.startsWith('/uploads/') || normalized.startsWith('/media/')) return true
+  if (normalized.startsWith('/')) return false
   return isVisionFetchableUrl(normalized)
 }
 

@@ -2,6 +2,39 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-26 (Audit 4. rész – alacsony súlyú javítások)
+
+- Open redirect, cron POST auth, chat IP só, TOTP replay, admin RBAC, panasz tulajdon, CSV parser, UI hibakezelés.
+- Next.js főverzió nem változott. Redis továbbra sem kötelező. Draft PR, merge és deploy nélkül.
+
+## 2026-12-26 (Audit 3. rész – közepes súlyú javítások)
+
+- Vásárlói JWT: `sessionVersion`, user-ID alapú feloldás, kijelentkezés és jelszó-visszaállítás érvényteleníti a régi tokent.
+- Stripe: `async_payment_succeeded` / `async_payment_failed`, refund/dispute a payments webhookon, generic webhook provider-kötés.
+- Welcome 10% csak igazolt fiók saját e-mailjére; registration/cat kuponnal nem kombinálható.
+- Rate-limit memória takarítás + `getClientIp`; AI napi keret chat/copy mellett is.
+- CSV formula-védelem, pdf-parse 2 API, 3D modell Bunny-ra, Node 22, CI `npm ci`.
+- Draft PR, merge és deploy nélkül. Éles fizetés nincs bekapcsolva.
+
+## 2026-12-26 (Audit 2. rész – magas súlyú javítások)
+
+- Vegyes kosár: a sikeroldal a következő pending Stripe sessionre visz; kosár csak bizonyítottan fizetett / sourcing_pending rendelésnél ürül.
+- Pont és egyszer használatos kupon checkoutkor foglalódik, lemondáskor feloldódik.
+- A payments webhook `setOrderPaid` CAS-t használ; lemondott rendelés késői fizetése `needs_manual_review`. Stripe session 45 perc után lejár.
+- Aukciós ár nem csökken; licit és zárás `FOR UPDATE` + version CAS.
+- Regisztráció e-mail megerősítéshez kötött; Google belépés igazolatlan jelszavas fióknál törli a jelszót.
+- Hírlevél double opt-in tokenes; `source=admin` backfill nem küldhető marketing.
+- Vision fetch csak saját / Bunny hostra megy. Checkout idempotencia tulajdonoshoz kötött. CoinGate create/status rendelésjogosultságot kér.
+- Admin rendelés- és hívásoldal RBAC. Shop SKU aukcióhoz csak official listing. Cron ütemezés GitHub Actionsben. AVIF kikerült a Next image formátumokból. Next 15 upgrade nincs ebben a PR-ben.
+- Üres DB migrációs baseline dokumentálva; alkalmazott migrációk érintetlenek. Draft PR, merge és deploy nélkül.
+
+## 2026-12-26 (Audit 1. rész – kritikus fizetés és admin kapuk)
+
+- A Stripe HUF terhelés kétdecimális: a forintösszeg 100-zal szorozva megy a Checkout `unit_amount` mezőbe. Az `amountPaid` egész forintban tárolódik, a visszatérítés-összevetés és a hűség Stripe-összeg ellenőrzése ehhez igazodik. Az aukciós Checkout és a teszt transfer ugyanezt a Stripe-egységet használja.
+- A `finalize-rewards` PaymentIntent ága csak a szerveren a fizetéshez kötött rendelést emelheti, összeg- és pénznemegyezéssel. A kliens rendelésazonosítója nem számít.
+- Hat admin route a `requireAdminPermission` `ok` mezőjét ellenőrzi. A CSRF és a kanonikus admin API csak a helyes `ADMIN_API_KEY` értéknél hagyja ki a böngészős védelmet.
+- Éles környezetben Stripe kulcs nélkül nincs DummyProvider, és a checkout nem jelöl fizetés nélkül fizetettnek rendelést.
+
 ## 2026-12-08 (Aukció – separate charges and transfers, teszt)
 
 - A vevő fizetése a platformon marad, vásárláskor nincs eladói átutalás. A rendelésen külön látszik a vevő fizetése és a várakozó eladói kifizetés. Továbbítás csak igazolt kézbesítés után, megerősítéskor vagy a határidő lejártakor, ha nincs vita, visszatérítés vagy visszaterhelés. Egy rendeléshez egy transfer. Tesztmódban a Stripe-egyenleg és a bankszámla külön van jelezve. Éles kulccsal pénz nem mozog.

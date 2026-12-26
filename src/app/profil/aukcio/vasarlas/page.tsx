@@ -63,16 +63,21 @@ export default function ProfilAuctionOrdersPage() {
 
   async function pay(orderId: string) {
     setPaying(orderId)
-    const res = await fetch('/api/auction/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ orderId }),
-    })
-    const data = await res.json()
-    if (data.checkoutUrl) window.location.href = data.checkoutUrl
-    else if (data.simulated) reload()
-    else alert(data.note ?? data.code ?? 'Fizetés nem indítható')
-    setPaying(null)
+    try {
+      const res = await fetch('/api/auction/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (data.checkoutUrl) window.location.href = data.checkoutUrl
+      else if (data.simulated) reload()
+      else alert(data.note ?? data.code ?? 'Fizetés nem indítható')
+    } catch {
+      alert('Fizetés nem indítható')
+    } finally {
+      setPaying(null)
+    }
   }
 
   const success = searchParams.get('success')

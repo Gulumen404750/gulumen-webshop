@@ -126,6 +126,39 @@ export async function acceptWelcomeCheckoutOffer(params: {
     return { ok: false, error: 'Database not configured', code: 'db_unavailable' }
   }
 
+  if (!params.userId) {
+    return {
+      ok: false,
+      error: 'A welcome ajánlathoz igazolt, bejelentkezett fiók kell.',
+      code: 'login_required',
+    }
+  }
+  const account = await prisma.user.findUnique({
+    where: { id: params.userId },
+    select: { email: true, emailVerifiedAt: true, hasRedeemedWelcomeCoupon: true },
+  })
+  if (!account?.emailVerifiedAt) {
+    return {
+      ok: false,
+      error: 'A welcome ajánlathoz erősítsd meg az e-mail címed.',
+      code: 'email_unverified',
+    }
+  }
+  if (account.email.trim().toLowerCase() !== params.email.trim().toLowerCase()) {
+    return {
+      ok: false,
+      error: 'A welcome ajánlat csak a fiók saját e-mail címére érvényes.',
+      code: 'email_mismatch',
+    }
+  }
+  if (account.hasRedeemedWelcomeCoupon) {
+    return {
+      ok: false,
+      error: 'A welcome 10% kedvezményt ezzel a fiókkal már felhasználtad.',
+      code: 'already_redeemed',
+    }
+  }
+
   const eligibility = await getWelcomeOfferEligibility(params.email)
   const emailNorm = eligibility.email
 
@@ -167,9 +200,28 @@ export async function acceptWelcomeCheckoutOffer(params: {
     email: emailNorm,
     optedIn: true,
     source: 'checkout',
-    confirmed: true,
+    confirmed: false,
     userId: user?.id ?? params.userId ?? null,
   })
+  try {
+    const { issueMarketingConfirmToken } = await import('@/lib/marketing-consent')
+    const token = await issueMarketingConfirmToken(emailNorm)
+    if (token) {
+      const { isResendConfigured, sendMailRequired } = await import('@/lib/mail')
+      const { resolvePublicAppUrl } = await import('@/lib/bootstrap-auth-env')
+      if (isResendConfigured()) {
+        const appUrl = resolvePublicAppUrl().replace(/\/$/, '')
+        const confirmUrl = `${appUrl}/api/newsletter/confirm?token=${encodeURIComponent(token)}`
+        await sendMailRequired({
+          to: emailNorm,
+          subject: 'Gulumen – Erősítsd meg a hírlevél feliratkozásod',
+          html: `<p>A welcome ajánlat rögzítve. A marketing levelekhez erősítsd meg a címed:</p><p><a href="${confirmUrl}">Feliratkozás megerősítése</a></p>`,
+        })
+      }
+    }
+  } catch {
+    /* checkout discount still applies; marketing send stays blocked until confirm */
+  }
 
   if (user) {
     await claimUserPromoCoupon(user.id, 'registration')

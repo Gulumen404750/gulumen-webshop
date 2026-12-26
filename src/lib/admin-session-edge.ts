@@ -74,9 +74,15 @@ export async function refreshAdminSessionCookieIfNeeded(
   if (await isAdminSessionRevoked(payload.jti)) return null
   if (!(await isEpochValid(payload.ep))) return null
   if (!shouldRefreshAdminSession(payload.act)) return null
-  return signAdminSessionToken({
-    actor: payload.actor,
-    jti: payload.jti,
-    ep: payload.ep,
-  })
+  const iat = typeof payload.iat === 'number' ? payload.iat : undefined
+  try {
+    return await signAdminSessionToken({
+      actor: payload.actor,
+      jti: payload.jti,
+      ep: payload.ep,
+      iat,
+    })
+  } catch {
+    return null
+  }
 }

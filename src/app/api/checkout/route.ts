@@ -11,8 +11,14 @@ import {
 } from '@/lib/orders'
 import {
   createPaymentTransaction,
+  updatePaymentTransactionStatus,
 } from '@/lib/payment-transactions'
-import { getPaymentProvider } from '@/lib/payment-provider'
+import {
+  getPaymentProvider,
+  isDummyPaymentFallbackAllowed,
+  PaymentProviderUnavailableError,
+} from '@/lib/payment-provider'
+import { isProductionRuntime } from '@/lib/bootstrap-auth-env'
 import { getLoyaltyByEmail } from '@/lib/loyalty'
 import {
   capCombinedCouponPercent,
@@ -30,6 +36,9 @@ import {
   getIdempotencyKey,
   getIdempotentResponse,
   setIdempotentResponse,
+  bindIdempotencyOwner,
+  scopedIdempotencyKey,
+  claimIdempotencyLock,
 } from '@/lib/idempotency'
 import { logger } from '@/lib/logger'
 import {
@@ -158,19 +167,41 @@ async function stripeSessionFailedResponse(
 }
 
 export async function POST(request: Request) {
-  const idemKey = getIdempotencyKey(request)
-  if (!idemKey) {
+  const idemKeyRaw = getIdempotencyKey(request)
+  if (!idemKeyRaw) {
     return NextResponse.json(
       { error: 'Idempotency-Key header required', code: 'idempotency_key_required' },
       { status: 400 }
     )
   }
-  const cached = await getIdempotentResponse(idemKey)
+  const sessionForIdem = await getSession(request)
+  const idemUserId = sessionForIdem ? await resolveSessionUserId(sessionForIdem) : null
+  let guestEmailForIdem: string | null = null
+  try {
+    const peek = (await request.clone().json()) as { customer?: { email?: string }; email?: string }
+    guestEmailForIdem = peek?.customer?.email ?? peek?.email ?? null
+  } catch {
+    guestEmailForIdem = null
+  }
+  const idemOwner = bindIdempotencyOwner({ userId: idemUserId, guestEmail: guestEmailForIdem })
+  const idemKey = scopedIdempotencyKey(idemKeyRaw, idemOwner)
+  const cached = await getIdempotentResponse(idemKey, idemOwner)
   if (cached) {
     return NextResponse.json(cached.body, {
       status: cached.status,
       headers: cached.headers,
     })
+  }
+  const claimedLock = await claimIdempotencyLock(idemKey)
+  if (!claimedLock) {
+    const raced = await getIdempotentResponse(idemKey, idemOwner)
+    if (raced) {
+      return NextResponse.json(raced.body, { status: raced.status, headers: raced.headers })
+    }
+    return NextResponse.json(
+      { error: 'Checkout already in progress', code: 'idempotency_in_progress' },
+      { status: 409 }
+    )
   }
 
   const limit = await rateLimit(request)
@@ -372,7 +403,7 @@ export async function POST(request: Request) {
   // Manuális kupon: egy % (max. 15%) + opcionális fix Ft. A hűség ettől független, automatikus.
   let combinedPercent = 0
   let fixedHufFromDb = 0
-  const loyaltyEmail = (session?.email || customer.email).trim().toLowerCase()
+  const loyaltyEmail = checkoutUserId ? (session?.email || '').trim().toLowerCase() : ''
   const loyaltyRecord = loyaltyEmail ? await getLoyaltyByEmail(loyaltyEmail) : null
   const loyaltyPercent = capLoyaltyPercent(loyaltyRecord?.loyaltyPercent ?? 0)
 
@@ -418,6 +449,16 @@ export async function POST(request: Request) {
       }
       combinedPercent += REGISTRATION_COUPON_PERCENT
     }
+  }
+
+  if (wantsWelcomeOffer && (selectedCoupons.has('registration') || selectedCoupons.has('cat'))) {
+    return NextResponse.json(
+      {
+        code: 'coupon_stack_disabled',
+        error: 'Coupons cannot be combined',
+      },
+      { status: 400 }
+    )
   }
 
   if (wantsWelcomeOffer) {
@@ -629,7 +670,28 @@ export async function POST(request: Request) {
   }
 
   const orderGroupId = generateOrderGroupId()
-  const provider = getPaymentProvider()
+  let provider: ReturnType<typeof getPaymentProvider> | null = null
+  if (!isCryptoCheckoutMethod(paymentMethod)) {
+    try {
+      provider = getPaymentProvider()
+    } catch (err) {
+      if (err instanceof PaymentProviderUnavailableError) {
+        logger.error({ err }, 'checkout: payment provider unavailable')
+        return NextResponse.json(
+          { error: 'Payment is not configured', code: err.code },
+          { status: 503 }
+        )
+      }
+      throw err
+    }
+    if (provider.name === 'dummy' && (isProductionRuntime() || !isDummyPaymentFallbackAllowed())) {
+      logger.error('checkout: DummyProvider refused outside non-production fallback')
+      return NextResponse.json(
+        { error: 'Payment is not configured', code: 'payment_provider_unavailable' },
+        { status: 503 }
+      )
+    }
+  }
   /** Rendelés belső elszámolása HUF; a Stripe-terhelés HUF vagy EUR. */
   const currency = 'huf'
   const customerSnapshot = toOrderCustomerSnapshot(customer)
@@ -676,7 +738,6 @@ export async function POST(request: Request) {
       if (!(err instanceof OutOfStockException)) throw err
       const released = await releasePendingCheckoutHolds({
         userId: checkoutUserId,
-        customerEmail: customerSnapshot.email,
       })
       if (released.cancelled === 0) throw err
       logger.info(
@@ -690,6 +751,17 @@ export async function POST(request: Request) {
         'checkout: released pending holds after out_of_stock, retrying'
       )
       createdOrders = await createCheckoutOrders(checkoutOrderParams)
+    }
+    try {
+      const { holdCheckoutRewards, CheckoutHoldError } = await import('@/lib/checkout-holds')
+      await holdCheckoutRewards(createdOrders)
+    } catch (holdErr) {
+      await restoreCreatedCheckoutOrders(createdOrders)
+      const { CheckoutHoldError } = await import('@/lib/checkout-holds')
+      if (holdErr instanceof CheckoutHoldError) {
+        return NextResponse.json({ error: holdErr.message, code: holdErr.code }, { status: 409 })
+      }
+      throw holdErr
     }
   } catch (err) {
     if (reservationIds.length > 0) {
@@ -797,13 +869,20 @@ export async function POST(request: Request) {
       continue
     }
 
+    if (!provider) {
+      return NextResponse.json(
+        { error: 'Payment is not configured', code: 'payment_provider_unavailable' },
+        { status: 503 }
+      )
+    }
+    const paymentProvider = provider
     const mode = resolvePaymentMode(order.orderType!, paymentMethod)
     const isCapture = mode === 'capture'
     let usedCurrency = chargeCurrency
     let usedAmount = toStripeUnitAmount(order.totalHuf, usedCurrency, fxRate)
     const tx = await createPaymentTransaction({
       orderId: order.id,
-      provider: provider.name,
+      provider: paymentProvider.name,
       mode,
       amount: usedAmount,
       currency: usedCurrency,
@@ -826,8 +905,8 @@ export async function POST(request: Request) {
     try {
       const first = paymentParams(usedTxId, usedAmount, usedCurrency)
       result = isCapture
-        ? await provider.createCapturePayment(first)
-        : await provider.createAuthorizationPayment(first)
+        ? await paymentProvider.createCapturePayment(first)
+        : await paymentProvider.createAuthorizationPayment(first)
     } catch (err) {
       const stripeErr = err instanceof StripeCheckoutError ? err : null
       const message = stripeErr?.message || (err instanceof Error ? err.message : '')
@@ -835,9 +914,10 @@ export async function POST(request: Request) {
         logger.warn({ err, orderId: order.id, paymentMethod }, 'checkout: HUF Stripe session failed, retrying EUR')
         usedCurrency = 'eur'
         usedAmount = toStripeUnitAmount(order.totalHuf, 'eur', fxRate)
+        await updatePaymentTransactionStatus(tx.id, 'failed')
         const eurTx = await createPaymentTransaction({
           orderId: order.id,
-          provider: provider.name,
+          provider: paymentProvider.name,
           mode,
           amount: usedAmount,
           currency: 'eur',
@@ -847,8 +927,8 @@ export async function POST(request: Request) {
         try {
           const retry = paymentParams(usedTxId, usedAmount, 'eur')
           result = isCapture
-            ? await provider.createCapturePayment(retry)
-            : await provider.createAuthorizationPayment(retry)
+            ? await paymentProvider.createCapturePayment(retry)
+            : await paymentProvider.createAuthorizationPayment(retry)
         } catch (retryErr) {
           const retryStripe = retryErr instanceof StripeCheckoutError ? retryErr : null
           logger.error(
@@ -875,6 +955,15 @@ export async function POST(request: Request) {
     }
 
     if (result.type === 'redirect') {
+      const { attachCheckoutSessionToTransaction } = await import('@/lib/payment-transactions')
+      await attachCheckoutSessionToTransaction(usedTxId, {
+        checkoutSessionId: result.sessionId,
+        checkoutUrl: result.url,
+      })
+      if (result.sessionId) {
+        const { attachOrderPaymentDetails } = await import('@/lib/orders')
+        await attachOrderPaymentDetails(order.id, { stripeSessionId: result.sessionId })
+      }
       paymentResults.push({
         orderId: order.id,
         orderType: order.orderType!,
@@ -913,7 +1002,12 @@ export async function POST(request: Request) {
     (p) => p.type === 'redirect' || p.type === 'client_secret' || p.type === 'crypto_pending'
   )
   // Dummy / pending provider: nincs Stripe redirect → azonnal paid + kupon/pont égetés
-  if (!needsExternalPayment && createdOrders.length > 0) {
+  // Élesben Dummy nincs; fizetés nélkül nem jelölünk paid-et.
+  if (
+    !needsExternalPayment &&
+    createdOrders.length > 0 &&
+    isDummyPaymentFallbackAllowed()
+  ) {
     try {
       const { confirmPendingAndFinalizeOrderGroup } = await import('@/lib/checkout-rewards')
       await confirmPendingAndFinalizeOrderGroup(orderGroupId)
@@ -933,9 +1027,14 @@ export async function POST(request: Request) {
     }
   }
 
+  const { signCheckoutOrderToken } = await import('@/lib/checkout-order-token')
   const payload = {
     orderGroupId,
-    payments: paymentResults,
+    payments: paymentResults.map((p) => ({
+      ...p,
+      orderToken: signCheckoutOrderToken(p.orderId) ?? undefined,
+    })),
+    fxRate,
     giftPointsClaimed: giftPointsClaimed ?? undefined,
     luckySpinApplied: luckySpinDiscount.active
       ? {
@@ -981,6 +1080,6 @@ export async function POST(request: Request) {
       invoiceTotalHuf: totals.invoiceTotalHuf,
     },
   }
-  await setIdempotentResponse(idemKey, payload, 200)
+  await setIdempotentResponse(idemKey, payload, 200, {}, idemOwner)
   return NextResponse.json(payload)
 }

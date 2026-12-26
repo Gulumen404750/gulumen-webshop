@@ -7,7 +7,7 @@ import {
 } from '@/lib/auction-bidding-engine'
 
 function baseListing(over: Partial<AuctionEngineListing> = {}): AuctionEngineListing {
-  const endsAt = new Date('2026-12-10T12:00:00Z')
+  const endsAt = new Date('2099-12-10T12:00:00Z')
   return {
     id: 'L1',
     sellerUserId: 'seller',
@@ -118,7 +118,7 @@ describe('auction-bidding-engine', () => {
   })
 
   it('6 – anti-sniping adds 60s inside the last minute only', () => {
-    const endsAt = new Date('2026-12-10T12:00:00Z')
+    const endsAt = new Date('2099-12-10T12:00:00Z')
     const at61s = new Date(endsAt.getTime() - 61_000)
     expect(applyAntiSniping(endsAt, at61s)).toBeNull()
 
@@ -131,7 +131,7 @@ describe('auction-bidding-engine', () => {
   })
 
   it('6b – valid last-minute bid extends once, including the robot reply', () => {
-    const endsAt = new Date('2026-12-10T12:00:00Z')
+    const endsAt = new Date('2099-12-10T12:00:00Z')
     const at101 = new Date(endsAt.getTime() - 61_000)
     const first = placeBidOnListing({
       listing: baseListing({ endsAt, currentPriceHuf: 1000, bidCount: 1, highBidderUserId: 'u0' }),
@@ -183,7 +183,7 @@ describe('auction-bidding-engine', () => {
   })
 
   it('6c – rejected bid does not extend', () => {
-    const endsAt = new Date('2026-12-10T12:00:00Z')
+    const endsAt = new Date('2099-12-10T12:00:00Z')
     const now = new Date(endsAt.getTime() - 20_000)
     const r = placeBidOnListing({
       listing: baseListing({ endsAt, currentPriceHuf: 1000, bidCount: 1, highBidderUserId: 'u0' }),
@@ -217,7 +217,7 @@ describe('auction-bidding-engine', () => {
   })
 
   it('9 – close without bids', () => {
-    const c = closeListing(baseListing(), new Date('2026-12-11'))
+    const c = closeListing(baseListing(), new Date('2100-01-01'))
     expect(c.winnerUserId).toBeNull()
     expect(c.status).toBe('ended')
   })
@@ -225,7 +225,7 @@ describe('auction-bidding-engine', () => {
   it('10 – close with winner', () => {
     const c = closeListing(
       baseListing({ currentPriceHuf: 5000, bidCount: 3, highBidderUserId: 'u9' }),
-      new Date('2026-12-11')
+      new Date('2100-01-01')
     )
     expect(c.status).toBe('sold')
     expect(c.winnerUserId).toBe('u9')
@@ -239,7 +239,7 @@ describe('auction-bidding-engine', () => {
         highBidderUserId: 'u1',
         reservePriceHuf: 2000,
       }),
-      new Date('2026-12-11')
+      new Date('2100-01-01')
     )
     expect(c.winnerUserId).toBeNull()
   })

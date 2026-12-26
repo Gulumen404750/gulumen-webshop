@@ -4,8 +4,8 @@ import { BOOTSTRAP_ADMIN_ACTOR } from '@/lib/admin-rbac'
 import { isDbConfigured } from '@/lib/prisma'
 import { rateLimit } from '@/lib/rate-limit'
 import { logAdminAction } from '@/lib/admin-audit'
-import { confirmAdminTotpSetup, getAdminTwoFactorState } from '@/lib/admin-2fa'
-import { normalizeTotpCode, verifyTotpCode } from '@/lib/admin-totp'
+import { confirmAdminTotpSetup, consumeAdminTotpCode, getAdminTwoFactorState } from '@/lib/admin-2fa'
+import { normalizeTotpCode } from '@/lib/admin-totp'
 import {
   ADMIN_COOKIE_NAME,
   ADMIN_2FA_PENDING_COOKIE,
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: '2FA setup not started' }, { status: 400 })
   }
 
-  const valid = await verifyTotpCode(secretToVerify, code)
+  const valid = await consumeAdminTotpCode(secretToVerify, code)
   if (!valid) {
     await logAdminAction({
       action: '2fa_verify_setup',

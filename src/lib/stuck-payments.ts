@@ -60,6 +60,18 @@ export async function cancelPendingOrderWithStockRestore(
     reservationsCanceled = 1
   }
 
+  if (cancelled) {
+    try {
+      const { releaseCheckoutHoldsForOrder } = await import('@/lib/checkout-holds')
+      await releaseCheckoutHoldsForOrder(order.id)
+    } catch (err) {
+      logger.warn(
+        { orderId: order.id, err: err instanceof Error ? err.message : String(err) },
+        'checkout hold release after cancel failed'
+      )
+    }
+  }
+
   return { cancelled, stockRestored, reservationsCanceled }
 }
 
@@ -83,21 +95,21 @@ export async function releasePendingCheckoutHolds(
 
   const orderIds = (options.orderIds ?? []).map((id) => id.trim()).filter(Boolean)
   const userId = options.userId?.trim() || null
-  const customerEmail = options.customerEmail?.trim().toLowerCase() || null
 
-  const or: Array<{ userId: string } | { customerEmail: string }> = []
-  if (userId) or.push({ userId })
-  if (customerEmail) or.push({ customerEmail })
-
-  if (orderIds.length === 0 && or.length === 0) {
+  // E-mail alapján soha nem oldunk fel idegen foglalást.
+  if (orderIds.length === 0 && !userId) {
     return { cancelled: 0, stockRestored: 0, reservationsCanceled: 0 }
   }
 
   const pending = await prisma.order.findMany({
     where:
       orderIds.length > 0
-        ? { status: 'payment_pending', id: { in: orderIds } }
-        : { status: 'payment_pending', OR: or },
+        ? {
+            status: 'payment_pending',
+            id: { in: orderIds },
+            ...(userId ? { userId } : {}),
+          }
+        : { status: 'payment_pending', userId: userId! },
     include: { items: true },
     orderBy: { createdAt: 'asc' },
     take: 50,

@@ -19,9 +19,16 @@ describe('vision-image-urls', () => {
     expect(abs).toContain('/media/auction/x.webp')
   })
 
-  it('keeps https urls', () => {
-    const url = 'https://cdn.example.com/a.jpg'
+  it('keeps allowed https urls', () => {
+    const url = 'https://gulumen.b-cdn.net/a.jpg'
     expect(toVisionAccessibleImageUrl(url)).toBe(url)
+    expect(isVisionFetchableUrl(url)).toBe(true)
+  })
+
+  it('rejects arbitrary external hosts and private targets', () => {
+    expect(isVisionFetchableUrl('https://cdn.example.com/a.jpg')).toBe(false)
+    expect(isVisionFetchableUrl('https://127.0.0.1/secret')).toBe(false)
+    expect(filterVisionInputImageRefs(['https://evil.example/x.png'])).toEqual([])
   })
 
   it('parses uploads path from relative and absolute app urls', () => {

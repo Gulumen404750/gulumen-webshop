@@ -13,7 +13,7 @@ const getAdminCookieOptions = vi.fn((..._args: unknown[]) => ({
   secure: false,
 }))
 const getAdminTwoFactorState = vi.fn()
-const verifyTotpCode = vi.fn()
+const consumeAdminTotpCode = vi.fn()
 const logAdminAction = vi.fn()
 const cookieGet = vi.fn()
 
@@ -49,6 +49,7 @@ vi.mock('@/lib/admin-csrf', () => ({
 
 vi.mock('@/lib/admin-2fa', () => ({
   getAdminTwoFactorState: () => getAdminTwoFactorState(),
+  consumeAdminTotpCode: (...args: unknown[]) => consumeAdminTotpCode(...args),
 }))
 
 vi.mock('@/lib/prisma', () => ({
@@ -60,7 +61,7 @@ vi.mock('@/lib/admin-totp', () => ({
     typeof code === 'string' && /^\d{6}$/.test(code.replace(/\s+/g, ''))
       ? code.replace(/\s+/g, '')
       : null,
-  verifyTotpCode: (...args: unknown[]) => verifyTotpCode(...args),
+  consumeAdminTotpCode: (...args: unknown[]) => consumeAdminTotpCode(...args),
 }))
 
 vi.mock('@/lib/admin-audit', () => ({
@@ -104,7 +105,7 @@ describe('POST /api/admin/2fa/verify-login', () => {
       isTwoFactorEnabled: true,
       totpSecret: 'SECRET',
     })
-    verifyTotpCode.mockResolvedValue(true)
+    consumeAdminTotpCode.mockResolvedValue(true)
     createAdminSessionToken.mockResolvedValue('full-admin-jwt')
     logAdminAction.mockResolvedValue(undefined)
     recordAdminLoginFingerprintSafe.mockResolvedValue(undefined)
@@ -163,7 +164,7 @@ describe('POST /api/admin/2fa/verify-login', () => {
   })
 
   it('rejects an invalid TOTP code without issuing a session', async () => {
-    verifyTotpCode.mockResolvedValue(false)
+    consumeAdminTotpCode.mockResolvedValue(false)
     const { POST } = await import('@/app/api/admin/2fa/verify-login/route')
     const res = await POST(
       new Request('http://localhost/api/admin/2fa/verify-login', {

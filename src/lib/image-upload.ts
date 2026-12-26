@@ -2,6 +2,7 @@ import { optimizeImageToWebp, persistOptimizedWebp } from '@/lib/image-optimize'
 import { MAX_IMAGE_INPUT_SIZE } from '@/lib/image-limits'
 import { isAllowedImageFile } from '@/lib/image-file-validation'
 import { AUCTION_MAX_PHOTOS, AUCTION_MIN_PHOTOS } from '@/lib/auction-image-limits'
+import { isWebpBuffer } from '@/lib/webp-magic'
 
 export { AUCTION_MAX_PHOTOS, AUCTION_MIN_PHOTOS }
 export { isAllowedImageFile } from '@/lib/image-file-validation'
@@ -29,7 +30,8 @@ export async function uploadOptimizedImageFile(
   if (
     options.clientOptimized &&
     file.type === 'image/webp' &&
-    file.size <= 650_000
+    file.size <= 650_000 &&
+    isWebpBuffer(buffer)
   ) {
     return persistOptimizedWebp(filename, buffer, { allowLocalFallback })
   }

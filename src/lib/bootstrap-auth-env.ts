@@ -50,6 +50,16 @@ function secretOk(value: string | undefined): boolean {
   return Boolean(value && value.length >= MIN_SECRET_LENGTH)
 }
 
+function isLocalDatabaseUrl(url: string): boolean {
+  return /localhost|127\.0\.0\.1/i.test(url)
+}
+
+function allowDevSecretFallback(): boolean {
+  if (isProductionRuntime()) return false
+  const nodeEnv = readEnv('NODE_ENV')
+  return nodeEnv === 'development' || nodeEnv === 'test' || !nodeEnv
+}
+
 /** Public app URL – productionben soha nem localhost. */
 export function resolvePublicAppUrl(): string {
   const fromEnv = readEnv('NEXT_PUBLIC_APP_URL')
@@ -85,9 +95,16 @@ export function resolveNextAuthSecret(): string {
     )
   }
 
-  // Build / local dev only – never used as production runtime fallback (start.js fail-fast).
+  // next build: dummy secret, soha nem DATABASE_URL-ből. Runtime production fail-fast fent.
+  if (isBuildTime()) return 'local-dev-nextauth-secret'
+
+  if (!allowDevSecretFallback()) {
+    throw new Error(
+      '[bootstrap-auth-env] FATAL: NEXTAUTH_SECRET or JWT_SECRET required (min 16 chars). No DATABASE_URL-derived fallback.'
+    )
+  }
   const url = readEnv('DATABASE_URL')
-  if (url) {
+  if (url && isLocalDatabaseUrl(url)) {
     return createHash('sha256').update(`gulumen-nextauth-dev:${url}`).digest('base64')
   }
   return 'local-dev-nextauth-secret'
@@ -105,8 +122,15 @@ export function resolveJwtSecret(): string {
     )
   }
 
+  if (isBuildTime()) return 'local-dev-jwt-secret-16'
+
+  if (!allowDevSecretFallback()) {
+    throw new Error(
+      '[bootstrap-auth-env] FATAL: JWT_SECRET or NEXTAUTH_SECRET required (min 16 chars). No DATABASE_URL-derived fallback.'
+    )
+  }
   const url = readEnv('DATABASE_URL')
-  if (url) {
+  if (url && isLocalDatabaseUrl(url)) {
     return createHash('sha256').update(`gulumen-jwt-dev:${url}`).digest('base64')
   }
   return 'local-dev-jwt-secret-16'

@@ -19,9 +19,8 @@ const createSchema = z.object({
 type Params = { params: { id: string } }
 
 export async function GET(_request: Request, { params }: Params) {
-  if (!(await requireAdminPermission('products:read'))) {
-    return NextResponse.json({ error: 'forbidden' }, { status: 403 })
-  }
+  const gate = await requireAdminPermission('products:read')
+  if (!gate.ok) return gate.response
   if (!isDbConfigured()) return NextResponse.json({ variants: [] })
   const variants = await prisma.shopProductVariant.findMany({
     where: { productId: params.id },
@@ -38,9 +37,8 @@ export async function GET(_request: Request, { params }: Params) {
 }
 
 export async function POST(request: Request, { params }: Params) {
-  if (!(await requireAdminPermission('products:write'))) {
-    return NextResponse.json({ error: 'forbidden' }, { status: 403 })
-  }
+  const gate = await requireAdminPermission('products:write')
+  if (!gate.ok) return gate.response
   if (!isDbConfigured()) return NextResponse.json({ error: 'db_not_configured' }, { status: 503 })
 
   const body = await request.json().catch(() => null)

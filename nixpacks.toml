@@ -1,10 +1,10 @@
 # Railway / Nixpacks: build a projekt gyökeréből futtatva
 # így a next build megtalálja a src/app mappát
 [phases.setup]
-nixPkgs = ["nodejs_20"]
+nixPkgs = ["nodejs_22"]
 
 [phases.install]
-cmds = ["npm install --no-audit --no-fund"]
+cmds = ["npm ci --no-audit --no-fund"]
 
 [phases.build]
 cmds = ["npm run build"]

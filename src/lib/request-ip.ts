@@ -23,14 +23,21 @@ export function normalizeIp(raw: string): string {
   return ip.trim().toLowerCase()
 }
 
-export function getClientIp(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  if (forwarded) {
-    const first = forwarded.split(',')[0]
-    const ip = normalizeIp(first || '')
-    if (ip) return ip
-  }
+function firstForwardedHop(forwarded: string): string {
+  return normalizeIp(forwarded.split(',')[0] || '')
+}
 
+function lastForwardedHop(forwarded: string): string {
+  const parts = forwarded.split(',').map((p) => normalizeIp(p)).filter(Boolean)
+  return parts[parts.length - 1] || ''
+}
+
+/**
+ * Railway / Cloudflare: a platform által beállított fejléc az irányadó.
+ * Ha TRUSTED_PROXY_HOPS=1 (alap Railway), az X-Forwarded-For utolsó, proxy által
+ * hozzáadott hopja számít, nem a kliens által hamisítható első elem.
+ */
+export function getClientIp(request: Request): string {
   const cf = request.headers.get('cf-connecting-ip')
   if (cf) {
     const ip = normalizeIp(cf)
@@ -40,6 +47,13 @@ export function getClientIp(request: Request): string {
   const realIp = request.headers.get('x-real-ip')
   if (realIp) {
     const ip = normalizeIp(realIp)
+    if (ip) return ip
+  }
+
+  const forwarded = request.headers.get('x-forwarded-for')
+  if (forwarded) {
+    const hops = Number(process.env.TRUSTED_PROXY_HOPS ?? '1')
+    const ip = hops > 0 ? lastForwardedHop(forwarded) : firstForwardedHop(forwarded)
     if (ip) return ip
   }
 

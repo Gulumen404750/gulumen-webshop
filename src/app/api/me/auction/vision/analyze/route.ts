@@ -8,6 +8,7 @@ import { resolveVisionImagesForOpenAi } from '@/lib/vision-image-resolve'
 import { isGulumenAiConfigured, getGulumenAiConfigFromEnv } from '@/lib/gulumen-ai'
 import { checkGulumenAiDailyLimit } from '@/lib/gulumen-ai/limits'
 import { getCachedListingVision, setCachedListingVision } from '@/lib/gulumen-ai/vision-cache'
+import { rateLimit } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -17,6 +18,8 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const userId = await resolveSessionUserId(session)
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  const visionLimit = await rateLimit(request, { maxPerWindow: 8, windowMs: 60_000 })
+  if (!visionLimit.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
 
   let body: { imageUrls?: unknown; sellerHint?: unknown }
   try {

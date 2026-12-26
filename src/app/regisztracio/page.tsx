@@ -9,12 +9,14 @@ import { useLocale } from '@/context/LocaleContext'
 import { GoogleSignInButton } from '@/components/GoogleSignInButton'
 import { RegistrationConsentFields } from '@/components/RegistrationConsentFields'
 import { localeNoticeText, type LocaleNotice } from '@/lib/locale-notice'
+import { safeInternalPath } from '@/lib/safe-internal-path'
 
 function safeNextPath(): string | null {
   if (typeof window === 'undefined') return null
   const nextRaw = new URLSearchParams(window.location.search).get('next')
-  if (nextRaw && nextRaw.startsWith('/') && !nextRaw.startsWith('//')) return nextRaw
-  return null
+  if (!nextRaw) return null
+  const next = safeInternalPath(nextRaw, '')
+  return next || null
 }
 
 export default function RegistrationPage() {
@@ -30,14 +32,12 @@ export default function RegistrationPage() {
   const [birthDate, setBirthDate] = useState('')
   const [error, setError] = useState<LocaleNotice | null>(null)
   const [couponGranted, setCouponGranted] = useState(false)
+  const [needsVerification, setNeedsVerification] = useState(false)
 
   useEffect(() => {
     if (isLoggedIn) {
       const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '')
-      const nextRaw = params.get('next')
-      const next =
-        nextRaw && nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '/profil'
-      router.replace(next)
+      router.replace(safeInternalPath(params.get('next'), '/profil'))
     }
   }, [isLoggedIn, router])
 
@@ -92,6 +92,10 @@ export default function RegistrationPage() {
       const claimed = claimRegistrationCoupon(uid)
       if (claimed) setCouponGranted(true)
     }
+    if (result.needsVerification) {
+      setNeedsVerification(true)
+      return
+    }
     const next = safeNextPath()
     if (next) {
       router.push(next)
@@ -103,6 +107,14 @@ export default function RegistrationPage() {
       return
     }
     router.push('/termekek')
+  }
+
+  if (needsVerification) {
+    return (
+      <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <p>{t('register.checkEmail')}</p>
+      </div>
+    )
   }
 
   if (isLoggedIn) {

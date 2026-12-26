@@ -108,9 +108,31 @@ describe('evaluateAdminCsrf', () => {
     ).toEqual({ ok: false, reason: 'mismatch' })
   })
 
-  it('skips CSRF when x-admin-key is present', () => {
-    const req = adminRequest({ adminKey: 'machine-key' })
-    expect(evaluateAdminCsrf(req)).toEqual({ ok: true, reason: 'api_key' })
+  it('skips CSRF only when x-admin-key matches ADMIN_API_KEY', () => {
+    const prev = process.env.ADMIN_API_KEY
+    process.env.ADMIN_API_KEY = 'machine-key'
+    try {
+      const req = adminRequest({ adminKey: 'machine-key' })
+      expect(evaluateAdminCsrf(req)).toEqual({ ok: true, reason: 'api_key' })
+    } finally {
+      if (prev === undefined) delete process.env.ADMIN_API_KEY
+      else process.env.ADMIN_API_KEY = prev
+    }
+  })
+
+  it('does not skip CSRF for a non-empty but wrong x-admin-key', () => {
+    const prev = process.env.ADMIN_API_KEY
+    process.env.ADMIN_API_KEY = 'machine-key'
+    try {
+      const req = adminRequest({
+        adminKey: 'wrong-key',
+        origin: 'https://www.gulumen.com',
+      })
+      expect(evaluateAdminCsrf(req)).toEqual({ ok: false, reason: 'missing_token' })
+    } finally {
+      if (prev === undefined) delete process.env.ADMIN_API_KEY
+      else process.env.ADMIN_API_KEY = prev
+    }
   })
 
   it('treats hidden slug login API as login when ADMIN_URL_SLUG is set', () => {

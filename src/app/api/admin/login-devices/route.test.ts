@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const requireAdmin = vi.fn()
+import { NextResponse } from 'next/server'
+
+const requireAdminPermission = vi.fn()
 const isDbConfigured = vi.fn()
 const findDevices = vi.fn()
 const findCountries = vi.fn()
 
 vi.mock('@/lib/admin-auth', () => ({
-  requireAdmin: () => requireAdmin(),
+  requireAdminPermission: (...args: unknown[]) => requireAdminPermission(...args),
 }))
 
 vi.mock('@/lib/prisma', () => ({
@@ -20,7 +22,10 @@ vi.mock('@/lib/prisma', () => ({
 describe('GET /api/admin/login-devices', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    requireAdmin.mockResolvedValue(true)
+    requireAdminPermission.mockResolvedValue({
+      ok: true,
+      actor: { id: 'admin', username: 'admin', role: 'owner' },
+    })
     isDbConfigured.mockReturnValue(true)
     findDevices.mockResolvedValue([
       {
@@ -55,7 +60,10 @@ describe('GET /api/admin/login-devices', () => {
   })
 
   it('returns 401 when not admin', async () => {
-    requireAdmin.mockResolvedValue(false)
+    requireAdminPermission.mockResolvedValue({
+      ok: false,
+      response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
+    })
     const { GET } = await import('@/app/api/admin/login-devices/route')
     const res = await GET()
     expect(res.status).toBe(401)

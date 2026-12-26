@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const requireAdminOrPendingTwoFactor = vi.fn()
+const getAdminActor = vi.fn()
 const isDbConfigured = vi.fn()
 const saveAdminTotpSetup = vi.fn()
 const getAdminTwoFactorState = vi.fn()
+const consumeAdminTotpCode = vi.fn()
 const logAdminAction = vi.fn()
 const generateTotpSecret = vi.fn()
 const buildTotpAuthUrl = vi.fn()
@@ -13,6 +15,7 @@ const rateLimit = vi.fn()
 
 vi.mock('@/lib/admin-auth', () => ({
   requireAdminOrPendingTwoFactor: () => requireAdminOrPendingTwoFactor(),
+  getAdminActor: () => getAdminActor(),
 }))
 
 vi.mock('@/lib/prisma', () => ({
@@ -22,6 +25,7 @@ vi.mock('@/lib/prisma', () => ({
 vi.mock('@/lib/admin-2fa', () => ({
   saveAdminTotpSetup: (...args: unknown[]) => saveAdminTotpSetup(...args),
   getAdminTwoFactorState: () => getAdminTwoFactorState(),
+  consumeAdminTotpCode: (...args: unknown[]) => consumeAdminTotpCode(...args),
 }))
 
 vi.mock('@/lib/admin-audit', () => ({
@@ -47,6 +51,7 @@ describe('POST /api/admin/2fa/setup', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     requireAdminOrPendingTwoFactor.mockResolvedValue('admin')
+    getAdminActor.mockResolvedValue({ id: 'admin', username: 'admin', role: 'owner', bootstrap: true })
     isDbConfigured.mockReturnValue(true)
     generateTotpSecret.mockReturnValue('JBSWY3DPEHPK3PXP')
     buildTotpAuthUrl.mockReturnValue('otpauth://totp/Gulumen:admin?secret=JBSWY3DPEHPK3PXP')
@@ -71,7 +76,7 @@ describe('POST /api/admin/2fa/setup', () => {
     expect(data.qrDataUrl).toMatch(/^data:image\/png/)
     expect(data.isTwoFactorEnabled).toBe(false)
     expect(saveAdminTotpSetup).toHaveBeenCalledWith('JBSWY3DPEHPK3PXP')
-    expect(verifyTotpCode).not.toHaveBeenCalled()
+    expect(consumeAdminTotpCode).not.toHaveBeenCalled()
   })
 
   it('requires a valid current TOTP before re-enroll and does not overwrite without it', async () => {
@@ -92,7 +97,7 @@ describe('POST /api/admin/2fa/setup', () => {
       totpSecret: 'ACTIVESECRET',
       pendingTotpSecret: null,
     })
-    verifyTotpCode.mockResolvedValue(false)
+    consumeAdminTotpCode.mockResolvedValue(false)
     const { POST } = await import('@/app/api/admin/2fa/setup/route')
     const res = await POST(
       new Request('http://localhost/api/admin/2fa/setup', {
@@ -102,7 +107,7 @@ describe('POST /api/admin/2fa/setup', () => {
       })
     )
     expect(res.status).toBe(401)
-    expect(verifyTotpCode).toHaveBeenCalledWith('ACTIVESECRET', '000000')
+    expect(consumeAdminTotpCode).toHaveBeenCalledWith('ACTIVESECRET', '000000')
     expect(saveAdminTotpSetup).not.toHaveBeenCalled()
   })
 
@@ -112,7 +117,7 @@ describe('POST /api/admin/2fa/setup', () => {
       totpSecret: 'ACTIVESECRET',
       pendingTotpSecret: null,
     })
-    verifyTotpCode.mockResolvedValue(true)
+    consumeAdminTotpCode.mockResolvedValue(true)
     const { POST } = await import('@/app/api/admin/2fa/setup/route')
     const res = await POST(
       new Request('http://localhost/api/admin/2fa/setup', {
@@ -125,7 +130,7 @@ describe('POST /api/admin/2fa/setup', () => {
     const data = await res.json()
     expect(data.ok).toBe(true)
     expect(data.isTwoFactorEnabled).toBe(true)
-    expect(verifyTotpCode).toHaveBeenCalledWith('ACTIVESECRET', '123456')
+    expect(consumeAdminTotpCode).toHaveBeenCalledWith('ACTIVESECRET', '123456')
     expect(saveAdminTotpSetup).toHaveBeenCalledWith('JBSWY3DPEHPK3PXP')
   })
 

@@ -75,11 +75,14 @@ export async function parseKnowledgeUpload(
       .map(([n, rows]) => `# ${n}\n` + rows.map((r) => (Array.isArray(r) ? r.join('\t') : '')).join('\n'))
       .join('\n\n')
   } else if (mimeType === 'application/pdf' || lower.endsWith('.pdf')) {
-    const { createRequire } = await import('module')
-    const require = createRequire(import.meta.url)
-    const pdfParse = require('pdf-parse') as (b: Buffer) => Promise<{ text: string }>
-    const pdf = await pdfParse(buf)
-    text = pdf.text
+    const { PDFParse } = await import('pdf-parse')
+    const parser = new PDFParse({ data: buf })
+    try {
+      const pdf = await parser.getText()
+      text = pdf.text
+    } finally {
+      await parser.destroy()
+    }
   } else if (mimeType.startsWith('image/')) {
     text = `[Termékfotó feltöltve: ${filename} – vision elemzés szükséges.]`
     structured = { image: true, filename }

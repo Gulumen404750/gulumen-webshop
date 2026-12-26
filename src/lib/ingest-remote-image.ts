@@ -3,6 +3,8 @@
  */
 import { createHash } from 'crypto'
 import dns from 'node:dns/promises'
+import http from 'node:http'
+import https from 'node:https'
 import net from 'node:net'
 import { isBunnyPullZoneUrl, isBunnyStorageHost } from '@/lib/cdn'
 import { isFirstPartyImageUrl } from '@/lib/product-image-urls'
@@ -138,16 +140,16 @@ export function parseRemoteImageUrl(raw: string): URL {
   return parsed
 }
 
-export async function assertSafeRemoteImageUrl(
+export async function resolveSafeRemoteImageTarget(
   raw: string,
   lookup: DnsLookupFn = defaultDnsLookup
-): Promise<URL> {
+): Promise<{ url: URL; addresses: string[] }> {
   const parsed = parseRemoteImageUrl(raw)
   if (net.isIP(parsed.hostname)) {
     if (isBlockedIpAddress(parsed.hostname)) {
       throw new RemoteImageIngestError('Ez a kép URL belső hálózatra mutat, ezért nem tölthető le.', 'ssrf', raw)
     }
-    return parsed
+    return { url: parsed, addresses: [parsed.hostname] }
   }
   let addresses: string[]
   try {
@@ -162,7 +164,15 @@ export async function assertSafeRemoteImageUrl(
   if (!addresses.length || addresses.some((ip) => isBlockedIpAddress(ip))) {
     throw new RemoteImageIngestError('Ez a kép URL belső hálózatra mutat, ezért nem tölthető le.', 'ssrf', raw)
   }
-  return parsed
+  return { url: parsed, addresses }
+}
+
+export async function assertSafeRemoteImageUrl(
+  raw: string,
+  lookup: DnsLookupFn = defaultDnsLookup
+): Promise<URL> {
+  const resolved = await resolveSafeRemoteImageTarget(raw, lookup)
+  return resolved.url
 }
 
 /**
@@ -200,21 +210,130 @@ export type FetchRemoteImageDeps = {
   fetchFn?: typeof fetch
 }
 
+async function readResponseBodyLimited(res: Response, maxBytes: number, startUrl: string): Promise<Buffer> {
+  if (!res.body) {
+    const raw = Buffer.from(await res.arrayBuffer())
+    if (raw.length > maxBytes) {
+      throw new RemoteImageIngestError(
+        `A kép mérete legfeljebb ${Math.round(maxBytes / 1024 / 1024)} MB lehet.`,
+        'too_large',
+        startUrl
+      )
+    }
+    return raw
+  }
+  const reader = res.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    if (!value) continue
+    total += value.byteLength
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined)
+      throw new RemoteImageIngestError(
+        `A kép mérete legfeljebb ${Math.round(maxBytes / 1024 / 1024)} MB lehet.`,
+        'too_large',
+        startUrl
+      )
+    }
+    chunks.push(value)
+  }
+  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)))
+}
+
+async function fetchPinned(
+  url: URL,
+  addresses: string[],
+  init: RequestInit
+): Promise<Response> {
+  const ip = addresses[0]
+  if (!ip) return fetch(url.toString(), init)
+  const family = ip.includes(':') ? 6 : 4
+  const lib = url.protocol === 'https:' ? https : http
+  const headerBag = new Headers(init.headers)
+  const headers: Record<string, string> = {}
+  headerBag.forEach((value, key) => {
+    headers[key] = value
+  })
+
+  return await new Promise<Response>((resolve, reject) => {
+    const req = lib.request(
+      {
+        protocol: url.protocol,
+        hostname: url.hostname,
+        servername: url.hostname,
+        port: url.port || (url.protocol === 'https:' ? 443 : 80),
+        path: `${url.pathname}${url.search}`,
+        method: 'GET',
+        headers,
+        lookup: (_hostname, _options, callback) => {
+          callback(null, ip, family)
+        },
+      },
+      (res) => {
+        const chunks: Buffer[] = []
+        let total = 0
+        res.on('data', (chunk: Buffer) => {
+          total += chunk.length
+          if (total > MAX_IMAGE_INPUT_SIZE) {
+            req.destroy()
+            reject(
+              new RemoteImageIngestError(
+                `A kép mérete legfeljebb ${Math.round(MAX_IMAGE_INPUT_SIZE / 1024 / 1024)} MB lehet.`,
+                'too_large',
+                url.toString()
+              )
+            )
+          } else {
+            chunks.push(chunk)
+          }
+        })
+        res.on('end', () => {
+          const out = new Headers()
+          for (const [key, value] of Object.entries(res.headers)) {
+            if (typeof value === 'string') out.set(key, value)
+            else if (Array.isArray(value)) out.set(key, value.join(', '))
+          }
+          resolve(
+            new Response(Buffer.concat(chunks), {
+              status: res.statusCode ?? 502,
+              headers: out,
+            })
+          )
+        })
+      }
+    )
+    const abort = () => {
+      req.destroy()
+      reject(Object.assign(new Error('AbortError'), { name: 'AbortError' }))
+    }
+    if (init.signal) {
+      if (init.signal.aborted) abort()
+      else init.signal.addEventListener('abort', abort, { once: true })
+    }
+    req.on('error', reject)
+    req.end()
+  })
+}
+
 async function fetchWithRedirects(
   startUrl: string,
   deps: FetchRemoteImageDeps = {}
 ): Promise<{ buffer: Buffer; contentType: string | null; finalUrl: string }> {
-  const fetchFn = deps.fetchFn ?? fetch
+  const fetchFn = deps.fetchFn
   const lookup = deps.lookup ?? defaultDnsLookup
   let current = startUrl
 
   for (let hop = 0; hop <= REMOTE_IMAGE_MAX_REDIRECTS; hop++) {
-    const safe = await assertSafeRemoteImageUrl(current, lookup)
+    const resolved = await resolveSafeRemoteImageTarget(current, lookup)
+    const safe = resolved.url
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), REMOTE_IMAGE_FETCH_TIMEOUT_MS)
     let res: Response
     try {
-      res = await fetchFn(safe.toString(), {
+      const init: RequestInit = {
         method: 'GET',
         redirect: 'manual',
         signal: controller.signal,
@@ -222,7 +341,10 @@ async function fetchWithRedirects(
           Accept: 'image/avif,image/webp,image/*,*/*;q=0.8',
           'User-Agent': REMOTE_IMAGE_USER_AGENT,
         },
-      })
+      }
+      res = fetchFn
+        ? await fetchFn(safe.toString(), init)
+        : await fetchPinned(safe, resolved.addresses, init)
     } catch (err) {
       const aborted = err instanceof Error && err.name === 'AbortError'
       throw new RemoteImageIngestError(
@@ -262,14 +384,7 @@ async function fetchWithRedirects(
       )
     }
 
-    const raw = Buffer.from(await res.arrayBuffer())
-    if (raw.length > MAX_IMAGE_INPUT_SIZE) {
-      throw new RemoteImageIngestError(
-        `A kép mérete legfeljebb ${Math.round(MAX_IMAGE_INPUT_SIZE / 1024 / 1024)} MB lehet.`,
-        'too_large',
-        startUrl
-      )
-    }
+    const raw = await readResponseBodyLimited(res, MAX_IMAGE_INPUT_SIZE, startUrl)
     if (raw.length < 24) {
       throw new RemoteImageIngestError('A letöltött fájl nem tűnik képnek.', 'not_image', startUrl)
     }

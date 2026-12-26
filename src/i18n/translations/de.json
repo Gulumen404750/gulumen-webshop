@@ -768,7 +768,8 @@
     "errorOffers": "Bitte stimme den Produktangeboten zu, um den Gutschein zu aktivieren.",
     "couponGranted": "✅ Einmaliger Gutschein aktiviert! Er gilt automatisch im Warenkorb beim ersten Einkauf.",
     "withGoogle": "Mit Google registrieren",
-    "termsLink": "AGB"
+    "termsLink": "AGB",
+    "checkEmail": "Wir haben eine Bestätigungs-E-Mail gesendet. Bitte klicke auf den Link, bevor du dich anmeldest."
   },
   "aiTrainingConsent": {
     "title": "Hilf mit, GULUMEN AI zu verbessern!",

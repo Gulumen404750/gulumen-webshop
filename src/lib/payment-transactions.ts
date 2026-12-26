@@ -27,6 +27,8 @@ export type PaymentTransaction = {
   amount: number
   currency: string
   providerRef?: string
+  checkoutSessionId?: string
+  checkoutUrl?: string
   createdAt: string // ISO
 }
 
@@ -88,6 +90,8 @@ function rowToTx(row: {
   amount: number
   currency: string
   providerRef: string | null
+  checkoutSessionId?: string | null
+  checkoutUrl?: string | null
   createdAt: Date
 }): PaymentTransaction {
   return {
@@ -99,6 +103,8 @@ function rowToTx(row: {
     amount: row.amount,
     currency: row.currency,
     providerRef: row.providerRef ?? undefined,
+    checkoutSessionId: row.checkoutSessionId ?? undefined,
+    checkoutUrl: row.checkoutUrl ?? undefined,
     createdAt: row.createdAt.toISOString(),
   }
 }
@@ -149,6 +155,41 @@ export async function createPaymentTransaction(params: {
   return tx
 }
 
+export async function attachCheckoutSessionToTransaction(
+  transactionId: string,
+  details: { checkoutSessionId?: string; checkoutUrl?: string }
+): Promise<void> {
+  if (!details.checkoutSessionId && !details.checkoutUrl) return
+  if (isDbConfigured()) {
+    await prisma.paymentTransaction.update({
+      where: { id: transactionId },
+      data: {
+        ...(details.checkoutSessionId ? { checkoutSessionId: details.checkoutSessionId } : {}),
+        ...(details.checkoutUrl ? { checkoutUrl: details.checkoutUrl } : {}),
+      },
+    })
+    return
+  }
+  const list = load()
+  const tx = list.find((t) => t.id === transactionId)
+  if (!tx) return
+  if (details.checkoutSessionId) tx.checkoutSessionId = details.checkoutSessionId
+  if (details.checkoutUrl) tx.checkoutUrl = details.checkoutUrl
+  save()
+}
+
+export async function getPaymentTransactionByCheckoutSessionId(
+  sessionId: string
+): Promise<PaymentTransaction | null> {
+  const id = sessionId.trim()
+  if (!id) return null
+  if (isDbConfigured()) {
+    const row = await prisma.paymentTransaction.findFirst({ where: { checkoutSessionId: id } })
+    return row ? rowToTx(row) : null
+  }
+  return load().find((t) => t.checkoutSessionId === id) ?? null
+}
+
 export async function getPaymentTransactionById(id: string): Promise<PaymentTransaction | null> {
   if (isDbConfigured()) {
     const row = await prisma.paymentTransaction.findUnique({ where: { id } })
@@ -156,6 +197,19 @@ export async function getPaymentTransactionById(id: string): Promise<PaymentTran
   }
   const list = load()
   return list.find((t) => t.id === id) ?? null
+}
+
+export async function getPaymentTransactionByProviderRef(
+  providerRef: string
+): Promise<PaymentTransaction | null> {
+  const ref = providerRef.trim()
+  if (!ref) return null
+  if (isDbConfigured()) {
+    const row = await prisma.paymentTransaction.findUnique({ where: { providerRef: ref } })
+    return row ? rowToTx(row) : null
+  }
+  const list = load()
+  return list.find((t) => t.providerRef === ref) ?? null
 }
 
 export async function getPaymentTransactionsByOrderId(orderId: string): Promise<PaymentTransaction[]> {

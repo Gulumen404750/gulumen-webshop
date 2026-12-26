@@ -481,11 +481,14 @@ export async function setOrderPaid(params: {
   currencyPaid: string
   webhookEventId?: string
   customerEmail?: string
+  nextStatus?: 'paid' | 'sourcing_pending'
 }): Promise<SetOrderPaidResult> {
   if (isDbConfigured()) {
     const existing = await prisma.order.findUnique({ where: { id: params.orderId }, include: { items: true } })
     if (!existing) return { order: null, latePayment: false }
-    if (existing.status === 'paid') return { order: dbOrderToOrder(existing), latePayment: false }
+    if (existing.status === 'paid' || existing.status === 'sourcing_pending') {
+      return { order: dbOrderToOrder(existing), latePayment: false }
+    }
     if (existing.status === 'needs_manual_review') {
       return { order: dbOrderToOrder(existing), latePayment: true }
     }
@@ -532,18 +535,19 @@ export async function setOrderPaid(params: {
     }
 
     // CAS: payment_pending (és legacy pending/created) → paid – csak egy webhook nyer
+    const nextPaidStatus = params.nextStatus === 'sourcing_pending' ? 'sourcing_pending' : 'paid'
     const claimed = await prisma.order.updateMany({
       where: {
         id: params.orderId,
         status: { in: Array.from(ORDER_PAYABLE_PENDING) },
       },
       data: {
-        status: 'paid',
+        status: nextPaidStatus,
         stripeSessionId: params.stripeSessionId,
         paymentIntentId: params.paymentIntentId ?? null,
         amountPaid: params.amountPaid,
         currencyPaid: params.currencyPaid,
-        paidAt: new Date(),
+        paidAt: nextPaidStatus === 'paid' ? new Date() : existing.paidAt,
         paidWebhookEventId: params.webhookEventId ?? null,
         customerEmail: params.customerEmail ?? existing.customerEmail,
         refundStatus: existing.refundStatus ?? 'none',
@@ -570,7 +574,7 @@ export async function setOrderPaid(params: {
   const idx = orders.findIndex((o) => o.id === params.orderId)
   if (idx < 0) return { order: null, latePayment: false }
   const order = orders[idx]
-  if (order.status === 'paid') return { order, latePayment: false }
+  if (order.status === 'paid' || order.status === 'sourcing_pending') return { order, latePayment: false }
   if (order.status === 'needs_manual_review') return { order, latePayment: true }
   if (order.paidWebhookEventId && order.paidWebhookEventId === params.webhookEventId) {
     return { order, latePayment: false }
@@ -601,12 +605,12 @@ export async function setOrderPaid(params: {
   if (!ORDER_PAYABLE_PENDING.has(order.status)) {
     return { order, latePayment: false }
   }
-  order.status = 'paid'
+  order.status = params.nextStatus === 'sourcing_pending' ? 'sourcing_pending' : 'paid'
   order.stripeSessionId = params.stripeSessionId
   order.paymentIntentId = params.paymentIntentId
   order.amountPaid = params.amountPaid
   order.currencyPaid = params.currencyPaid
-  order.paidAt = new Date().toISOString()
+  order.paidAt = order.status === 'paid' ? new Date().toISOString() : order.paidAt
   order.paidWebhookEventId = params.webhookEventId
   order.customerEmail = params.customerEmail ?? order.customerEmail
   order.refundStatus = order.refundStatus ?? 'none'
@@ -733,6 +737,14 @@ export async function createCheckoutOrders(params: {
           id,
           await withProductSkuSnapshots(params.inStock.items)
         )
+        const { assertDbInventoryChannelAvailable } = await import('@/lib/inventory-channel-lock-db')
+        for (const item of inStockItems) {
+          await assertDbInventoryChannelAvailable(tx, {
+            productId: item.productId,
+            channel: 'shop',
+            referenceId: id,
+          })
+        }
         await decrementStockAtomic(
           inStockItems.map((i) => ({ productId: i.productId, qty: i.qty })),
           tx

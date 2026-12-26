@@ -3,6 +3,7 @@ import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 import { importAuctionListingsBulk, parseAuctionBulkCsv } from '@/lib/auction-bulk-import'
 import { prisma } from '@/lib/prisma'
+import { rateLimit } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -14,6 +15,8 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const userId = await resolveSessionUserId(session)
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  const limit = await rateLimit(request, { maxPerWindow: 5, windowMs: 60_000 })
+  if (!limit.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
 
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } })
   const displayName = user?.name?.trim() || 'Eladó'

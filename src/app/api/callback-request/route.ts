@@ -73,7 +73,10 @@ export async function POST(request: Request) {
       const emailResult = await sendCallbackRequestNotification(payload)
       const emailSent = emailResult.ok
       if (!emailSent) {
-        console.warn('[callback-request] emailSent=false (fallback path)', payload)
+        console.warn('[callback-request] emailSent=false (fallback path)', {
+          name: payload.name,
+          topic: payload.topic,
+        })
       }
       let webhookSent = false
       const webhookUrl = process.env.CALLBACK_WEBHOOK_URL?.trim()
@@ -124,7 +127,7 @@ export async function POST(request: Request) {
     const emailResult = await sendCallbackRequestNotification(payload)
     const emailSent = emailResult.ok
     if (!emailSent) {
-      console.warn('[callback-request] emailSent=false', payload)
+      console.warn('[callback-request] emailSent=false', { id: callbackId, topic: payload.topic })
     }
 
     let webhookSent = false

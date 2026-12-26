@@ -8,21 +8,41 @@ const nextConfig = {
     serverComponentsExternalPackages: ['next-auth', 'otplib', 'qrcode', 'stripe'],
   },
   images: {
-    formats: ['image/avif', 'image/webp'],
+    formats: ['image/webp'],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
-    remotePatterns: [
-      { protocol: 'https', hostname: 'drive.google.com', pathname: '/**' },
-      { protocol: 'https', hostname: 'lh3.googleusercontent.com', pathname: '/**' },
-      { protocol: 'https', hostname: '**.googleusercontent.com', pathname: '/**' },
-      { protocol: 'https', hostname: 'i.imgur.com', pathname: '/**' },
-      { protocol: 'https', hostname: 'res.cloudinary.com', pathname: '/**' },
-      { protocol: 'https', hostname: '**.cloudinary.com', pathname: '/**' },
-      { protocol: 'https', hostname: 'gulumen.b-cdn.net', pathname: '/**' },
-      { protocol: 'https', hostname: '**.b-cdn.net', pathname: '/**' },
-      { protocol: 'https', hostname: 'storage.bunnycdn.com', pathname: '/**' },
-      { protocol: 'https', hostname: '**.storage.bunnycdn.com', pathname: '/**' },
-      { protocol: 'http', hostname: 'localhost', pathname: '/**' },
-    ],
+    remotePatterns: (() => {
+      const bunnyHost = (
+        process.env.NEXT_PUBLIC_BUNNY_CDN_HOST ||
+        process.env.BUNNY_CDN_HOST ||
+        'gulumen.b-cdn.net'
+      )
+        .replace(/^https?:\/\//i, '')
+        .replace(/\/+$/, '')
+      const region = (process.env.BUNNY_STORAGE_REGION || '').trim().replace(/\.$/, '')
+      const patterns = [
+        { protocol: 'https', hostname: 'drive.google.com', pathname: '/**' },
+        { protocol: 'https', hostname: 'lh3.googleusercontent.com', pathname: '/**' },
+        { protocol: 'https', hostname: 'lh4.googleusercontent.com', pathname: '/**' },
+        { protocol: 'https', hostname: 'lh5.googleusercontent.com', pathname: '/**' },
+        { protocol: 'https', hostname: 'lh6.googleusercontent.com', pathname: '/**' },
+        { protocol: 'https', hostname: 'i.imgur.com', pathname: '/**' },
+        { protocol: 'https', hostname: 'res.cloudinary.com', pathname: '/**' },
+        { protocol: 'https', hostname: 'gulumen.b-cdn.net', pathname: '/**' },
+        { protocol: 'https', hostname: bunnyHost, pathname: '/**' },
+        { protocol: 'https', hostname: 'storage.bunnycdn.com', pathname: '/**' },
+      ]
+      if (region) {
+        patterns.push({
+          protocol: 'https',
+          hostname: `${region}.storage.bunnycdn.com`,
+          pathname: '/**',
+        })
+      }
+      if (process.env.NODE_ENV !== 'production') {
+        patterns.push({ protocol: 'http', hostname: 'localhost', pathname: '/**' })
+      }
+      return patterns
+    })(),
   },
   async rewrites() {
     if (process.env.NODE_ENV !== 'production') return []

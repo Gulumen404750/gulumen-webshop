@@ -76,6 +76,7 @@ type CartContextValue = {
   totalHuf: number
   isDiscountActive: boolean
   itemCount: number
+  cartReady: boolean
 }
 
 const CartContext = createContext<CartContextValue | null>(null)
@@ -270,6 +271,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     totalHuf,
     isDiscountActive,
     itemCount,
+    cartReady: mounted,
   }
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

@@ -182,6 +182,37 @@ export async function createAuctionListing(input: {
   shippingOptions?: unknown
   listingKind?: string
 }) {
+  if ((input.listingKind ?? 'user') !== 'official') {
+    input = { ...input, shopProductId: undefined, shopSku: undefined }
+  }
+
+  if (input.shopProductId || input.shopSku) {
+    if (isDbConfigured()) {
+      const product = input.shopProductId
+        ? await prisma.product.findUnique({
+            where: { id: input.shopProductId },
+            select: { id: true, sku: true },
+          })
+        : input.shopSku
+          ? await prisma.product.findFirst({
+              where: { sku: input.shopSku },
+              select: { id: true, sku: true },
+            })
+          : null
+      if (!product) {
+        throw new Error('shop_product_not_found')
+      }
+      if (input.shopSku && product.sku && product.sku !== input.shopSku) {
+        throw new Error('shop_sku_mismatch')
+      }
+      input = {
+        ...input,
+        shopProductId: product.id,
+        shopSku: product.sku ?? input.shopSku,
+      }
+    }
+  }
+
   const seller = await ensureSellerProfile(input.userId, input.displayName)
   const saleMode: AuctionSaleMode = input.saleMode ?? 'auction'
   const days = Math.min(365, Math.max(1, input.durationDays))
@@ -280,6 +311,7 @@ export async function placeAuctionBid(input: {
   }
 
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "AuctionListing" WHERE id = ${input.listingId} FOR UPDATE`
     const listing = await tx.auctionListing.findUnique({
       where: { id: input.listingId },
       include: {
@@ -318,6 +350,22 @@ export async function placeAuctionBid(input: {
     })
     if (!result.ok) return result
 
+    if (result.listing.currentPriceHuf < listing.currentPriceHuf) {
+      return { ok: false as const, code: 'bid_too_low' }
+    }
+
+    const updatedListing = await tx.auctionListing.updateMany({
+      where: { id: listing.id, status: 'active', version: listing.version },
+      data: {
+        currentPriceHuf: result.listing.currentPriceHuf,
+        endsAt: result.extendedEndsAt ?? result.listing.endsAt,
+        version: { increment: 1 },
+      },
+    })
+    if (updatedListing.count === 0) {
+      return { ok: false as const, code: 'auction_not_active' }
+    }
+
     const bidBeta = listing.isBetaTest || shouldMarkAuctionRecordsAsBetaTest()
     for (const pb of result.placedBids) {
       await tx.auctionBid.create({
@@ -334,15 +382,6 @@ export async function placeAuctionBid(input: {
         },
       })
     }
-
-    await tx.auctionListing.update({
-      where: { id: listing.id },
-      data: {
-        currentPriceHuf: result.listing.currentPriceHuf,
-        endsAt: result.extendedEndsAt ?? result.listing.endsAt,
-        version: { increment: 1 },
-      },
-    })
 
     const lastBid = await tx.auctionBid.findFirst({
       where: { listingId: listing.id },
@@ -607,6 +646,42 @@ export async function createMarketplaceDispute(input: {
   listingId?: string
   auctionOrderId?: string
 }) {
+  if (input.auctionOrderId) {
+    const order = await prisma.auctionOrder.findUnique({
+      where: { id: input.auctionOrderId },
+      select: {
+        id: true,
+        buyerUserId: true,
+        listingId: true,
+        listing: { select: { seller: { select: { userId: true } } } },
+      },
+    })
+    if (!order) throw new Error('order_not_found')
+    const sellerUserId = order.listing.seller.userId
+    if (order.buyerUserId !== input.reporterUserId && sellerUserId !== input.reporterUserId) {
+      throw new Error('forbidden')
+    }
+    if (input.listingId && input.listingId !== order.listingId) {
+      throw new Error('listing_mismatch')
+    }
+    input = { ...input, listingId: order.listingId }
+  } else if (input.listingId) {
+    const listing = await prisma.auctionListing.findUnique({
+      where: { id: input.listingId },
+      select: {
+        id: true,
+        seller: { select: { userId: true } },
+        order: { select: { buyerUserId: true } },
+      },
+    })
+    if (!listing) throw new Error('listing_not_found')
+    const allowed =
+      listing.seller.userId === input.reporterUserId ||
+      listing.order?.buyerUserId === input.reporterUserId
+    if (!allowed) throw new Error('forbidden')
+  } else {
+    throw new Error('order_or_listing_required')
+  }
   return prisma.marketplaceDispute.create({ data: input })
 }
 
@@ -705,49 +780,91 @@ export async function closeExpiredAuctions(now = new Date()) {
   const feeConfig = await getMarketplaceFeeConfig()
   let closed = 0
   for (const row of expired) {
-    const engine: AuctionEngineListing = {
-      id: row.id,
-      sellerUserId: '',
-      startPriceHuf: row.startPriceHuf,
-      currentPriceHuf: row.currentPriceHuf,
-      bidIncrementHuf: row.bidIncrementHuf,
-      reservePriceHuf: row.reservePriceHuf,
-      status: row.status,
-      endsAt: row.endsAt,
-      bidCount: row.bids.length,
-      highBidderUserId: row.bids[0]?.bidderUserId ?? null,
-    }
-    const outcome = closeListing(engine, now)
-    if (outcome.status === 'sold' && outcome.winnerUserId) {
-      const fees = computeMarketplaceFees(outcome.finalPriceHuf, feeConfig)
-      await prisma.$transaction([
-        prisma.auctionListing.update({
-          where: { id: row.id },
+    const closedOne = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "AuctionListing" WHERE id = ${row.id} FOR UPDATE`
+      const fresh = await tx.auctionListing.findUnique({
+        where: { id: row.id },
+        include: {
+          bids: { orderBy: { amountHuf: 'desc' }, take: 1 },
+          seller: { select: { userId: true } },
+        },
+      })
+      if (!fresh || fresh.status !== 'active' || fresh.endsAt.getTime() > now.getTime()) {
+        return false
+      }
+      const engine: AuctionEngineListing = {
+        id: fresh.id,
+        sellerUserId: '',
+        startPriceHuf: fresh.startPriceHuf,
+        currentPriceHuf: fresh.currentPriceHuf,
+        bidIncrementHuf: fresh.bidIncrementHuf,
+        reservePriceHuf: fresh.reservePriceHuf,
+        status: fresh.status,
+        endsAt: fresh.endsAt,
+        bidCount: fresh.bids.length,
+        highBidderUserId: fresh.bids[0]?.bidderUserId ?? null,
+      }
+      const outcome = closeListing(engine, now)
+      if (outcome.status === 'sold' && outcome.winnerUserId) {
+        const fees = computeMarketplaceFees(outcome.finalPriceHuf, feeConfig)
+        const claimed = await tx.auctionListing.updateMany({
+          where: { id: fresh.id, status: 'active' },
           data: { status: 'sold' },
-        }),
-        prisma.auctionOrder.create({
+        })
+        if (claimed.count === 0) return false
+        await tx.auctionOrder.create({
           data: {
-            listingId: row.id,
+            listingId: fresh.id,
             buyerUserId: outcome.winnerUserId,
             finalPriceHuf: outcome.finalPriceHuf,
             sellerFeeHuf: fees.sellerFeeHuf,
             buyerFeeHuf: fees.buyerFeeHuf,
             status: 'pending_payment',
-            isBetaTest: row.isBetaTest || shouldMarkAuctionRecordsAsBetaTest(),
+            isBetaTest: fresh.isBetaTest || shouldMarkAuctionRecordsAsBetaTest(),
           },
-        }),
-      ])
-      await notifyAuctionWonAndPayment({
-        listingId: row.id,
-        listingTitle: row.title,
-        winnerUserId: outcome.winnerUserId,
-        sellerUserId: row.seller.userId,
-        finalPriceHuf: outcome.finalPriceHuf,
-      })
-    } else {
-      await prisma.auctionListing.update({
-        where: { id: row.id },
+        })
+        if (fresh.shopSku || fresh.shopProductId) {
+          const { releaseDbInventoryChannelLock } = await import('@/lib/inventory-channel-lock-db')
+          await releaseDbInventoryChannelLock(tx, {
+            sku: fresh.shopSku,
+            productId: fresh.shopProductId,
+            channel: 'auction',
+            referenceId: fresh.id,
+          })
+        }
+        return {
+          sold: true as const,
+          listingId: fresh.id,
+          listingTitle: fresh.title,
+          winnerUserId: outcome.winnerUserId,
+          sellerUserId: fresh.seller.userId,
+          finalPriceHuf: outcome.finalPriceHuf,
+        }
+      }
+      const claimed = await tx.auctionListing.updateMany({
+        where: { id: fresh.id, status: 'active' },
         data: { status: 'ended' },
+      })
+      if (claimed.count === 0) return false
+      if (fresh.shopSku || fresh.shopProductId) {
+        const { releaseDbInventoryChannelLock } = await import('@/lib/inventory-channel-lock-db')
+        await releaseDbInventoryChannelLock(tx, {
+          sku: fresh.shopSku,
+          productId: fresh.shopProductId,
+          channel: 'auction',
+          referenceId: fresh.id,
+        })
+      }
+      return { sold: false as const }
+    })
+    if (!closedOne) continue
+    if (typeof closedOne === 'object' && closedOne.sold) {
+      await notifyAuctionWonAndPayment({
+        listingId: closedOne.listingId,
+        listingTitle: closedOne.listingTitle,
+        winnerUserId: closedOne.winnerUserId,
+        sellerUserId: closedOne.sellerUserId,
+        finalPriceHuf: closedOne.finalPriceHuf,
       })
     }
     closed += 1

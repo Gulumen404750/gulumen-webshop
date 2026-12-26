@@ -44,7 +44,6 @@ const CART_CLEAR_STATUSES = new Set([
   'paid',
   'fulfilled',
   'sourcing_pending',
-  'payment_pending', // Dummy / webhook késés: a siker oldalon már létrejött a rendelés
 ])
 
 function shouldClearCartForOrders(orders: Order[]): boolean {
@@ -64,6 +63,13 @@ function fetchOrderBySession(sessionId: string): Promise<Order> {
   })
 }
 
+function fetchOrderById(orderId: string): Promise<Order> {
+  return fetch(`/api/orders/public?id=${encodeURIComponent(orderId)}`).then((res) => {
+    if (!res.ok) throw new Error('Order not found')
+    return res.json()
+  })
+}
+
 function fetchOrdersByGroup(orderGroupId: string): Promise<Order[]> {
   return fetch(
     `/api/orders/by-group?order_group_id=${encodeURIComponent(orderGroupId)}`
@@ -74,9 +80,13 @@ function fetchOrdersByGroup(orderGroupId: string): Promise<Order[]> {
 }
 
 export default function PaymentSuccessPage() {
+  useEffect(() => {
+    try { sessionStorage.removeItem('gulumen-checkout-hold') } catch { /* ignore */ }
+  }, [])
   const searchParams = useSearchParams()
   const sessionId = searchParams.get('session_id')
   const orderGroupId = searchParams.get('order_group_id')
+  const orderIdParam = searchParams.get('order')
   const { t } = useLocale()
   const { money } = useDisplayMoney()
   const { clearCart } = useCart()
@@ -138,7 +148,7 @@ export default function PaymentSuccessPage() {
     if (didFinalizeRewardsRef.current) return
     // payment_pending is is számít: Dummy / pending checkout a siker oldalon zárul le
     const actionable = orders.filter((o) =>
-      ['paid', 'fulfilled', 'sourcing_pending', 'payment_pending'].includes(o.status)
+      ['paid', 'fulfilled', 'sourcing_pending'].includes(o.status)
     )
     if (!actionable.length) return
     didFinalizeRewardsRef.current = true
@@ -207,7 +217,7 @@ export default function PaymentSuccessPage() {
     finalizeRewardsOnce(orders)
     if (!didTrackPurchaseRef.current) {
       const paid = orders.filter((o) =>
-        ['paid', 'fulfilled', 'sourcing_pending', 'payment_pending'].includes(o.status)
+        ['paid', 'fulfilled', 'sourcing_pending'].includes(o.status)
       )
       if (paid.length) {
         didTrackPurchaseRef.current = true
@@ -263,7 +273,7 @@ export default function PaymentSuccessPage() {
   }, [orderGroupId, t, clearCart, markUsed, refreshWallet])
 
   useEffect(() => {
-    if (!sessionId || orderGroupId) return
+    if ((!sessionId && !orderIdParam) || orderGroupId) return
 
     let cancelled = false
     let timeoutId: ReturnType<typeof setTimeout>
@@ -272,16 +282,33 @@ export default function PaymentSuccessPage() {
       if (cancelled) return
       setOrder(data)
       setLoading(false)
-      clearCartOnce([data])
       const terminal = ['paid', 'fulfilled', 'cancelled', 'sourcing_failed', 'sourcing_pending'].includes(
         data.status
       )
+      if (terminal && (data.status === 'paid' || data.status === 'sourcing_pending') && sessionId) {
+        void fetch(`/api/checkout/continue-payment?session_id=${encodeURIComponent(sessionId)}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((next) => {
+            if (cancelled) return
+            if (next?.nextUrl) {
+              window.location.href = next.nextUrl
+              return
+            }
+            clearCartOnce([data])
+          })
+          .catch(() => {
+            if (!cancelled) clearCartOnce([data])
+          })
+      } else if (terminal) {
+        clearCartOnce([data])
+      }
       return terminal
     }
 
     const poll = () => {
       if (cancelled) return
-      fetchOrderBySession(sessionId)
+      const reload = sessionId ? fetchOrderBySession(sessionId) : fetchOrderById(orderIdParam!)
+      reload
         .then((data: Order) => {
           const terminal = handleOrder(data)
           if (terminal) return
@@ -297,7 +324,8 @@ export default function PaymentSuccessPage() {
         })
     }
 
-    fetchOrderBySession(sessionId)
+    const load = sessionId ? fetchOrderBySession(sessionId) : fetchOrderById(orderIdParam!)
+    load
       .then((data: Order) => {
         const terminal = handleOrder(data)
         if (terminal) return
@@ -320,7 +348,7 @@ export default function PaymentSuccessPage() {
       clearTimeout(timeoutId)
       clearTimeout(giveUpId)
     }
-  }, [sessionId, orderGroupId, t, clearCart, markUsed, refreshWallet])
+  }, [sessionId, orderGroupId, orderIdParam, t, clearCart, markUsed, refreshWallet])
 
   if (orderGroupId && ordersByGroup && ordersByGroup.length > 0) {
     const allTerminal = ordersByGroup.every((o) =>
@@ -431,7 +459,8 @@ export default function PaymentSuccessPage() {
     )
   }
 
-  if (gaveUp && order?.status !== 'paid') {
+  const terminalStatuses = ['paid', 'fulfilled', 'cancelled', 'sourcing_failed', 'sourcing_pending', 'failed']
+  if (gaveUp && order && !terminalStatuses.includes(order.status) && order.status !== 'paid') {
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <h1 className="font-heading text-2xl font-bold text-foreground mb-2">
@@ -453,7 +482,8 @@ export default function PaymentSuccessPage() {
 
   const hasStock = order.items.some((i) => i.fulfillmentType === 'stock')
   const hasProcurement = order.items.some((i) => i.fulfillmentType === 'procurement')
-  const isPending = order.status === 'pending'
+  const isPending = order.status === 'pending' || order.status === 'payment_pending'
+  const isFailed = order.status === 'cancelled' || order.status === 'failed' || order.status === 'sourcing_failed'
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -463,6 +493,13 @@ export default function PaymentSuccessPage() {
             {t('payment.successProcessingTitle')}
           </h1>
           <p className="text-muted mb-6">{t('payment.successProcessingMessage')}</p>
+        </>
+      ) : isFailed ? (
+        <>
+          <h1 className="font-heading text-2xl font-bold text-foreground mb-2">
+            {t('payment.title')}
+          </h1>
+          <p className="text-muted mb-6">{t('payment.successLoadError')}</p>
         </>
       ) : (
         <>

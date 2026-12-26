@@ -17,9 +17,9 @@ import {
   getAdminCsrfCookieOptions,
 } from '@/lib/admin-csrf'
 import { logAdminAction } from '@/lib/admin-audit'
-import { getAdminTwoFactorState } from '@/lib/admin-2fa'
+import { consumeAdminTotpCode, getAdminTwoFactorState } from '@/lib/admin-2fa'
 import { isDbConfigured } from '@/lib/prisma'
-import { normalizeTotpCode, verifyTotpCode } from '@/lib/admin-totp'
+import { normalizeTotpCode } from '@/lib/admin-totp'
 import { recordAdminLoginFingerprintSafe } from '@/lib/admin-login-alert'
 import {
   softCheckAdminKeyPolicyForOwnerLogin,
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Two-factor is not enabled' }, { status: 400 })
   }
 
-  const valid = await verifyTotpCode(state.totpSecret, code)
+  const valid = await consumeAdminTotpCode(state.totpSecret, code)
   if (!valid) {
     await logAdminAction({
       action: 'login_2fa',

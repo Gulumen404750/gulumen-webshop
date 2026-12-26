@@ -17,11 +17,6 @@ export async function GET() {
       process.env.VERCEL_GIT_COMMIT_SHA ??
       process.env.GITHUB_SHA ??
       null,
-    branch:
-      process.env.RAILWAY_GIT_BRANCH ??
-      process.env.VERCEL_GIT_COMMIT_REF ??
-      null,
-    service: process.env.RAILWAY_SERVICE_NAME ?? null,
     bunnyStorageConfigured: isBunnyUploadConfigured(),
     auctionMessaging: {
       envFlag,

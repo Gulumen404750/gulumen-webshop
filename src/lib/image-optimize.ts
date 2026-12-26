@@ -23,13 +23,22 @@ export async function optimizeImageToWebp(buffer: Buffer): Promise<Buffer> {
 }
 
 export async function uploadWebpToBunny(filename: string, body: Buffer): Promise<string> {
+  return uploadBytesToBunny(filename, body, 'image/webp')
+}
+
+export async function uploadBytesToBunny(
+  filename: string,
+  body: Buffer,
+  contentType: string,
+  folderOverride?: string
+): Promise<string> {
   const zone = process.env.BUNNY_STORAGE_ZONE!.trim()
   const apiKey = process.env.BUNNY_STORAGE_API_KEY!.trim()
   const region = (process.env.BUNNY_STORAGE_REGION || '').trim()
   const storageHost = region
     ? `${region.replace(/\.$/, '')}.storage.bunnycdn.com`
     : 'storage.bunnycdn.com'
-  const folder = (process.env.BUNNY_STORAGE_PATH || 'products').replace(/^\/+|\/+$/g, '')
+  const folder = (folderOverride || process.env.BUNNY_STORAGE_PATH || 'products').replace(/^\/+|\/+$/g, '')
   const storagePath = `${folder}/${filename}`
   const putUrl = `https://${storageHost}/${zone}/${storagePath}`
 
@@ -37,7 +46,7 @@ export async function uploadWebpToBunny(filename: string, body: Buffer): Promise
     method: 'PUT',
     headers: {
       AccessKey: apiKey,
-      'Content-Type': 'image/webp',
+      'Content-Type': contentType,
     },
     body: new Uint8Array(body),
   })

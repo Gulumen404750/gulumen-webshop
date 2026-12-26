@@ -39,6 +39,13 @@ export async function GET(request: Request) {
   }
 
   const result = await getWelcomeOfferEligibility(email)
+  if (!session) {
+    return NextResponse.json({
+      eligible: result.eligible,
+      claimedPending: result.claimedPending,
+      percent: result.percent,
+    })
+  }
   return NextResponse.json(result)
 }
 

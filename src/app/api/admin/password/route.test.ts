@@ -13,7 +13,7 @@ const hashAdminPassword = vi.fn()
 const saveAdminPasswordHash = vi.fn()
 const bumpAdminSessionEpoch = vi.fn()
 const createAdminSessionToken = vi.fn()
-const verifyTotpCode = vi.fn()
+const consumeAdminTotpCode = vi.fn()
 const normalizeTotpCode = vi.fn()
 
 vi.mock('@/lib/admin-auth', () => ({
@@ -42,11 +42,12 @@ vi.mock('@/lib/admin-password', () => ({
 
 vi.mock('@/lib/admin-2fa', () => ({
   getAdminTwoFactorState: () => getAdminTwoFactorState(),
+  consumeAdminTotpCode: (...args: unknown[]) => consumeAdminTotpCode(...args),
 }))
 
 vi.mock('@/lib/admin-totp', () => ({
   normalizeTotpCode: (value: unknown) => normalizeTotpCode(value),
-  verifyTotpCode: (...args: unknown[]) => verifyTotpCode(...args),
+  consumeAdminTotpCode: (...args: unknown[]) => consumeAdminTotpCode(...args),
 }))
 
 vi.mock('@/lib/admin-session-epoch', () => ({
@@ -86,7 +87,7 @@ describe('/api/admin/password', () => {
     normalizeTotpCode.mockImplementation((value: unknown) =>
       typeof value === 'string' && /^\d{6}$/.test(value) ? value : null
     )
-    verifyTotpCode.mockResolvedValue(true)
+    consumeAdminTotpCode.mockResolvedValue(true)
   })
 
   it('GET never returns the password hash', async () => {

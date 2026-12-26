@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getSession } from '@/lib/auth'
+import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { rateLimit } from '@/lib/rate-limit'
 import { isAuctionPublicBetaEnabled } from '@/lib/auction-beta'
 import { uploadOptimizedImageFile, isAllowedImageFile } from '@/lib/image-upload'
@@ -8,16 +8,22 @@ import { MAX_IMAGE_INPUT_SIZE } from '@/lib/image-optimize'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+const BETA_FEEDBACK_MAX_BYTES = Math.min(MAX_IMAGE_INPUT_SIZE, 8 * 1024 * 1024)
+
 export async function POST(request: Request) {
   if (!isAuctionPublicBetaEnabled()) {
     return NextResponse.json({ error: 'beta_not_active' }, { status: 404 })
   }
-  const limit = await rateLimit(request)
+  const limit = await rateLimit(request, { maxPerWindow: 10, windowMs: 60_000 })
   if (!limit.ok) {
     return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
   }
 
-  await getSession(request)
+  const session = await getSession(request)
+  const userId = session ? await resolveSessionUserId(session) : null
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  }
 
   let formData: FormData
   try {
@@ -30,7 +36,7 @@ export async function POST(request: Request) {
   if (!file || !(file instanceof File)) {
     return NextResponse.json({ error: 'no_file' }, { status: 400 })
   }
-  if (file.size > MAX_IMAGE_INPUT_SIZE) {
+  if (file.size > BETA_FEEDBACK_MAX_BYTES) {
     return NextResponse.json({ error: 'too_large' }, { status: 400 })
   }
   if (!isAllowedImageFile(file)) {

@@ -8,6 +8,8 @@ import { requireAdminPermission } from '@/lib/admin-auth'
 import { writeFile, mkdir } from 'fs/promises'
 import path from 'path'
 import { logAdminAction } from '@/lib/admin-audit'
+import { isBunnyUploadConfigured } from '@/lib/cdn'
+import { uploadBytesToBunny } from '@/lib/image-optimize'
 
 const MODELS_DIR = 'public/models'
 const MAX_SIZE = 50 * 1024 * 1024 // 50 MB
@@ -66,6 +68,24 @@ export async function POST(request: Request) {
   const filepath = path.join(dir, filename)
 
   try {
+    if (isBunnyUploadConfigured()) {
+      const url = await uploadBytesToBunny(
+        filename,
+        buf,
+        ext === 'glb' ? 'model/gltf-binary' : 'model/gltf+json',
+        'models'
+      )
+      await logAdminAction({
+        action: 'file_upload',
+        success: true,
+        request,
+        details: { kind: 'model', filename, originalName: name, size: file.size, storage: 'bunny' },
+      })
+      return NextResponse.json({ success: true, url })
+    }
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('Bunny Storage is required for model uploads in production')
+    }
     await mkdir(dir, { recursive: true })
     await writeFile(filepath, buf)
   } catch (err) {

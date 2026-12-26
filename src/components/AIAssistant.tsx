@@ -31,7 +31,7 @@ import {
   GULUMEN_CHAT_LOGO_SRC,
   PROFILE_AVATAR_CHANGED_EVENT,
 } from '@/lib/profile-avatars'
-import { chatTextToSpeechPlain, VOICE_GREETING_HU } from '@/lib/chat-speech'
+import { chatTextToSpeechPlain, voiceGreetingForLocale } from '@/lib/chat-speech'
 import {
   useChatVoiceConversation,
   type VoiceAutoEndReason,
@@ -421,18 +421,19 @@ export function AIAssistant() {
       setVoiceError('ai.voiceConversationError')
       return
     }
+    const greeting = voiceGreetingForLocale(locale)
     setMessages((m) => {
-      if (m.some((row) => row.role === 'assistant' && row.text === VOICE_GREETING_HU)) return m
-      return [...m, { role: 'assistant', text: VOICE_GREETING_HU }]
+      if (m.some((row) => row.role === 'assistant' && row.text === greeting)) return m
+      return [...m, { role: 'assistant', text: greeting }]
     })
     setVoiceConversationActive(true)
-  }, [voiceConversation.supported])
+  }, [voiceConversation.supported, locale])
 
   useEffect(() => {
     if (!voiceConversationActive || voiceGreetedSessionRef.current) return
     voiceGreetedSessionRef.current = true
-    void voiceConversation.speak(VOICE_GREETING_HU, true)
-  }, [voiceConversationActive, voiceConversation.speak])
+    void voiceConversation.speak(voiceGreetingForLocale(locale), true)
+  }, [voiceConversationActive, voiceConversation.speak, locale])
 
   const send = () => sendMessage(input)
 

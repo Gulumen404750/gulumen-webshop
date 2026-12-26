@@ -13,10 +13,15 @@
 #   Ez a fájl szándékosan NEM használ `environment: production`-t, hogy
 #   egy üres/protected GitHub Environment ne várakoztassa / ne látszódjon
 #   kapunak, amíg a Railway Source továbbra is azonnal deployol.
+#
+# A CLI deploy csak zöld CI után fut. A Railway GitHub Source ettől függetlenül
+# a dashboard beállítását követi; Wait for CI a Railway oldalon kapcsolható.
 name: Deploy gulumen-webshop to Railway
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [master, main]
   workflow_dispatch:
 
@@ -24,8 +29,11 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Check RAILWAY_TOKEN
         id: token

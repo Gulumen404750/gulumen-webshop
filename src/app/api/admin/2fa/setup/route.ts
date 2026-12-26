@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireAdminOrPendingTwoFactor } from '@/lib/admin-auth'
+import { getAdminActor, requireAdminOrPendingTwoFactor } from '@/lib/admin-auth'
 import { isDbConfigured } from '@/lib/prisma'
 import { rateLimit } from '@/lib/rate-limit'
 import { logAdminAction } from '@/lib/admin-audit'
@@ -8,9 +8,8 @@ import {
   generateTotpSecret,
   normalizeTotpCode,
   totpQrDataUrl,
-  verifyTotpCode,
 } from '@/lib/admin-totp'
-import { getAdminTwoFactorState, saveAdminTotpSetup } from '@/lib/admin-2fa'
+import { consumeAdminTotpCode, getAdminTwoFactorState, saveAdminTotpSetup } from '@/lib/admin-2fa'
 
 /**
  * POST /api/admin/2fa/setup
@@ -21,6 +20,12 @@ import { getAdminTwoFactorState, saveAdminTotpSetup } from '@/lib/admin-2fa'
 export async function POST(request: Request) {
   const auth = await requireAdminOrPendingTwoFactor()
   if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (auth === 'admin') {
+    const actor = await getAdminActor()
+    if (!actor || actor.role !== 'owner') {
+      return NextResponse.json({ error: 'Forbidden', permission: 'owner' }, { status: 403 })
+    }
+  }
   if (!isDbConfigured()) {
     return NextResponse.json({ error: 'Database not configured' }, { status: 503 })
   }
@@ -68,7 +73,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: '2FA is not fully configured' }, { status: 400 })
     }
 
-    const valid = await verifyTotpCode(currentSecret, code)
+    const valid = await consumeAdminTotpCode(currentSecret, code)
     if (!valid) {
       await logAdminAction({
         action: '2fa_setup',

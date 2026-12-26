@@ -382,5 +382,31 @@ export async function closeExpiredAuctionReceipts(now = new Date()) {
     )
     closed += 1
   }
-  return { closed, held }
+  const retried = await retryFailedAuctionTestTransfers()
+  return { closed, held, retried }
+}
+
+/** Sikertelen teszt transfer újrapróbálása. Élő kulcs / éles kifizetés nincs. */
+export async function retryFailedAuctionTestTransfers(limit = 20) {
+  if (!isDbConfigured()) return 0
+  if (currentTransferMode() !== 'test') return 0
+  const pending = await prisma.auctionOrder.findMany({
+    where: {
+      status: 'paid',
+      receiptDecision: { in: ['accepted', 'auto_accepted'] },
+      payoutStatus: 'not_due',
+    },
+    include: orderInclude,
+    take: limit,
+    orderBy: { receiptDecidedAt: 'asc' },
+  })
+  let retried = 0
+  for (const order of pending) {
+    if (hasOpenDispute(order)) continue
+    const decision = payoutDecisionFor(order)
+    if (decision.status !== 'on_stripe_balance') continue
+    const result = await writePayout(order, decision)
+    if (result.status === 'on_stripe_balance') retried += 1
+  }
+  return retried
 }

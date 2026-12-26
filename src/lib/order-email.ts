@@ -647,10 +647,9 @@ export async function sendOrderGroupConfirmationEmail(
   }
 
   console.info('[order-email] Sending confirmation', {
-    to: customerEmail,
+    to: customerEmail.replace(/^(.).+(@.+)$/, '$1***$2'),
     replyTo,
     subject,
-    shippingEditUrl,
     orderIds: orders.map((o) => o.id),
   })
 

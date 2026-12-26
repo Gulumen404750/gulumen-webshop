@@ -143,6 +143,9 @@ model User {
   email     String   @unique
   /// Regisztrált / OAuth e-mail megerősítve (tranzakciós aukciós levelekhez).
   emailVerifiedAt DateTime?
+  /// SHA-256 a regisztrációs e-mail megerősítő tokenről.
+  emailVerificationTokenHash String? @unique
+  emailVerificationExpiresAt DateTime?
   /// E-mail: túllicitálás (csak ha ténylegesen elvesztette a vezetést).
   auctionEmailOutbidEnabled Boolean @default(false)
   /// E-mail: kedvenc aukció 1 órával lejárat előtt (egyszer / hirdetés).
@@ -171,6 +174,11 @@ model User {
   lastFailedLoginIp   String?
   /// Utolsó lockout-riasztó e-mail ideje (ne spamelje az admint).
   lockAlertSentAt     DateTime?
+  /// Kijelentkezés / jelszócsere után nő; a vásárlói JWT `sv` claimjének egyeznie kell.
+  sessionVersion      Int       @default(0)
+  /// SHA-256 a vásárlói jelszó-visszaállító tokenről.
+  passwordResetTokenHash String? @unique
+  passwordResetExpiresAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   orders    Order[]
@@ -264,6 +272,7 @@ model AuctionNotification {
 
   @@index([userId, createdAt])
   @@index([userId, readAt])
+  @@index([listingId])
 }
 
 model AuctionWatchlist {
@@ -870,6 +879,9 @@ model MarketingConsent {
   optedInAt   DateTime?
   optedOutAt  DateTime?
   unsubToken  String    @unique @default(cuid())
+  /// SHA-256 a double opt-in megerősítő tokenről.
+  confirmTokenHash String? @unique
+  confirmTokenExpiresAt DateTime?
   /// Vendég checkout welcome 10% – e-mailhez kötve, hogy ne lehessen újra.
   hasRedeemedWelcomeCoupon Boolean @default(false)
   createdAt   DateTime  @default(now())
@@ -952,7 +964,7 @@ model Order {
   refundStatus      String?
   cancelRequestedAt DateTime?
   userId             String?
-  user              User?    @relation(fields: [userId], references: [id])
+  user              User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   /// Ponttal fizetett összeg (Ft) – ajándék + aktivitási pont együtt.
   pointsDiscountHuf Int      @default(0)
   /// Levont pontok száma (checkout mentés).
@@ -1028,6 +1040,9 @@ model PaymentTransaction {
   currency    String
   /// Provider-oldali referencia (pl. Stripe PaymentIntent id) – unique a dupla webhook ellen.
   providerRef String?  @unique
+  /// Stripe Checkout session id + URL a vegyes kosár láncolt fizetéséhez.
+  checkoutSessionId String?
+  checkoutUrl       String?
   createdAt   DateTime @default(now())
 
   @@index([orderId])
@@ -1079,6 +1094,8 @@ model Admin {
   /// Újrapárosítás: az új secret addig itt van, amíg a verify-setup meg nem erősíti.
   pendingTotpSecret      String?
   isTwoFactorEnabled     Boolean   @default(false)
+  /// Utolsó elfogadott TOTP időlépés – ugyanaz a kód nem használható újra.
+  lastTotpStep           Int?
   /// Következő belépéshez új ADMIN_API_KEY kell (a régi fingerprintdel a login elutasított).
   mustChangeKey          Boolean   @default(false)
   /// SHA-256 hex az aktuálisan elfogadott ADMIN_API_KEY-ről (nem a nyers kulcs).

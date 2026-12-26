@@ -8,7 +8,7 @@ const isAdminResetTokenExpired = vi.fn()
 const resetTokenMatches = vi.fn()
 const clearAdminResetToken = vi.fn()
 const getAdminTwoFactorState = vi.fn()
-const verifyTotpCode = vi.fn()
+const consumeAdminTotpCode = vi.fn()
 const normalizeTotpCode = vi.fn()
 const hashAdminPassword = vi.fn()
 const validateAdminPassword = vi.fn()
@@ -37,11 +37,12 @@ vi.mock('@/lib/admin-password-reset', () => ({
 
 vi.mock('@/lib/admin-2fa', () => ({
   getAdminTwoFactorState: () => getAdminTwoFactorState(),
+  consumeAdminTotpCode: (...args: unknown[]) => consumeAdminTotpCode(...args),
 }))
 
 vi.mock('@/lib/admin-totp', () => ({
   normalizeTotpCode: (value: unknown) => normalizeTotpCode(value),
-  verifyTotpCode: (...args: unknown[]) => verifyTotpCode(...args),
+  consumeAdminTotpCode: (...args: unknown[]) => consumeAdminTotpCode(...args),
 }))
 
 vi.mock('@/lib/admin-password', () => ({
@@ -111,7 +112,7 @@ describe('POST /api/admin/reset/confirm', () => {
   })
 
   it('rejects confirm when TOTP is wrong without consuming the token', async () => {
-    verifyTotpCode.mockResolvedValue(false)
+    consumeAdminTotpCode.mockResolvedValue(false)
     const { POST } = await import('@/app/api/admin/reset/confirm/route')
     const res = await POST(
       confirmRequest({ token: 'raw-token', password: 'CorrectHorse1', totpCode: '000000' })
@@ -122,13 +123,13 @@ describe('POST /api/admin/reset/confirm', () => {
   })
 
   it('sets the password, bumps session epoch, and requires TOTP', async () => {
-    verifyTotpCode.mockResolvedValue(true)
+    consumeAdminTotpCode.mockResolvedValue(true)
     const { POST } = await import('@/app/api/admin/reset/confirm/route')
     const res = await POST(
       confirmRequest({ token: 'raw-token', password: 'CorrectHorse1', totpCode: '123456' })
     )
     expect(res.status).toBe(200)
-    expect(verifyTotpCode).toHaveBeenCalledWith('SECRET', '123456')
+    expect(consumeAdminTotpCode).toHaveBeenCalledWith('SECRET', '123456')
     expect(prismaUpdate).toHaveBeenCalled()
     expect(bumpAdminSessionEpoch).toHaveBeenCalled()
     expect(rateLimit).toHaveBeenCalledWith(expect.anything(), { preset: 'adminResetConfirm' })

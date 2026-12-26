@@ -4,9 +4,8 @@ import { requireAdminPermission } from '@/lib/admin-auth'
 import { buildVariantsCsv } from '@/lib/shop-variants-csv'
 
 export async function GET() {
-  if (!(await requireAdminPermission('products:read'))) {
-    return NextResponse.json({ error: 'forbidden' }, { status: 403 })
-  }
+  const gate = await requireAdminPermission('products:read')
+  if (!gate.ok) return gate.response
   if (!isDbConfigured()) {
     return new NextResponse(buildVariantsCsv([]), {
       headers: {

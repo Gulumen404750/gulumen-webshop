@@ -377,16 +377,28 @@ export function CreateAuctionWizard() {
           : undefined,
       }),
     })
-    } finally {
+    } catch {
       publishInFlightRef.current = false
       setPublishing(false)
+      setError('publish_failed')
+      return
     }
-    const data: {
+    let data: {
       error?: string
       wizardStep?: number
       field?: AuctionListingProductField
       listing?: { id: string }
-    } = await res.json()
+    }
+    try {
+      data = await res.json()
+    } catch {
+      publishInFlightRef.current = false
+      setPublishing(false)
+      setError('publish_failed')
+      return
+    }
+    publishInFlightRef.current = false
+    setPublishing(false)
     if (!res.ok) {
       const code = data.error ?? 'publish_failed'
       const target =

@@ -38,12 +38,24 @@ export function normalizeTotpCode(code: unknown): string | null {
 }
 
 export async function verifyTotpCode(secret: string, token: string): Promise<boolean> {
+  const result = await verifyTotpCodeDetailed(secret, token)
+  return result.valid
+}
+
+export async function verifyTotpCodeDetailed(
+  secret: string,
+  token: string
+): Promise<{ valid: boolean; step: number | null }> {
   const result = await verify({
     secret,
     token,
     epochTolerance: EPOCH_TOLERANCE_SEC,
   })
-  return result.valid === true
+  if (result.valid !== true) return { valid: false, step: null }
+  const extra = result as { epoch?: number; delta?: number }
+  const epoch = typeof extra.epoch === 'number' ? extra.epoch : Math.floor(Date.now() / 1000)
+  const delta = typeof extra.delta === 'number' ? extra.delta : 0
+  return { valid: true, step: Math.floor(epoch / 30) + delta }
 }
 
 export async function generateTotpCode(secret: string): Promise<string> {

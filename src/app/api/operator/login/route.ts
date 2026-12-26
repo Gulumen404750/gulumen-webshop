@@ -70,6 +70,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: captcha.error }, { status: 400 })
   }
 
+  const usernameHint = typeof body.username === 'string' ? body.username.trim().toLowerCase() : ''
+  const existingUserLock = usernameHint
+    ? await getAdminLoginLockout(new Request(request.url, { headers: { 'x-real-ip': `user:${usernameHint}` } }))
+    : { locked: false as const }
+  if (existingUserLock.locked) {
+    return NextResponse.json(
+      {
+        error: 'Túl sok hibás belépés. Próbáld újra 15 perc múlva.',
+        locked: true,
+        retryAfterSec: existingUserLock.retryAfterSec,
+      },
+      { status: 429, headers: { 'Retry-After': String(existingUserLock.retryAfterSec) } }
+    )
+  }
+
   const existingLock = await getAdminLoginLockout(request)
   if (existingLock.locked) {
     await logAdminAction({
@@ -109,6 +124,11 @@ export async function POST(request: Request) {
       )
     }
     const lock = await recordAdminLoginFailure(request)
+    if (usernameHint) {
+      await recordAdminLoginFailure(
+        new Request(request.url, { headers: { 'x-real-ip': `user:${usernameHint}` } })
+      )
+    }
     const limit = await rateLimit(request, { preset: 'adminLogin' })
     await logAdminAction({
       action: 'operator_login',
@@ -136,6 +156,11 @@ export async function POST(request: Request) {
   }
 
   await clearAdminLoginLockout(request)
+  if (usernameHint) {
+    await clearAdminLoginLockout(
+      new Request(request.url, { headers: { 'x-real-ip': `user:${usernameHint}` } })
+    )
+  }
   const actor = loginActor.actor
   const token = await createAdminSessionToken(actor)
   await recordAdminLoginFingerprintSafe(request)

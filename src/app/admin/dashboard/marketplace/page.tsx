@@ -5,6 +5,11 @@ import { getMarketplaceFeeConfig } from '@/lib/marketplace-fees'
 export const dynamic = 'force-dynamic'
 
 export default async function AdminMarketplacePage() {
+  const { requireAdminPermission } = await import('@/lib/admin-auth')
+  const gate = await requireAdminPermission('dashboard:read')
+  if (!gate.ok) {
+    return <p className="text-muted">Nincs jogosultság.</p>
+  }
   if (!isDbConfigured()) {
     return <p className="text-muted">DATABASE_URL szükséges.</p>
   }

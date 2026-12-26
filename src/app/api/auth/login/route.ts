@@ -102,13 +102,20 @@ export async function POST(request: Request) {
       if (lock.locked) {
         return tooManyResponse({ locked: true, retryAfterSec: lock.retryAfterSec })
       }
+      await new Promise((resolve) => setTimeout(resolve, 250))
       return NextResponse.json(
-        { error: 'Ehhez a fiókhoz Google-lel jelentkezz be.' },
+        { error: 'Hibás e-mail vagy jelszó' },
         { status: 401 }
       )
     }
 
     const ok = await bcrypt.compare(password, user.passwordHash)
+    if (ok && !user.emailVerifiedAt) {
+      return NextResponse.json(
+        { error: 'Erősítsd meg az e-mail címed a belépés előtt.', code: 'email_unverified' },
+        { status: 403 }
+      )
+    }
     if (!ok) {
       await loginRateLimitRecordFailure(request)
       const lock = await recordUserLoginFailure({
@@ -120,6 +127,7 @@ export async function POST(request: Request) {
       if (lock.locked) {
         return tooManyResponse({ locked: true, retryAfterSec: lock.retryAfterSec })
       }
+      await new Promise((resolve) => setTimeout(resolve, 250 + Math.min(lock.justLocked ? 0 : 150, 400)))
       return NextResponse.json(
         { error: 'Hibás e-mail vagy jelszó' },
         { status: 401 }

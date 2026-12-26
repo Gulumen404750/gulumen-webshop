@@ -3,6 +3,20 @@ import { parseChatTextParts } from '@/lib/chat-message-format'
 
 export const VOICE_GREETING_HU = 'Helló, Guluman vagyok. Miben segíthetek?'
 
+export const VOICE_GREETING: Record<Locale, string> = {
+  hu: VOICE_GREETING_HU,
+  en: 'Hello, I am Guluman. How can I help?',
+  de: 'Hallo, ich bin Guluman. Wie kann ich helfen?',
+  ro: 'Salut, sunt Guluman. Cu ce te pot ajuta?',
+}
+
+export function voiceGreetingForLocale(locale: Locale | string | null | undefined): string {
+  if (locale === 'en' || locale === 'de' || locale === 'ro' || locale === 'hu') {
+    return VOICE_GREETING[locale]
+  }
+  return VOICE_GREETING_HU
+}
+
 const SPEECH_LANG: Record<Locale, string> = {
   hu: 'hu-HU',
   en: 'en-US',

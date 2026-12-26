@@ -20,6 +20,7 @@ import { GiftPointClaimForm } from '@/components/GiftPointClaimForm'
 import { ProfileAvatarPicker } from '@/components/ProfileAvatarPicker'
 import { ProfileAiTrainingPrivacy } from '@/components/ProfileAiTrainingPrivacy'
 import { localeNoticeText, type LocaleNotice } from '@/lib/locale-notice'
+import { safeInternalPath } from '@/lib/safe-internal-path'
 
 function NameProfileSection() {
   const { t } = useLocale()
@@ -271,9 +272,7 @@ export default function ProfilePage() {
     const result = await login(email.trim(), password)
     if (result.ok) {
       const params = new URLSearchParams(window.location.search)
-      const nextRaw = params.get('next')
-      const next =
-        nextRaw && nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '/'
+      const next = safeInternalPath(params.get('next'), '/')
       router.push(next)
     } else if (result.error === 'account_locked') {
       setLoginError({ key: 'profile.authErrorAccountLocked' })
@@ -287,11 +286,7 @@ export default function ProfilePage() {
     const params = new URLSearchParams(
       typeof window !== 'undefined' ? window.location.search : ''
     )
-    const nextRaw = params.get('next')
-    const nextPath =
-      nextRaw && nextRaw.startsWith('/') && !nextRaw.startsWith('//')
-        ? nextRaw
-        : '/profil'
+    const nextPath = safeInternalPath(params.get('next'), '/profil')
     await loginWithGoogle({
       callbackUrl:
         typeof window !== 'undefined'
@@ -305,8 +300,10 @@ export default function ProfilePage() {
     if (!authChecked || !isLoggedIn) return
     const params = new URLSearchParams(window.location.search)
     const nextRaw = params.get('next')
-    if (!nextRaw || !nextRaw.startsWith('/') || nextRaw.startsWith('//')) return
-    router.replace(nextRaw)
+    if (!nextRaw) return
+    const next = safeInternalPath(nextRaw, '')
+    if (!next) return
+    router.replace(next)
   }, [authChecked, isLoggedIn, router])
 
   if (isLoggedIn) {
@@ -407,6 +404,11 @@ export default function ProfilePage() {
         {loginError && (
           <p className="text-red-600 text-sm">{localeNoticeText(t, loginError)}</p>
         )}
+        <p className="text-sm">
+          <a href="/elfelejtett-jelszo" className="text-accent hover:underline">
+            Elfelejtett jelszó
+          </a>
+        </p>
         <button
           type="submit"
           className="w-full py-3 px-4 bg-accent text-white font-heading font-semibold rounded-lg hover:opacity-90 transition-opacity"
