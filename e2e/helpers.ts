@@ -78,8 +78,7 @@ export async function logoutUser(page: Page): Promise<void> {
   await page.goto('/profil')
   await dismissDealPopup(page)
   await page.getByRole('button', { name: 'Kijelentkezés' }).click()
-  await page.waitForURL('**/api/auth/signout**')
-  await page.getByRole('button', { name: /sign out|kijelentkezés/i }).click()
+  // AL-38: a kijelentkezés nem visz a NextAuth megerősítő oldalra, hanem a kezdőlapra.
   await page.waitForURL(/\/(\?.*)?$/)
 }
 
