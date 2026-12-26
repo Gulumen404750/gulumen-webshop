@@ -8,12 +8,13 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-type Ctx = { params: { id: string } }
+type Ctx = { params: Promise<{ id: string }> }
 
 export async function PATCH(request: Request, { params }: Ctx) {
   const gate = await requireAdminPermission('settings:write')
   if (!gate.ok) return gate.response
 
+  const { id } = await params
   let body: { action?: string; note?: string }
   try {
     body = await request.json()
@@ -23,7 +24,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
 
   const action = body.action ?? 'approve'
   if (action === 'archive') {
-    const entry = await deleteKnowledgeEntry(params.id, gate.actor.id)
+    const entry = await deleteKnowledgeEntry(id, gate.actor.id)
     return NextResponse.json({ entry })
   }
 
@@ -35,7 +36,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
         : KNOWLEDGE_STATUS.pendingReview
 
   const entry = await setKnowledgeEntryStatus({
-    id: params.id,
+    id,
     status,
     actorUserId: gate.actor.id,
     note: body.note,

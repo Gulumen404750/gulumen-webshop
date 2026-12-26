@@ -13,24 +13,25 @@ const patchSchema = z.object({
   active: z.boolean().optional(),
 })
 
-type Params = { params: { id: string; variantId: string } }
+type Params = { params: Promise<{ id: string; variantId: string }> }
 
 export async function PATCH(request: Request, { params }: Params) {
   const gate = await requireAdminPermission('products:write')
   if (!gate.ok) return gate.response
   if (!isDbConfigured()) return NextResponse.json({ error: 'db_not_configured' }, { status: 503 })
 
+  const { id, variantId } = await params
   const body = await request.json().catch(() => null)
   const parsed = patchSchema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: 'validation' }, { status: 400 })
 
   const existing = await prisma.shopProductVariant.findFirst({
-    where: { id: params.variantId, productId: params.id },
+    where: { id: variantId, productId: id },
   })
   if (!existing) return NextResponse.json({ error: 'not_found' }, { status: 404 })
 
   const variant = await prisma.shopProductVariant.update({
-    where: { id: params.variantId },
+    where: { id: variantId },
     data: parsed.data,
   })
   return NextResponse.json({ variant })
@@ -41,11 +42,12 @@ export async function DELETE(_request: Request, { params }: Params) {
   if (!gate.ok) return gate.response
   if (!isDbConfigured()) return NextResponse.json({ error: 'db_not_configured' }, { status: 503 })
 
+  const { id, variantId } = await params
   const existing = await prisma.shopProductVariant.findFirst({
-    where: { id: params.variantId, productId: params.id },
+    where: { id: variantId, productId: id },
   })
   if (!existing) return NextResponse.json({ error: 'not_found' }, { status: 404 })
 
-  await prisma.shopProductVariant.delete({ where: { id: params.variantId } })
+  await prisma.shopProductVariant.delete({ where: { id: variantId } })
   return NextResponse.json({ ok: true })
 }

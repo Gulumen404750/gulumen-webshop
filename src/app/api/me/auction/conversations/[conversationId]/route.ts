@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma'
 /** Harmadik fél ne férjen a beszélgetés metaadataihoz sem. */
 export async function GET(
   request: Request,
-  { params }: { params: { conversationId: string } }
+  { params }: { params: Promise<{ conversationId: string }> }
 ) {
   if (!(await isAuctionE2eMessagingLive())) {
     return NextResponse.json({ error: 'messaging_not_live' }, { status: 503 })
@@ -17,7 +17,8 @@ export async function GET(
   const userId = await resolveSessionUserId(session)
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
-  const conv = await findAuctionConversationForUser(params.conversationId, userId)
+  const { conversationId } = await params
+  const conv = await findAuctionConversationForUser(conversationId, userId)
   if (!conv) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
   const meta = await prisma.auctionDirectConversation.findUnique({

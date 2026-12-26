@@ -3,9 +3,10 @@ import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { purchaseFixedPriceListing } from '@/lib/auction-service'
 import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 
-type Params = { params: { id: string } }
+type Params = { params: Promise<{ id: string }> }
 
 export async function POST(request: Request, { params }: Params) {
+  const { id } = await params
   const closed = await blockAuctionWritesWhenClosed(request)
   if (closed) return closed
   const session = await getSession(request)
@@ -18,7 +19,7 @@ export async function POST(request: Request, { params }: Params) {
     crypto.randomUUID()
 
   const result = await purchaseFixedPriceListing({
-    listingId: params.id,
+    listingId: id,
     buyerUserId: userId,
     idempotencyKey,
   })

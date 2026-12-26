@@ -9,7 +9,7 @@ import { AuctionSellerProfileRatingPanel } from '@/components/auction/AuctionSel
 import { AuctionListingCard } from '@/components/auction/AuctionListingCard'
 import { CalendarDays, ShoppingBag, Star } from 'lucide-react'
 
-type Props = { params: { profileId: string } }
+type Props = { params: Promise<{ profileId: string }> }
 
 function starRow(stars: number): string {
   return '★'.repeat(Math.min(5, Math.max(0, Math.round(stars)))).padEnd(5, '☆')
@@ -23,7 +23,8 @@ function sellerMonogram(name: string): string {
 }
 
 export default async function AuctionSellerPublicPage({ params }: Props) {
-  const profile = await getPublicSellerProfile(params.profileId)
+  const { profileId } = await params
+  const profile = await getPublicSellerProfile(profileId)
   if (!profile) notFound()
 
   const locale = await getServerLocale()

@@ -7,7 +7,7 @@ import { findAuctionConversationForUser } from '@/lib/auction-direct-messaging'
 /** Csak olyan felhasználó kulcsa, akivel van (vagy lehet) beszélgetésed. */
 export async function GET(
   request: Request,
-  { params }: { params: { userId: string } }
+  { params }: { params: Promise<{ userId: string }> }
 ) {
   if (!(await isAuctionE2eMessagingLive())) {
     return NextResponse.json({ error: 'messaging_not_live' }, { status: 503 })
@@ -18,7 +18,7 @@ export async function GET(
   if (!me) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   if (!isDbConfigured()) return NextResponse.json({ error: 'db_not_configured' }, { status: 503 })
 
-  const targetUserId = params.userId
+  const { userId: targetUserId } = await params
   if (targetUserId === me) {
     return NextResponse.json({ error: 'self' }, { status: 400 })
   }

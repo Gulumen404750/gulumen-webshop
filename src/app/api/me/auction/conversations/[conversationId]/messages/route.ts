@@ -14,7 +14,7 @@ const postSchema = z.object({
 
 export async function GET(
   request: Request,
-  { params }: { params: { conversationId: string } }
+  { params }: { params: Promise<{ conversationId: string }> }
 ) {
   if (!(await isAuctionE2eMessagingLive())) {
     return NextResponse.json({ error: 'messaging_not_live' }, { status: 503 })
@@ -24,14 +24,15 @@ export async function GET(
   const userId = await resolveSessionUserId(session)
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
-  const messages = await listAuctionConversationMessages(params.conversationId, userId)
+  const { conversationId } = await params
+  const messages = await listAuctionConversationMessages(conversationId, userId)
   if (!messages) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
   return NextResponse.json({ messages })
 }
 
 export async function POST(
   request: Request,
-  { params }: { params: { conversationId: string } }
+  { params }: { params: Promise<{ conversationId: string }> }
 ) {
   if (!(await isAuctionE2eMessagingLive())) {
     return NextResponse.json({ error: 'messaging_not_live' }, { status: 503 })
@@ -41,12 +42,13 @@ export async function POST(
   const userId = await resolveSessionUserId(session)
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
+  const { conversationId } = await params
   const body = await request.json().catch(() => null)
   const parsed = postSchema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: 'validation' }, { status: 400 })
 
   const result = await postAuctionDirectMessage({
-    conversationId: params.conversationId,
+    conversationId,
     senderUserId: userId,
     ciphertext: parsed.data.ciphertext,
     iv: parsed.data.iv,

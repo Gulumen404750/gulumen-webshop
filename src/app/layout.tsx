@@ -91,7 +91,11 @@ export default async function RootLayout({
   return (
     <html lang={htmlLang} className={`${poppins.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }}
+        />
         <HreflangLinks />
       </head>
       <body className="relative isolate min-h-screen flex flex-col font-body">

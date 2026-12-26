@@ -16,14 +16,15 @@ const createSchema = z.object({
   active: z.boolean().optional(),
 })
 
-type Params = { params: { id: string } }
+type Params = { params: Promise<{ id: string }> }
 
 export async function GET(_request: Request, { params }: Params) {
   const gate = await requireAdminPermission('products:read')
   if (!gate.ok) return gate.response
   if (!isDbConfigured()) return NextResponse.json({ variants: [] })
+  const { id } = await params
   const variants = await prisma.shopProductVariant.findMany({
-    where: { productId: params.id },
+    where: { productId: id },
     orderBy: { size: 'asc' },
   })
   const enriched = variants.map((v) => ({
@@ -41,6 +42,7 @@ export async function POST(request: Request, { params }: Params) {
   if (!gate.ok) return gate.response
   if (!isDbConfigured()) return NextResponse.json({ error: 'db_not_configured' }, { status: 503 })
 
+  const { id } = await params
   const body = await request.json().catch(() => null)
   const parsed = createSchema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: 'validation' }, { status: 400 })
@@ -48,12 +50,12 @@ export async function POST(request: Request, { params }: Params) {
   const sku = normalizeProductSku(parsed.data.sku)
   if (!sku || !isValidProductSku(sku)) return NextResponse.json({ error: 'invalid_sku' }, { status: 400 })
 
-  const product = await prisma.product.findUnique({ where: { id: params.id }, select: { id: true } })
+  const product = await prisma.product.findUnique({ where: { id }, select: { id: true } })
   if (!product) return NextResponse.json({ error: 'not_found' }, { status: 404 })
 
   const variant = await prisma.shopProductVariant.create({
     data: {
-      productId: params.id,
+      productId: id,
       sku,
       size: parsed.data.size ?? null,
       label: parsed.data.label ?? null,
