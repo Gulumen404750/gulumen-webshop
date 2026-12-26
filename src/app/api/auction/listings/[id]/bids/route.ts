@@ -4,9 +4,10 @@ import { placeAuctionBid } from '@/lib/auction-service'
 import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 import { auctionBidErrorBody } from '@/lib/auction-bid-user-message'
 
-type Params = { params: { id: string } }
+type Params = { params: Promise<{ id: string }> }
 
 export async function POST(request: Request, { params }: Params) {
+  const { id } = await params
   const closed = await blockAuctionWritesWhenClosed(request)
   if (closed) return closed
   const session = await getSession(request)
@@ -36,13 +37,13 @@ export async function POST(request: Request, { params }: Params) {
   let result
   try {
     result = await placeAuctionBid({
-      listingId: params.id,
+      listingId: id,
       bidderUserId: userId,
       amountHuf,
       idempotencyKey,
     })
   } catch (err) {
-    console.error('placeAuctionBid', params.id, err)
+    console.error('placeAuctionBid', id, err)
     return NextResponse.json(auctionBidErrorBody('bid_storage_failed'), { status: 500 })
   }
   if (!result.ok) {

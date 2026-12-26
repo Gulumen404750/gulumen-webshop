@@ -141,6 +141,8 @@ export function AdminShopVariantsEditor({ productId }: Props) {
 function CsvLinks() {
   return (
     <p className="flex gap-3 text-sm">
+      {/* API fájlletöltés, nem App Router oldal. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a href="/api/admin/products/variants/export" className="text-accent underline">
         CSV export
       </a>

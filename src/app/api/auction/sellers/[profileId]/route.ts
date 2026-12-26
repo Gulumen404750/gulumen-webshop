@@ -5,9 +5,10 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(
   _request: Request,
-  { params }: { params: { profileId: string } }
+  { params }: { params: Promise<{ profileId: string }> }
 ) {
-  const profile = await getPublicSellerProfile(params.profileId)
+  const { profileId } = await params
+  const profile = await getPublicSellerProfile(profileId)
   if (!profile) return NextResponse.json({ error: 'not_found' }, { status: 404 })
   const { userId: _u, ...publicProfile } = profile
   return NextResponse.json({ profile: publicProfile })

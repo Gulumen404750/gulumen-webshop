@@ -5,23 +5,25 @@ import { AuctionSearchToolbar } from '@/components/auction/AuctionSearchToolbar'
 import { AuctionCategoryStrip } from '@/components/auction/AuctionCategoryStrip'
 import { getServerLocale } from '@/lib/server-locale'
 
-type Props = {
-  searchParams: {
-    q?: string
-    sort?: string
-    category?: string
-    brand?: string
-    size?: string
-    color?: string
-    material?: string
-    condition?: string
-    categoryNodeId?: string
-    minPrice?: string
-    maxPrice?: string
-  }
+type SearchParams = {
+  q?: string
+  sort?: string
+  category?: string
+  brand?: string
+  size?: string
+  color?: string
+  material?: string
+  condition?: string
+  categoryNodeId?: string
+  minPrice?: string
+  maxPrice?: string
 }
 
-function parseFilters(params: Props['searchParams']) {
+type Props = {
+  searchParams: Promise<SearchParams>
+}
+
+function parseFilters(params: SearchParams) {
   const min = params.minPrice ? Number(params.minPrice) : undefined
   const max = params.maxPrice ? Number(params.maxPrice) : undefined
   return {
@@ -39,9 +41,10 @@ function parseFilters(params: Props['searchParams']) {
 
 export default async function AuctionSearchPage({ searchParams }: Props) {
   const locale = await getServerLocale()
-  const q = searchParams.q?.trim() ?? ''
-  const sort = searchParams.sort ?? ''
-  const filters = parseFilters(searchParams)
+  const resolvedSearchParams = await searchParams
+  const q = resolvedSearchParams.q?.trim() ?? ''
+  const sort = resolvedSearchParams.sort ?? ''
+  const filters = parseFilters(resolvedSearchParams)
 
   let listings =
     q.length > 0

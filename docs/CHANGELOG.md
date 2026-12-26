@@ -2,6 +2,13 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-26 (Audit MA-12 / H-10 – Next.js 15.5.31)
+
+- Next.js `14.2.35` → `15.5.31` (Maintenance LTS). `eslint-config-next` ugyanerre a verzióra. React 18, next-auth v4 és `@sentry/nextjs` 8 maradt.
+- App Router `params` / `searchParams` Promise-ra állítva a maradék aukciós és admin route-okon. `serverExternalPackages` a Next 15 stabil neve.
+- Next 15 lint: belső oldalhivatkozások `Link`, API CSV letöltés és global-error natív `<a>` maradt. CSP nonce hydration figyelmeztetés `suppressHydrationWarning`.
+- Next 16 kimaradt: middleware→proxy, `next lint` törlés, Sentry 8 peer csak Next 15-ig. Draft PR az alacsony audit ágra, merge és deploy nélkül.
+
 ## 2026-12-26 (Audit 4. rész – alacsony súlyú javítások)
 
 - Open redirect, cron POST auth, chat IP só, TOTP replay, admin RBAC, panasz tulajdon, CSV parser, UI hibakezelés.

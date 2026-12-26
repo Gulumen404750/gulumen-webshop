@@ -66,6 +66,8 @@ export function MarketplaceAdminPanel({ initialFees }: { initialFees: Fees }) {
         {msg && <p className="text-sm text-muted">{msg}</p>}
         <p className="text-xs text-muted">
           CSV:{' '}
+          {/* API fájlletöltés, nem App Router oldal. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/api/admin/products/variants/export" className="underline">
             shop változat export
           </a>

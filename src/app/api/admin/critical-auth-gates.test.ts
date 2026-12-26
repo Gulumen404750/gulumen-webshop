@@ -69,7 +69,7 @@ describe('critical admin routes refuse unauthenticated callers', () => {
 
   it('blocks product variant list/create without a valid admin gate', async () => {
     const { GET, POST } = await import('./products/[id]/variants/route')
-    const params = { params: { id: 'prod_1' } }
+    const params = { params: Promise.resolve({ id: 'prod_1' }) }
     expect((await GET(new Request('http://localhost/api/admin/products/prod_1/variants'), params)).status).toBe(
       401
     )
@@ -89,7 +89,7 @@ describe('critical admin routes refuse unauthenticated callers', () => {
 
   it('blocks product variant patch/delete without a valid admin gate', async () => {
     const { PATCH, DELETE } = await import('./products/[id]/variants/[variantId]/route')
-    const params = { params: { id: 'prod_1', variantId: 'var_1' } }
+    const params = { params: Promise.resolve({ id: 'prod_1', variantId: 'var_1' }) }
     expect(
       (
         await PATCH(

@@ -15,6 +15,6 @@ describe('auction listing publish i18n wiring', () => {
   it('detail page localizes title and description', () => {
     expect(detail).toContain('getLocalizedAuctionListingFields')
     expect(detail).toContain('AuctionListingTranslationBanner')
-    expect(detail).toContain("searchParams.view === 'original'")
+    expect(detail).toContain("view === 'original'")
   })
 })

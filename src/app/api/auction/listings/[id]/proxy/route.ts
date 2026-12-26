@@ -4,9 +4,10 @@ import { setAuctionAutoBid } from '@/lib/auction-service'
 import { blockAuctionWritesWhenClosed } from '@/lib/auction-api-guard'
 import { auctionBidErrorBody } from '@/lib/auction-bid-user-message'
 
-type Params = { params: { id: string } }
+type Params = { params: Promise<{ id: string }> }
 
 export async function PUT(request: Request, { params }: Params) {
+  const { id } = await params
   const closed = await blockAuctionWritesWhenClosed(request)
   if (closed) return closed
   const session = await getSession(request)
@@ -27,12 +28,12 @@ export async function PUT(request: Request, { params }: Params) {
   let result
   try {
     result = await setAuctionAutoBid({
-      listingId: params.id,
+      listingId: id,
       userId,
       maxAmountHuf,
     })
   } catch (err) {
-    console.error('setAuctionAutoBid', params.id, err)
+    console.error('setAuctionAutoBid', id, err)
     return NextResponse.json(auctionBidErrorBody('bid_storage_failed'), { status: 500 })
   }
   if (!result.ok) {

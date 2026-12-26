@@ -5,7 +5,7 @@ Végső állapot: `docs/FINAL_AUDIT.md` (2026-12-05).
 
 ## Stack
 
-- Next.js 14 App Router, TypeScript, Tailwind
+- Next.js 15.5 App Router, TypeScript, Tailwind
 - PostgreSQL + Prisma (`prisma/schema.prisma`, ~60 migráció)
 - API: `src/app/api/**` (~113 route handler)
 - Teszt: Vitest (~176 fájl), Playwright `e2e/`

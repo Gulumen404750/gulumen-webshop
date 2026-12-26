@@ -21,10 +21,11 @@ import {
   buildAuctionListingLivePublic,
   buildAuctionListingLiveViewer,
 } from '@/lib/auction-listing-live'
-type Props = { params: { id: string }; searchParams: { view?: string } }
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ view?: string }> }
 
 export default async function AuctionDetailPage({ params, searchParams }: Props) {
-  const listing = await getAuctionListingPublic(params.id)
+  const { id } = await params
+  const listing = await getAuctionListingPublic(id)
   if (!listing) notFound()
 
   const locale = await getServerLocale()
@@ -37,7 +38,8 @@ export default async function AuctionDetailPage({ params, searchParams }: Props)
     },
     locale
   )
-  const forceOriginal = searchParams.view === 'original'
+  const { view } = await searchParams
+  const forceOriginal = view === 'original'
   const displayTitle = forceOriginal || !localized.translated ? listing.originalTitle : localized.title
   const displayDescription =
     forceOriginal || !localized.translated ? listing.originalDescription : localized.description

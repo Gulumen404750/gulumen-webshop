@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 
 /**
- * Gyökér layout hiba – Next 14-en is működik, Next főverzióváltás nélkül.
+ * Gyökér layout hiba – teljes dokumentum-újratöltés a kezdőlapra, mert a router itt már nem megbízható.
  * A Sentry csak DSN mellett töltődik; a capture hiba nem törheti az oldalt.
  */
 export default function GlobalError({
@@ -55,6 +55,8 @@ export default function GlobalError({
         >
           Újrapróbálás
         </button>
+        {/* A gyökér layout hibája után a kliens router nem megbízható, ezért natív navigáció kell. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/" style={{ marginTop: 16 }}>
           Vissza a kezdőlapra
         </a>

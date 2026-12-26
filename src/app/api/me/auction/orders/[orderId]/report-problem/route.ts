@@ -5,7 +5,7 @@ import { isDbConfigured } from '@/lib/prisma'
 
 export async function POST(
   request: Request,
-  { params }: { params: { orderId: string } }
+  { params }: { params: Promise<{ orderId: string }> }
 ) {
   const session = await getSession(request)
   if (!session) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
@@ -13,9 +13,10 @@ export async function POST(
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   if (!isDbConfigured()) return NextResponse.json({ error: 'db_not_configured' }, { status: 503 })
 
+  const { orderId } = await params
   const body = await request.json().catch(() => ({}))
   const note = typeof body?.note === 'string' ? body.note.slice(0, 2000) : ''
-  const result = await reportAuctionReceiptProblem(params.orderId, userId, note)
+  const result = await reportAuctionReceiptProblem(orderId, userId, note)
   if (!result.ok) {
     const status = result.code === 'not_found' ? 404 : 409
     return NextResponse.json({ error: result.code }, { status })

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma, isDbConfigured } from '@/lib/prisma'
 
-type RouteParams = { params: { orderId: string } }
+type RouteParams = { params: Promise<{ orderId: string }> }
 
 /** Rendelés legutóbbi CoinGate kriptó fizetési állapota (nyilvános, order id alapján). */
 export async function GET(_request: Request, { params }: RouteParams) {
@@ -9,7 +9,8 @@ export async function GET(_request: Request, { params }: RouteParams) {
     return NextResponse.json({ error: 'Adatbázis nincs konfigurálva.' }, { status: 503 })
   }
 
-  const orderId = params.orderId?.trim()
+  const { orderId: rawOrderId } = await params
+  const orderId = rawOrderId?.trim()
   if (!orderId) {
     return NextResponse.json({ error: 'Hiányzó orderId.' }, { status: 400 })
   }

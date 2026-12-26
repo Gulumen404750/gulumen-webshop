@@ -63,3 +63,4 @@ Részletes gap lista: `docs/SZALLITAS_INGYENES_ES_INTEGRACIO_HU.md`, `docs/SHIPP
 | `/account` | MISSING | `/profil` él |
 | AI chat | PARTIAL | `api/chat`, költség limit admin |
 | Értesítések (auction) | MISSING | — |
+| Next.js keretrendszer | COMPLETE | `next@15.5.31` Maintenance LTS; React 18; Next 16 nyitott (Sentry 8 / middleware) |
