@@ -51,7 +51,7 @@ export function ShippingLabelCard({ order }: { order: ShippingLabelOrder }) {
         <div className="min-w-0">
           <p className="text-[10px] uppercase tracking-wide text-neutral-600">Feladó</p>
           <p className="text-base font-bold">Gulumen</p>
-          <p>gulumen.hu</p>
+          <p>www.gulumen.com</p>
           <p>postmaster@gulumen.com</p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-2">

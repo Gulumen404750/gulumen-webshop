@@ -1,7 +1,8 @@
 import type { Product } from '@/lib/data'
 import { getProductDescription } from '@/lib/data'
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu'
+const BASE_URL = getPublicSiteUrl()
 const BRAND = 'Gulumen'
 
 function escapeXml(text: string): string {

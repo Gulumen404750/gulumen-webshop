@@ -4,6 +4,7 @@
 
 import { createHash, randomBytes } from 'crypto'
 import { prisma, isDbConfigured } from '@/lib/prisma'
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
 const CONFIRM_TTL_MS = 48 * 60 * 60 * 1000
 const PROVEN_MARKETING_SOURCES = new Set(['registration', 'newsletter', 'checkout'])
@@ -321,7 +322,7 @@ export async function unsubscribeByToken(
 
 export function marketingUnsubscribeUrl(unsubToken: string | null | undefined): string | null {
   if (!unsubToken) return null
-  const base = process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu'
+  const base = getPublicSiteUrl()
   return `${base}/api/newsletter/unsubscribe?token=${encodeURIComponent(unsubToken)}`
 }
 

@@ -36,12 +36,6 @@ export default function HomePageClient({
     { q: t('home.faq4q'), a: t('home.faq4a') },
   ]
 
-  const reviews = [
-    { name: t('home.review1name'), text: t('home.review1text'), stars: 5 },
-    { name: t('home.review2name'), text: t('home.review2text'), stars: 5 },
-    { name: t('home.review3name'), text: t('home.review3text'), stars: 5 },
-  ]
-
   return (
     <>
       {/* Hero */}
@@ -142,28 +136,6 @@ export default function HomePageClient({
                 <h3 className="font-heading font-semibold text-foreground">{item.title}</h3>
                 <p className="mt-2 text-sm text-muted leading-relaxed">{item.text}</p>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Vélemények */}
-      <section className="py-16 lg:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground text-center mb-12">
-            {t('home.reviewsTitle')}
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {reviews.map((r) => (
-              <blockquote key={r.name} className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)]">
-                <div className="flex gap-0.5 mb-3" aria-hidden>
-                  {Array.from({ length: r.stars }).map((_, i) => (
-                    <span key={i} className="text-amber-400">★</span>
-                  ))}
-                </div>
-                <p className="text-foreground leading-relaxed">&ldquo;{r.text}&rdquo;</p>
-                <footer className="mt-4 text-sm font-medium text-muted">— {r.name}</footer>
-              </blockquote>
             ))}
           </div>
         </div>

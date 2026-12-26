@@ -21,8 +21,9 @@ import {
   DEFAULT_SUPPORT_INBOX,
 } from './support-email'
 import { buildGulumenEmailLogoHeader } from './email-branding'
+import { getPublicSiteUrl } from './public-site-url'
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu'
+const APP_URL = getPublicSiteUrl()
 const CONTACT_URL = `${APP_URL}/kapcsolat`
 const RETURNS_URL = `${APP_URL}/visszakuldes`
 const SHIPPING_URL = `${APP_URL}/szallitas`

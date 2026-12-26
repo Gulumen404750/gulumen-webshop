@@ -3,12 +3,13 @@ import { absoluteFirstPartyProductImages } from '@/lib/product-image-urls'
 import { buildProductImageAlt } from '@/lib/product-image-alt'
 import { isSaleActive } from '@/lib/storefront-config'
 import { decodeProductSlug } from '@/lib/slug'
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
 export const OG_IMAGE_WIDTH = 1200
 export const OG_IMAGE_HEIGHT = 630
 
 function siteBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu').replace(/\/$/, '')
+  return getPublicSiteUrl()
 }
 
 export function getProductOgImagePath(slug: string): string {

@@ -5,8 +5,9 @@
 import { getCdnHost, isBunnyPullZoneUrl, isBunnyStorageHost } from '@/lib/cdn'
 import { buildProductGallery, isValidImageUrl, normalizeImageUrl } from '@/lib/product-images'
 import { normalizeColorVariants } from '@/lib/filamentColors'
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
-const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://www.gulumen.com').replace(/\/$/, '')
+const BASE_URL = getPublicSiteUrl()
 
 const STATIC_FIRST_PARTY_HOSTS = new Set([
   'www.gulumen.com',

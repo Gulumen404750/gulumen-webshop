@@ -1,6 +1,5 @@
 import { FALLBACK_LOCALE, LOCALES, type Locale } from '@/i18n/locales'
-
-const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu').replace(/\/$/, '')
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
 export type HreflangAlternate = {
   hreflang: string
@@ -15,7 +14,7 @@ export function buildLocalizedUrl(pathname: string, search: string, locale: Loca
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
   params.set('lang', locale)
   const qs = params.toString()
-  return `${BASE_URL}${path}?${qs}`
+  return `${getPublicSiteUrl()}${path}?${qs}`
 }
 
 export function getHreflangAlternates(pathname: string, search = ''): HreflangAlternate[] {

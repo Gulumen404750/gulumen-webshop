@@ -5,6 +5,7 @@ import { setMarketingOptIn } from '@/lib/marketing-consent'
 import { isDbConfigured } from '@/lib/prisma'
 import { isResendConfigured, sendMailRequired } from '@/lib/mail'
 import { buildNewsletterConfirmEmailHtml } from '@/lib/newsletter-email'
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
 /**
  * Hírlevél feliratkozás – MarketingConsent (pending) + double opt-in e-mail.
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
       console.info('[newsletter] signup (no DB):', maskEmail(email))
     }
 
-    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu').replace(/\/$/, '')
+    const appUrl = getPublicSiteUrl()
     const { issueMarketingConfirmToken } = await import('@/lib/marketing-consent')
     const confirmToken = isDbConfigured() ? await issueMarketingConfirmToken(email) : null
     const confirmUrl = confirmToken

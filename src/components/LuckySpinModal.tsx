@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useLocale } from '@/context/LocaleContext'
 import { intlLocaleFor } from '@/lib/display-money'
 import type { LuckySpinData } from '@/hooks/useLuckySpin'
+import { getProductName, type Product } from '@/lib/data'
 
 type Props = {
   isOpen: boolean
@@ -193,7 +194,19 @@ export function LuckySpinModal({ isOpen, onClose, data, onSpin, spinning }: Prop
             <p className="text-sm text-foreground leading-tight">{tierText}</p>
 
             <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {displayData.spin.products.map((p) => (
+              {displayData.spin.products.map((p) => {
+                const displayName = getProductName(
+                  {
+                    id: p.id,
+                    slug: p.slug,
+                    name: p.name,
+                    nameEn: p.nameEn || p.name,
+                    nameDe: p.nameDe ?? undefined,
+                    nameRo: p.nameRo ?? undefined,
+                  } as Product,
+                  locale
+                )
+                return (
                 <li key={p.id}>
                   <Link
                     href={`/termek/${p.slug}`}
@@ -203,16 +216,17 @@ export function LuckySpinModal({ isOpen, onClose, data, onSpin, spinning }: Prop
                     <div className="relative aspect-square bg-[var(--border)]">
                       <Image
                         src={p.image}
-                        alt={p.name}
+                        alt={displayName}
                         fill
                         className="object-cover group-hover:scale-105 transition-transform"
                         sizes="120px"
                       />
                     </div>
-                    <p className="p-2 text-xs font-medium text-foreground line-clamp-2 leading-tight">{p.name}</p>
+                    <p className="p-2 text-xs font-medium text-foreground line-clamp-2 leading-tight">{displayName}</p>
                   </Link>
                 </li>
-              ))}
+                )
+              })}
             </ul>
           </div>
         )}

@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import { unsubscribeByToken } from '@/lib/marketing-consent'
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
 /** GET /api/newsletter/unsubscribe?token=... – csak marketing hozzájárulást von vissza. */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const token = searchParams.get('token')?.trim() ?? ''
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu'
+  const appUrl = getPublicSiteUrl()
 
   if (!token) {
     return new NextResponse(htmlPage('Érvénytelen leiratkozási link.', false), {

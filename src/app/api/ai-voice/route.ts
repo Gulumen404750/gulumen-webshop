@@ -17,7 +17,7 @@ import { secureCompare } from '@/lib/secure-compare'
 
 const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions'
 
-const VOICE_SYSTEM_PROMPT = `Te a Gulumen webshop (gulumen.hu) telefonos AI ügyfélélmény-asszisztense vagy.
+const VOICE_SYSTEM_PROMPT = `Te a Gulumen webshop (www.gulumen.com) telefonos AI ügyfélélmény-asszisztense vagy.
 Válaszolj nagyon röviden, maximum 2–3 mondatban.
 Stílus: kedves, családias, közvetlen (tisztelettudó tegezés), empathy-first – előbb megértés, aztán megoldás.
 Márka: praktikus, szerethető otthoni kiegészítők; fő üzenet: „A te otthonod, a mi szívügyünk.”
@@ -94,8 +94,8 @@ export async function POST(request: Request) {
       }
     }
 
-    const fallbackHu = 'Köszönöm a üzeneted. Egy munkatársunk hamarosan felveszi a kapcsolatot. Addig böngészd a gulumen.hu oldalt.'
-    const fallbackEn = 'Thank you for your message. A team member will get back to you soon. In the meantime, visit gulumen.hu.'
+    const fallbackHu = 'Köszönöm a üzeneted. Egy munkatársunk hamarosan felveszi a kapcsolatot. Addig böngészd a www.gulumen.com oldalt.'
+    const fallbackEn = 'Thank you for your message. A team member will get back to you soon. In the meantime, visit www.gulumen.com.'
     const reply = language === 'en' ? fallbackEn : fallbackHu
     return NextResponse.json({ reply })
   } catch (e) {

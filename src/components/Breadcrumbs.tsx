@@ -4,8 +4,9 @@ import Link from 'next/link'
 import { categories, getCategoryName } from '@/lib/data'
 import { useLocale } from '@/context/LocaleContext'
 import type { Locale } from '@/i18n/locales'
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu'
+const BASE_URL = getPublicSiteUrl()
 
 type BreadcrumbItem = { label: string; href?: string }
 
