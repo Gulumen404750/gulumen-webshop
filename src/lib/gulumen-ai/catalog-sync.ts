@@ -54,6 +54,18 @@ export async function syncCatalogToKnowledge(): Promise<{
   let created = 0
   let updated = 0
 
+  const existingCatalog = await prisma.gulumenAiKnowledgeEntry.findMany({
+    where: {
+      kind: KNOWLEDGE_KIND.catalogProduct,
+      status: KNOWLEDGE_STATUS.approved,
+    },
+  })
+  const existingByProductId = new Map<string, (typeof existingCatalog)[number]>()
+  for (const row of existingCatalog) {
+    const pid = (row.metadata as { productId?: string } | null)?.productId
+    if (pid) existingByProductId.set(pid, row)
+  }
+
   for (const p of products) {
     const body = [
       `Termék: ${p.name}`,
@@ -67,13 +79,7 @@ export async function syncCatalogToKnowledge(): Promise<{
       .join('\n')
 
     const contentHash = hashContent(body)
-    const existing = await prisma.gulumenAiKnowledgeEntry.findFirst({
-      where: {
-        kind: KNOWLEDGE_KIND.catalogProduct,
-        status: KNOWLEDGE_STATUS.approved,
-        metadata: { path: ['productId'], equals: p.id },
-      },
-    })
+    const existing = existingByProductId.get(p.id)
     if (existing) {
       if (existing.contentHash === contentHash) continue
       const entry = await prisma.gulumenAiKnowledgeEntry.update({

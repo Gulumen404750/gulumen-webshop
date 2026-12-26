@@ -81,7 +81,7 @@ export default function PaymentPage() {
   const { t, locale } = useLocale()
   const { money, copy, hufToEur, formatEur } = useDisplayMoney()
   const { userId } = useAuth()
-  const { items, clearCart } = useCart()
+  const { items, clearCart, cartReady } = useCart()
   const { getProductById: getProductByIdFromContext } = useProducts()
   const getProductById = (id: string) => getProductByIdFromContext(id) ?? getProductByIdFromData(id)
   const { catStatus, registrationStatus } = useCatCoupon()
@@ -714,10 +714,11 @@ export default function PaymentPage() {
   }, [userId, displayTotalHuf, wallet?.balance])
 
   useEffect(() => {
+    if (!cartReady) return
     if (items.length === 0) {
       router.replace('/kosar')
     }
-  }, [items.length, router])
+  }, [cartReady, items.length, router])
 
   useEffect(() => {
     idempotencyKeyRef.current = null

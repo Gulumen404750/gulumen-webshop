@@ -12,7 +12,7 @@ Utolsó frissítés: 2026-12-26
 | 3D anyag + szín kosár | UNVERIFIED E2E | `cart-line.ts`, `AHOL_TARTUNK_2026_02.md` |
 | Kosár | COMPLETE | `CartContext`, `gulumen-cart` |
 | Megjelenítési pénznem (ország, nem nyelv) | COMPLETE | `DisplayCurrencyContext`, `VisitorCurrencyMenu` |
-| Checkout + Stripe | PARTIAL | `api/checkout`; vegyes kosár láncolt fizetés; webhook CAS; idempotencia ownerhez kötve |
+| Checkout + Stripe | PARTIAL | `api/checkout`; vegyes kosár láncolt fizetés; webhook CAS; async payment; refund/dispute; idempotencia ownerhez kötve |
 | Kupon / pont | PARTIAL | checkout hold + cancel release |
 | Rendelés e-mail | COMPLETE | `order-email.ts` |
 | Sourcing deal | COMPLETE | `Product.type=sourcing_deal` |
@@ -55,7 +55,7 @@ Részletes gap lista: `docs/SZALLITAS_INGYENES_ES_INTEGRACIO_HU.md`, `docs/SHIPP
 
 | Funkió | Státusz | Hivatkozás |
 |---------|---------|------------|
-| Regisztráció / login | PARTIAL | e-mail megerősítés session előtt; Google hijack: igazolatlan jelszó törlése |
+| Regisztráció / login | PARTIAL | e-mail megerősítés session előtt; sessionVersion; vásárlói jelszó-visszaállítás; Google hijack: igazolatlan jelszó törlése |
 | Google OAuth | PARTIAL | NextAuth |
 | Közös fiók shop+auction | PARTIAL | User van; auction nincs |
 | i18n hu/en/de/ro | COMPLETE | `i18n/translations` |

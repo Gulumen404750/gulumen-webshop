@@ -75,15 +75,18 @@ export async function countAuctionDirectUnreadTotal(userId: string): Promise<num
   })
   if (convs.length === 0) return 0
 
-  let total = 0
-  for (const conv of convs) {
-    const cursor = readCursorForParticipant(conv, userId)
-    const whereUnread = {
-      conversationId: conv.id,
+  const messages = await prisma.auctionDirectMessage.findMany({
+    where: {
+      conversationId: { in: convs.map((c) => c.id) },
       senderUserId: { not: userId },
-      ...(cursor ? { createdAt: { gt: cursor } } : {}),
-    }
-    total += await prisma.auctionDirectMessage.count({ where: whereUnread })
+    },
+    select: { conversationId: true, senderUserId: true, createdAt: true },
+  })
+  const convById = new Map(convs.map((c) => [c.id, c]))
+  let total = 0
+  for (const message of messages) {
+    const conv = convById.get(message.conversationId)
+    if (conv && isMessageUnreadForParticipant(message, conv, userId)) total += 1
   }
   return total
 }
@@ -118,17 +121,28 @@ export async function listAuctionInboxSummaries(userId: string): Promise<InboxCo
     },
   })
 
+  const unreadRows =
+    convs.length === 0
+      ? []
+      : await prisma.auctionDirectMessage.findMany({
+          where: {
+            conversationId: { in: convs.map((c) => c.id) },
+            senderUserId: { not: userId },
+          },
+          select: { conversationId: true, senderUserId: true, createdAt: true },
+        })
+  const unreadByConv = new Map<string, number>()
+  const convById = new Map(convs.map((c) => [c.id, c]))
+  for (const message of unreadRows) {
+    const conv = convById.get(message.conversationId)
+    if (!conv || !isMessageUnreadForParticipant(message, conv, userId)) continue
+    unreadByConv.set(message.conversationId, (unreadByConv.get(message.conversationId) ?? 0) + 1)
+  }
+
   const rows: InboxConversationSummary[] = []
   for (const c of convs) {
     const last = c.messages[0]
-    const cursor = readCursorForParticipant(c, userId)
-    const unreadCount = await prisma.auctionDirectMessage.count({
-      where: {
-        conversationId: c.id,
-        senderUserId: { not: userId },
-        ...(cursor ? { createdAt: { gt: cursor } } : {}),
-      },
-    })
+    const unreadCount = unreadByConv.get(c.id) ?? 0
     const counterpartyLabel =
       userId === c.buyerUserId
         ? c.sellerProfile.displayName

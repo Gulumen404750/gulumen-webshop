@@ -213,6 +213,21 @@ function buildAuthOptions(): NextAuthOptions {
           if ((user as { isNewUser?: boolean }).isNewUser) {
             token.isNewUser = true
           }
+          const uid = (user as { id?: string }).id
+          if (uid) {
+            try {
+              const { prisma, isDbConfigured } = await import('@/lib/prisma')
+              if (isDbConfigured()) {
+                const row = await prisma.user.findUnique({
+                  where: { id: uid },
+                  select: { sessionVersion: true },
+                })
+                token.sv = row?.sessionVersion ?? 0
+              }
+            } catch {
+              token.sv = 0
+            }
+          }
         }
         return token
       },

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { getSession } from '@/lib/auth'
+import { getSession, resolveSessionUserId } from '@/lib/auth'
+import { rateLimit } from '@/lib/rate-limit'
+import { checkGulumenAiDailyLimit } from '@/lib/gulumen-ai/limits'
 const schema = z.object({
   keywords: z.string().min(2).max(500),
   condition: z.string().optional(),
@@ -9,6 +11,13 @@ const schema = z.object({
 export async function POST(request: Request) {
   const session = await getSession(request)
   if (!session) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  const limit = await rateLimit(request, { maxPerWindow: 10, windowMs: 60_000 })
+  if (!limit.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
+  const userId = await resolveSessionUserId(session)
+  const daily = await checkGulumenAiDailyLimit('auction_listing_copy', userId)
+  if (!daily.ok) {
+    return NextResponse.json({ error: 'daily_limit', limit: daily.limit }, { status: 429 })
+  }
 
   const body = await request.json().catch(() => null)
   const parsed = schema.safeParse(body)

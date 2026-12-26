@@ -1,6 +1,11 @@
 import { AbandonedCartsSection } from './AbandonedCartsSection'
 
-export default function AdminAbandonedCartsPage() {
+export default async function AdminAbandonedCartsPage() {
+  const { requireAdminPage } = await import('@/lib/admin-page-guard')
+  const gate = await requireAdminPage('support:write')
+  if (!gate.ok) {
+    return <p className="text-muted">Nincs jogosultság.</p>
+  }
   return (
     <div className="max-w-5xl space-y-6">
       <div>

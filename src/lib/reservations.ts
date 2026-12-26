@@ -42,6 +42,11 @@ async function reserveSlotsForProduct(
 ): Promise<string[]> {
   const ids: string[] = []
   const expiry = new Date(now.getTime() + RESERVED_EXPIRY_MINUTES * 60 * 1000)
+  await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${productId} FOR UPDATE`
+  await tx.productReservation.updateMany({
+    where: { productId, status: 'RESERVED', expiresAt: { lte: now } },
+    data: { status: 'EXPIRED' },
+  })
   for (let i = 0; i < qty; i++) {
     const currentCount = await tx.productReservation.count({
       where: {

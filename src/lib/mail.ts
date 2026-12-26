@@ -76,12 +76,9 @@ export async function sendMail(params: SendMailParams): Promise<SendMailResult> 
   if (!client) {
     console.info(
       '[mail] RESEND_API_KEY nincs – e-mail nem küldve (skipped):',
-      recipients.join(', '),
+      recipients.map((r) => r.replace(/^(.).+(@.+)$/, '$1***$2')).join(', '),
       params.subject
     )
-    if (params.text) {
-      console.info('[mail] Plain text preview:\n', params.text.slice(0, 2000))
-    }
     return { ok: true, skipped: true }
   }
 
@@ -105,7 +102,12 @@ export async function sendMail(params: SendMailParams): Promise<SendMailResult> 
       return { ok: false, error: message }
     }
 
-    console.info('[mail] Sent:', recipients.join(', '), params.subject, data?.id ?? '')
+    console.info(
+      '[mail] Sent:',
+      recipients.map((r) => r.replace(/^(.).+(@.+)$/, '$1***$2')).join(', '),
+      params.subject,
+      data?.id ?? ''
+    )
     return { ok: true, id: data?.id }
   } catch (e) {
     const err = e instanceof Error ? e.message : String(e)
@@ -122,12 +124,11 @@ export async function sendMailRequired(params: SendMailParams): Promise<SendMail
   if (!isResendConfigured()) {
     console.error(
       '[mail] RESEND_API_KEY hiányzik – e-mail nem küldve:',
-      normalizeRecipients(params.to).join(', '),
+      normalizeRecipients(params.to)
+        .map((r) => r.replace(/^(.).+(@.+)$/, '$1***$2'))
+        .join(', '),
       params.subject
     )
-    if (params.text) {
-      console.info('[mail] Plain text preview:\n', params.text.slice(0, 2000))
-    }
     return {
       ok: false,
       error: 'RESEND_API_KEY nincs beállítva – az e-mail nem ment ki.',

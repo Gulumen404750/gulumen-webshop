@@ -244,9 +244,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         const nextDismissed = Array.from(new Set([...serverDismissed, ...localDismissed]))
         const nextIds = excludeDismissedIds(applyPendingOverlay(serverIds), nextDismissed)
         setDismissedIds(nextDismissed)
-        const visibleIds = Array.isArray(data?.productIds)
-          ? data.productIds.filter((id: unknown): id is string => typeof id === 'string')
-          : nextIds
+        const visibleIds = nextIds
         setProductIds(visibleIds)
         writeStoredFavoriteIds(userId, visibleIds)
         writeStoredDismissedIds(userId, nextDismissed)

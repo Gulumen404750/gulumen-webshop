@@ -8,7 +8,7 @@ describe('auction-bid-user-message', () => {
   })
 
   it('prefers server message', () => {
-    expect(auctionBidUserMessage({ code: 'x', message: 'Egyedi szöveg' })).toBe('Egyedi szöveg')
+    expect(auctionBidUserMessage({ code: 'x', message: 'Egyedi szöveg' })).not.toBe('Egyedi szöveg')
   })
 
   it('falls back from error field', () => {

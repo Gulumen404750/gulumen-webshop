@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { rateLimit } from '@/lib/rate-limit'
+import { rateLimit, rateLimitByEmail } from '@/lib/rate-limit'
+import { maskEmail } from '@/lib/admin-pii'
 import { setMarketingOptIn } from '@/lib/marketing-consent'
 import { isDbConfigured } from '@/lib/prisma'
 import { isResendConfigured, sendMailRequired } from '@/lib/mail'
@@ -23,6 +24,10 @@ export async function POST(request: Request) {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: 'Érvényes e-mail cím szükséges.' }, { status: 400 })
     }
+    const emailLimit = rateLimitByEmail(email, 3, 60 * 60_000)
+    if (!emailLimit.ok) {
+      return NextResponse.json({ error: 'Túl sok kérés. Próbáld újra később.' }, { status: 429 })
+    }
 
     if (isDbConfigured()) {
       await setMarketingOptIn({
@@ -32,7 +37,7 @@ export async function POST(request: Request) {
         confirmed: false,
       })
     } else {
-      console.info('[newsletter] signup (no DB):', email)
+      console.info('[newsletter] signup (no DB):', maskEmail(email))
     }
 
     const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu').replace(/\/$/, '')

@@ -1,4 +1,6 @@
 import { computeVariantProfit } from '@/lib/shop-product-variants'
+import { splitCsvLine } from '@/lib/csv-parse'
+import { neutralizeCsvFormula } from '@/lib/csv-safe'
 
 export const VARIANTS_CSV_SEPARATOR = ';'
 
@@ -45,16 +47,27 @@ export function parseVariantsCsv(text: string): { rows: VariantCsvRow[]; errors:
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim())
   if (lines.length < 2) return { rows: [], errors: ['Üres vagy csak fejléc'] }
 
-  const header = lines[0].split(VARIANTS_CSV_SEPARATOR).map((h) => h.trim().toLowerCase())
+  const header = splitCsvLine(lines[0], VARIANTS_CSV_SEPARATOR).map((h) => h.trim().toLowerCase())
   const idx = (name: string) => header.indexOf(name.toLowerCase())
+  for (const required of ['productid', 'sku', 'stock', 'active']) {
+    if (idx(required) < 0) {
+      return { rows: [], errors: [`Hiányzó kötelező oszlop: ${required}`] }
+    }
+  }
 
   const rows: VariantCsvRow[] = []
   for (let i = 1; i < lines.length; i++) {
-    const cells = lines[i].split(VARIANTS_CSV_SEPARATOR)
+    const cells = splitCsvLine(lines[i], VARIANTS_CSV_SEPARATOR)
     const productId = cells[idx('productId')]?.trim() ?? ''
     const sku = cells[idx('sku')]?.trim() ?? ''
     if (!productId || !sku) {
       errors.push(`Sor ${i + 1}: productId és sku kötelező`)
+      continue
+    }
+    const stockRaw = cells[idx('stock')] ?? ''
+    const stock = parseIntOrNull(stockRaw)
+    if (stock == null) {
+      errors.push(`Sor ${i + 1}: stock kötelező`)
       continue
     }
     rows.push({
@@ -62,11 +75,11 @@ export function parseVariantsCsv(text: string): { rows: VariantCsvRow[]; errors:
       sku,
       size: cells[idx('size')]?.trim() || null,
       label: cells[idx('label')]?.trim() || null,
-      stock: parseIntOrNull(cells[idx('stock')] ?? '') ?? 0,
+      stock,
       purchaseCostHuf: parseIntOrNull(cells[idx('purchaseCostHuf')] ?? ''),
       priceHuf: parseIntOrNull(cells[idx('priceHuf')] ?? ''),
       priceEur: parseIntOrNull(cells[idx('priceEur')] ?? ''),
-      active: cells[idx('active')] != null ? parseBool(cells[idx('active')]) : true,
+      active: parseBool(cells[idx('active')] ?? ''),
     })
   }
   return { rows, errors }
@@ -83,10 +96,10 @@ export function buildVariantsCsv(
         : null
     lines.push(
       [
-        r.productId,
-        r.sku,
-        r.size ?? '',
-        r.label ?? '',
+        neutralizeCsvFormula(r.productId),
+        neutralizeCsvFormula(r.sku),
+        neutralizeCsvFormula(r.size ?? ''),
+        neutralizeCsvFormula(r.label ?? ''),
         String(r.stock),
         r.purchaseCostHuf ?? '',
         r.priceHuf ?? '',

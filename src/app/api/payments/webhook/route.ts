@@ -81,6 +81,23 @@ async function applyTransactionOutcome(
     // Ha már succeeded, a félbemaradt reward / e-mail lépéseket újrapróbáljuk.
     if (newTxStatus === 'succeeded' && claim.alreadyInStatus) {
       try {
+        const pendingOrder = await getOrderById(claim.tx.orderId)
+        if (pendingOrder && (pendingOrder.status === 'payment_pending' || pendingOrder.status === 'pending')) {
+          await setOrderPaid({
+            orderId: pendingOrder.id,
+            stripeSessionId: paymentMeta?.stripeSessionId ?? pendingOrder.stripeSessionId ?? '',
+            paymentIntentId: providerRef,
+            amountPaid: paymentMeta?.amountPaid ?? pendingOrder.totalHuf,
+            currencyPaid: paymentMeta?.currencyPaid ?? pendingOrder.currency,
+            webhookEventId: paymentMeta?.webhookEventId,
+            customerEmail: customerEmail ?? pendingOrder.customerEmail ?? undefined,
+            nextStatus: claim.tx.mode === 'capture' ? 'paid' : 'sourcing_pending',
+          })
+        }
+      } catch (err) {
+        console.error('[payments/webhook] setOrderPaid retry failed', claim.tx.orderId, err)
+      }
+      try {
         await finalizeOrderRewards(claim.tx.orderId)
       } catch (err) {
         console.error('[payments/webhook] finalizeOrderRewards retry failed', claim.tx.orderId, err)
@@ -231,7 +248,10 @@ async function handleStripeWebhook(request: Request, signature: string): Promise
     return NextResponse.json({ received: true })
   }
 
-  if (event.type === 'checkout.session.completed') {
+  if (
+    event.type === 'checkout.session.completed' ||
+    event.type === 'checkout.session.async_payment_succeeded'
+  ) {
     const sessionPeek = event.data.object as Stripe.Checkout.Session
     const auctionOrderId = sessionPeek.metadata?.auctionOrderId
     if (auctionOrderId) {
@@ -250,7 +270,7 @@ async function handleStripeWebhook(request: Request, signature: string): Promise
     const session = event.data.object as Stripe.Checkout.Session
     const transactionId = session.metadata?.transactionId
     if (!transactionId) {
-      console.debug('[payments/webhook] checkout.session.completed: missing metadata.transactionId')
+      console.debug('[payments/webhook] checkout.session paid: missing metadata.transactionId')
       return NextResponse.json({ received: true })
     }
 
@@ -361,6 +381,43 @@ async function handleStripeWebhook(request: Request, signature: string): Promise
     return NextResponse.json({ received: true })
   }
 
+  if (event.type === 'checkout.session.async_payment_failed') {
+    const session = event.data.object as Stripe.Checkout.Session
+    const transactionId = session.metadata?.transactionId
+    if (transactionId) {
+      await applyTransactionOutcome(transactionId, 'failed', session.id)
+    }
+    return NextResponse.json({ received: true })
+  }
+
+  if (event.type === 'charge.refunded') {
+    const charge = event.data.object as Stripe.Charge
+    const paymentIntentId =
+      typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id
+    if (paymentIntentId) {
+      const { applyShopChargeRefunded } = await import('@/lib/shop-payment-refund')
+      await applyShopChargeRefunded({
+        paymentIntentId,
+        amountRefunded: charge.amount_refunded ?? 0,
+        currency: charge.currency || 'huf',
+      })
+    }
+    return NextResponse.json({ received: true })
+  }
+
+  if (event.type === 'charge.dispute.created' || event.type === 'charge.dispute.closed') {
+    const dispute = event.data.object as Stripe.Dispute
+    const paymentIntentId =
+      typeof dispute.payment_intent === 'string'
+        ? dispute.payment_intent
+        : dispute.payment_intent?.id
+    if (paymentIntentId) {
+      const { applyShopChargeDispute } = await import('@/lib/shop-payment-refund')
+      await applyShopChargeDispute({ paymentIntentId, disputeId: dispute.id })
+    }
+    return NextResponse.json({ received: true })
+  }
+
   return NextResponse.json({ received: true })
 }
 
@@ -393,7 +450,20 @@ async function handleGenericWebhook(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Bad request' }, { status: 400 })
   }
 
-  const { transactionId, status, providerRef } = parsed
+  const { transactionId, status, providerRef, provider } = parsed
+
+  const tx = await getPaymentTransactionById(transactionId)
+  if (!tx) {
+    return NextResponse.json({ error: 'Transaction not found' }, { status: 404 })
+  }
+  if (tx.provider !== provider) {
+    console.error('[payments/webhook] provider mismatch', {
+      transactionId,
+      expected: tx.provider,
+      got: provider,
+    })
+    return NextResponse.json({ error: 'Provider mismatch' }, { status: 400 })
+  }
 
   const newTxStatus: PaymentTransactionStatus =
     status === 'succeeded'

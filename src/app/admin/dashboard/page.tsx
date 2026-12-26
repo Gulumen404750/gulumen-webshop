@@ -4,6 +4,11 @@ import { prisma, isDbConfigured } from '@/lib/prisma'
 export const dynamic = 'force-dynamic'
 
 export default async function AdminDashboardPage() {
+  const { requireAdminPage } = await import('@/lib/admin-page-guard')
+  const gate = await requireAdminPage('dashboard:read')
+  if (!gate.ok) {
+    return <p className="text-muted">Nincs jogosultság a dashboard megtekintéséhez.</p>
+  }
   if (!isDbConfigured()) {
     return (
       <div className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 text-amber-700 dark:text-amber-400">

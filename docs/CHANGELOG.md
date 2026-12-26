@@ -2,6 +2,15 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-26 (Audit 3. rész – közepes súlyú javítások)
+
+- Vásárlói JWT: `sessionVersion`, user-ID alapú feloldás, kijelentkezés és jelszó-visszaállítás érvényteleníti a régi tokent.
+- Stripe: `async_payment_succeeded` / `async_payment_failed`, refund/dispute a payments webhookon, generic webhook provider-kötés.
+- Welcome 10% csak igazolt fiók saját e-mailjére; registration/cat kuponnal nem kombinálható.
+- Rate-limit memória takarítás + `getClientIp`; AI napi keret chat/copy mellett is.
+- CSV formula-védelem, pdf-parse 2 API, 3D modell Bunny-ra, Node 22, CI `npm ci`.
+- Draft PR, merge és deploy nélkül. Éles fizetés nincs bekapcsolva.
+
 ## 2026-12-26 (Audit 2. rész – magas súlyú javítások)
 
 - Vegyes kosár: a sikeroldal a következő pending Stripe sessionre visz; kosár csak bizonyítottan fizetett / sourcing_pending rendelésnél ürül.

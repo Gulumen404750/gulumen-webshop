@@ -10,6 +10,7 @@
 
 import { Ratelimit } from '@upstash/ratelimit'
 import { getRedis, isRedisConfigured } from '@/lib/redis'
+import { getClientIp } from '@/lib/request-ip'
 
 export type RateLimitResult = { ok: true } | { ok: false; status: 429 }
 
@@ -40,13 +41,22 @@ const PRESETS: Record<RateLimitPreset, { windowMs: number; max: number }> = {
 
 const memoryStores = new Map<string, Map<string, { count: number; resetAt: number }>>()
 const redisLimiters = new Map<string, Ratelimit>()
+const MEMORY_PRUNE_EVERY_MS = 60_000
+let lastMemoryPruneAt = 0
 
 function getClientId(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const realIp = request.headers.get('x-real-ip')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  if (realIp) return realIp
-  return 'unknown'
+  return getClientIp(request) || 'unknown'
+}
+
+function pruneMemoryStores(now: number): void {
+  if (now - lastMemoryPruneAt < MEMORY_PRUNE_EVERY_MS) return
+  lastMemoryPruneAt = now
+  for (const [storeKey, store] of Array.from(memoryStores.entries())) {
+    for (const [id, entry] of Array.from(store.entries())) {
+      if (now >= entry.resetAt) store.delete(id)
+    }
+    if (store.size === 0) memoryStores.delete(storeKey)
+  }
 }
 
 function resolveLimits(options?: RateLimitOptions): { windowMs: number; max: number; key: string } {
@@ -73,6 +83,7 @@ function memoryLimit(
   storeKey: string
 ): RateLimitResult {
   const now = Date.now()
+  pruneMemoryStores(now)
   const id = getClientId(request)
   let store = memoryStores.get(storeKey)
   if (!store) {
@@ -140,4 +151,28 @@ export async function rateLimit(
   }
 
   return memoryLimit(request, windowMs, max, key)
+}
+
+const emailWindows = new Map<string, { count: number; resetAt: number }>()
+
+/** Címenkénti limit (hírlevél / welcome) – memória, processzenként. */
+export function rateLimitByEmail(
+  email: string,
+  max: number,
+  windowMs: number
+): RateLimitResult {
+  const now = Date.now()
+  const id = email.trim().toLowerCase()
+  if (!id) return { ok: true }
+  for (const [key, entry] of Array.from(emailWindows.entries())) {
+    if (now >= entry.resetAt) emailWindows.delete(key)
+  }
+  const entry = emailWindows.get(id)
+  if (!entry || now >= entry.resetAt) {
+    emailWindows.set(id, { count: 1, resetAt: now + windowMs })
+    return { ok: true }
+  }
+  entry.count += 1
+  if (entry.count > max) return { ok: false, status: 429 }
+  return { ok: true }
 }

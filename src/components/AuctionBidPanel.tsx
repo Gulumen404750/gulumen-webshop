@@ -121,6 +121,8 @@ export function AuctionBidPanel({
         return
       }
       onAfterMutation()
+    } catch {
+      setError(auctionBidUserMessage({ code: 'bid_failed' }, t))
     } finally {
       setLoading(false)
     }
@@ -153,11 +155,11 @@ export function AuctionBidPanel({
         return
       }
       proxyDraftActiveRef.current = false
-      if (typeof data.message === 'string' && data.message.trim()) {
-        setSuccess(data.message.trim())
-      }
+      setSuccess(t('auction.bid.proxySaved'))
       setProxyInput(String(maxAmountHuf))
       onAfterMutation()
+    } catch {
+      setError(auctionBidUserMessage({ code: 'proxy_failed' }, t))
     } finally {
       setLoading(false)
     }
