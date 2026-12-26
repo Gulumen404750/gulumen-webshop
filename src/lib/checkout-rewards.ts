@@ -18,6 +18,7 @@ import {
 import { internalPointsLedgerMetadata, orderUsedInternalPoints, anyOrderUsedInternalPoints } from '@/lib/order-points-accounting'
 import { logger } from '@/lib/logger'
 import { revalidateUserProfile } from '@/lib/revalidate-user-profile'
+import { isDummyPaymentFallbackAllowed } from '@/lib/payment-provider'
 
 export const APPLIED_COUPON_KINDS = [
   'cat',
@@ -400,6 +401,10 @@ export async function confirmPendingAndFinalizeOrderGroup(
   orderGroupId: string
 ): Promise<FinalizeOrderRewardsResult[]> {
   if (!isDbConfigured() || !orderGroupId) return []
+  if (!isDummyPaymentFallbackAllowed()) {
+    logger.error({ orderGroupId }, 'confirmPendingAndFinalizeOrderGroup refused outside dummy fallback')
+    return finalizeOrderGroupRewards(orderGroupId)
+  }
 
   const orders = await prisma.order.findMany({
     where: { orderGroupId },

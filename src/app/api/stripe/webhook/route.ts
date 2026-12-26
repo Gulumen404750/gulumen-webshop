@@ -15,7 +15,9 @@ import { clearUserCartSnapshot } from '@/lib/cart-snapshot'
 import { logger } from '@/lib/logger'
 import { dispatchProductionJobForPaidOrder } from '@/lib/production-dispatch'
 import {
+  stripeAmountPaidForStorage,
   stripeCheckoutAmountMatches,
+  stripeRefundCoversAmountPaid,
   toStripeUnitAmount,
   type ChargeCurrency,
 } from '@/lib/checkout-payment-methods'
@@ -193,7 +195,7 @@ export async function POST(request: Request) {
         orderId,
         stripeSessionId: session.id,
         paymentIntentId: paymentIntentId ?? undefined,
-        amountPaid: amountTotal,
+        amountPaid: stripeAmountPaidForStorage(amountTotal, currency),
         currencyPaid: currency,
         webhookEventId: event.id,
         customerEmail: customerEmail ?? undefined,
@@ -277,7 +279,11 @@ export async function POST(request: Request) {
       }
       const amountPaid = order.amountPaid ?? 0
       const amountRefunded = charge.amount_refunded ?? 0
-      const isFullRefund = amountPaid > 0 && amountRefunded >= amountPaid
+      const isFullRefund = stripeRefundCoversAmountPaid({
+        amountPaid,
+        amountRefunded,
+        currency: charge.currency || order.currencyPaid || 'huf',
+      })
       if (isFullRefund) {
         await decrementQualifyingOrder(order.customerEmail)
         await setOrderCountedForLoyalty(order.id, false)

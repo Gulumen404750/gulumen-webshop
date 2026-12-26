@@ -4,9 +4,8 @@ import { requireAdminPermission } from '@/lib/admin-auth'
 import { getMarketplaceFeeConfig, setMarketplaceFeeConfig } from '@/lib/marketplace-fees'
 
 export async function GET() {
-  if (!(await requireAdminPermission('settings:write'))) {
-    return NextResponse.json({ error: 'forbidden' }, { status: 403 })
-  }
+  const gate = await requireAdminPermission('settings:write')
+  if (!gate.ok) return gate.response
   const fees = await getMarketplaceFeeConfig()
   return NextResponse.json({ fees })
 }
@@ -17,9 +16,8 @@ const schema = z.object({
 })
 
 export async function PATCH(request: Request) {
-  if (!(await requireAdminPermission('settings:write'))) {
-    return NextResponse.json({ error: 'forbidden' }, { status: 403 })
-  }
+  const gate = await requireAdminPermission('settings:write')
+  if (!gate.ok) return gate.response
   const body = await request.json().catch(() => null)
   const parsed = schema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: 'validation' }, { status: 400 })

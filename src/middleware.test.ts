@@ -140,6 +140,24 @@ describe('admin middleware IP + CSRF', () => {
     expect(res.status).not.toBe(403)
   })
 
+  it('does not skip CSRF when x-admin-key is present but wrong', async () => {
+    setEnv('NODE_ENV', 'test')
+    setEnv('ADMIN_ALLOWED_IPS', '203.0.113.10')
+    setEnv('ADMIN_API_KEY', 'real-admin-key')
+    const { middleware } = await import('@/middleware')
+    const req = new NextRequest('https://www.gulumen.com/api/admin/products', {
+      method: 'POST',
+      headers: {
+        'x-forwarded-for': '203.0.113.10',
+        origin: 'https://www.gulumen.com',
+        host: 'www.gulumen.com',
+        'x-admin-key': 'not-the-real-key',
+      },
+    })
+    const res = await middleware(req)
+    expect(res.status).toBe(403)
+  })
+
   it('returns 403 when CSRF token is missing on admin POST', async () => {
     setEnv('NODE_ENV', 'test')
     setEnv('ADMIN_ALLOWED_IPS', '203.0.113.10')

@@ -51,6 +51,16 @@ export function isMutatingMethod(method: string): boolean {
   return MUTATING.has(method.toUpperCase())
 }
 
+/** Timing-safe: a kérés `x-admin-key` fejléce egyezik-e a beállított ADMIN_API_KEY-jel. */
+export function adminApiKeyHeaderMatches(
+  request: Request,
+  expectedKey: string | undefined = process.env.ADMIN_API_KEY
+): boolean {
+  const provided = request.headers.get('x-admin-key')?.trim() || ''
+  const expected = expectedKey?.trim() || ''
+  return timingSafeEqualStr(provided, expected)
+}
+
 export function isAdminApiPath(pathname: string, slug: string | null = getAdminUrlSlug()): boolean {
   if (classifyAdminPath(pathname, slug).kind === 'api') return true
   return (
@@ -110,8 +120,8 @@ export function evaluateAdminCsrf(request: Request): AdminCsrfDecision {
   const pathname = new URL(request.url).pathname
   if (!isAdminApiPath(pathname)) return { ok: true, reason: 'not_mutating' }
 
-  // Gépi hívás (x-admin-key): a kulcs maga a védelem; CSRF a böngészős sessionre vonatkozik.
-  if (request.headers.get('x-admin-key')?.trim()) {
+  // Gépi hívás: csak a helyes ADMIN_API_KEY hagyhatja ki a CSRF-et. A fejléc megléte nem elég.
+  if (adminApiKeyHeaderMatches(request)) {
     return { ok: true, reason: 'api_key' }
   }
 

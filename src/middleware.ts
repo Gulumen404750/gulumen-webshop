@@ -11,6 +11,7 @@ import { evaluateAdminIpAccess, isAdminIpRestrictedPath } from '@/lib/admin-ip-a
 import { getClientIp } from '@/lib/request-ip'
 import {
   ADMIN_CSRF_COOKIE,
+  adminApiKeyHeaderMatches,
   evaluateAdminCsrf,
   generateCsrfToken,
   getAdminCsrfCookieOptions,
@@ -147,7 +148,7 @@ export async function middleware(request: NextRequest) {
     const hasSession =
       (await verifyAdminSessionToken(ownerToken)) ||
       (await verifyAdminSessionToken(operatorToken))
-    const hasApiKey = Boolean(request.headers.get('x-admin-key')?.trim())
+    const hasApiKey = adminApiKeyHeaderMatches(request)
     const decision = decideCanonicalAdminAccess(adminPath, { slug, hasSession, hasApiKey })
     if (decision === 'hide') return obscureNotFound(nonce)
     if (decision === 'redirect-public') {

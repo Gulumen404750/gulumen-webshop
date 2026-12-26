@@ -5,6 +5,7 @@ import {
   auctionSeparateChargeIntentData,
   type SellerTransferMode,
 } from '@/lib/auction-receipt-payout'
+import { toStripeUnitAmount } from '@/lib/checkout-payment-methods'
 
 function getStripe(): Stripe | null {
   const key = readEnv('STRIPE_SECRET_KEY')
@@ -47,7 +48,7 @@ export async function createAuctionCheckoutSession(
     {
       price_data: {
         currency: 'huf',
-        unit_amount: params.amountHuf,
+        unit_amount: toStripeUnitAmount(params.amountHuf, 'huf'),
         product_data: { name: params.listingTitle.slice(0, 120) },
       },
       quantity: 1,
@@ -107,7 +108,7 @@ export async function createSellerTransferIfAllowed(input: {
   }
   const transfer = await input.client.transfers.create(
     {
-      amount: input.amountHuf,
+      amount: toStripeUnitAmount(input.amountHuf, 'huf'),
       currency: 'huf',
       destination: input.destinationAccountId,
       ...(input.chargeId ? { source_transaction: input.chargeId } : {}),

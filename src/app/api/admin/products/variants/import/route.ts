@@ -5,9 +5,8 @@ import { parseVariantsCsv } from '@/lib/shop-variants-csv'
 import { normalizeProductSku, isValidProductSku } from '@/lib/product-sku'
 
 export async function POST(request: Request) {
-  if (!(await requireAdminPermission('products:write'))) {
-    return NextResponse.json({ error: 'forbidden' }, { status: 403 })
-  }
+  const gate = await requireAdminPermission('products:write')
+  if (!gate.ok) return gate.response
   if (!isDbConfigured()) return NextResponse.json({ error: 'db_not_configured' }, { status: 503 })
 
   const text = await request.text()

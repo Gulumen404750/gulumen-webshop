@@ -13,7 +13,10 @@ import { cancelPendingOrderWithStockRestore } from '@/lib/stuck-payments'
 import type { PaymentTransactionStatus } from '@/lib/payment-transactions'
 import { secureCompare } from '@/lib/secure-compare'
 import { dispatchProductionJobForPaidOrder } from '@/lib/production-dispatch'
-import { stripeCheckoutAmountMatches } from '@/lib/checkout-payment-methods'
+import {
+  stripeAmountPaidForStorage,
+  stripeCheckoutAmountMatches,
+} from '@/lib/checkout-payment-methods'
 
 /**
  * Provider-független payment webhook váz + Stripe webhook (checkout.session.completed).
@@ -306,7 +309,7 @@ async function handleStripeWebhook(request: Request, signature: string): Promise
 
     await applyTransactionOutcome(transactionId, 'succeeded', paymentIntentId, customerEmail, {
       stripeSessionId: session.id,
-      amountPaid: amountTotal,
+      amountPaid: stripeAmountPaidForStorage(amountTotal, currency),
       currencyPaid: currency,
       webhookEventId: event.id,
     })

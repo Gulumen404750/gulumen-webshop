@@ -110,18 +110,16 @@ export class StripeProvider implements PaymentProvider {
       },
       customer_email: params.customer.email,
       billing_address_collection: paymentMethod === 'klarna' ? 'required' : 'auto',
-      ...methodFields,
-    }
-
-    if (captureMethod === 'manual') {
-      sessionParams.payment_intent_data = {
-        capture_method: 'manual',
+      payment_intent_data: {
+        ...(captureMethod === 'manual' ? { capture_method: 'manual' as const } : {}),
         metadata: {
           transactionId: params.transactionId,
           orderId: params.orderId,
+          orderGroupId: params.orderGroupId,
           paymentMethod,
         },
-      }
+      },
+      ...methodFields,
     }
 
     let session: Stripe.Checkout.Session
