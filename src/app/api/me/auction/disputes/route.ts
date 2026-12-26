@@ -20,9 +20,15 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: 'validation' }, { status: 400 })
 
-  const dispute = await createMarketplaceDispute({
-    reporterUserId: userId,
-    ...parsed.data,
-  })
-  return NextResponse.json({ dispute }, { status: 201 })
+  try {
+    const dispute = await createMarketplaceDispute({
+      reporterUserId: userId,
+      ...parsed.data,
+    })
+    return NextResponse.json({ dispute }, { status: 201 })
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'dispute_failed'
+    const status = code === 'forbidden' ? 403 : code.endsWith('_not_found') ? 404 : 400
+    return NextResponse.json({ error: code }, { status })
+  }
 }

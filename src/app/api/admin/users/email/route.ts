@@ -23,7 +23,7 @@ const schema = z.object({
  * Tömeges e-mail – marketing célból ALAPÉRTELMEZETTEN csak feliratkozottak.
  */
 export async function POST(request: Request) {
-  const gate = await requireAdminPermission('customers:pii')
+  const gate = await requireAdminPermission('support:write')
   if (!gate.ok) return gate.response
   if (!isDbConfigured()) {
     return NextResponse.json({ error: 'Database not configured' }, { status: 503 })

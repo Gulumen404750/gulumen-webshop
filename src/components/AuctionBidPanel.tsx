@@ -322,6 +322,19 @@ function BidField({
   min?: number
   step?: number
 }) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el || !numeric || !onStep) return
+    const onWheel = (e: WheelEvent) => {
+      if (document.activeElement !== el) return
+      e.preventDefault()
+      onStep(e.deltaY < 0 ? 1 : -1)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [numeric, onStep])
+
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-end gap-3">
@@ -329,6 +342,7 @@ function BidField({
           {label}
           {hint ? <span className="text-xs text-muted font-normal">{hint}</span> : null}
           <input
+            ref={inputRef}
             type={numeric ? 'number' : 'text'}
             inputMode={inputMode ?? 'text'}
             autoComplete="off"
@@ -347,12 +361,6 @@ function BidField({
                 e.preventDefault()
                 onStep(-1)
               }
-            }}
-            onWheel={(e) => {
-              if (!numeric || !onStep) return
-              if (document.activeElement !== e.currentTarget) return
-              e.preventDefault()
-              onStep(e.deltaY < 0 ? 1 : -1)
             }}
           />
         </label>

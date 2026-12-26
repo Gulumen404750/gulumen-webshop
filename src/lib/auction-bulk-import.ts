@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { createAuctionListing } from '@/lib/auction-service'
 import { scheduleAuctionListingTranslations } from '@/lib/auction-listing-translate'
+import { splitCsvLine } from '@/lib/csv-parse'
 
 const rowSchema = z.object({
   title: z.string().min(3).max(120),
@@ -74,7 +75,7 @@ export function parseAuctionBulkCsv(text: string): z.infer<typeof rowSchema>[] {
   if (lines.length < 2) return []
   const rows: z.infer<typeof rowSchema>[] = []
   for (let i = 1; i < lines.length; i++) {
-    const parts = lines[i]!.split(',').map((p) => p.trim().replace(/^"|"$/g, ''))
+    const parts = splitCsvLine(lines[i]!, ',').map((p) => p.trim())
     if (parts.length < 3) continue
     rows.push({
       title: parts[0] ?? '',

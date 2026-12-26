@@ -272,6 +272,7 @@ model AuctionNotification {
 
   @@index([userId, createdAt])
   @@index([userId, readAt])
+  @@index([listingId])
 }
 
 model AuctionWatchlist {
@@ -1093,6 +1094,8 @@ model Admin {
   /// Újrapárosítás: az új secret addig itt van, amíg a verify-setup meg nem erősíti.
   pendingTotpSecret      String?
   isTwoFactorEnabled     Boolean   @default(false)
+  /// Utolsó elfogadott TOTP időlépés – ugyanaz a kód nem használható újra.
+  lastTotpStep           Int?
   /// Következő belépéshez új ADMIN_API_KEY kell (a régi fingerprintdel a login elutasított).
   mustChangeKey          Boolean   @default(false)
   /// SHA-256 hex az aktuálisan elfogadott ADMIN_API_KEY-ről (nem a nyers kulcs).

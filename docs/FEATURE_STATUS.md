@@ -56,7 +56,7 @@ Részletes gap lista: `docs/SZALLITAS_INGYENES_ES_INTEGRACIO_HU.md`, `docs/SHIPP
 | Funkió | Státusz | Hivatkozás |
 |---------|---------|------------|
 | Regisztráció / login | PARTIAL | e-mail megerősítés session előtt; sessionVersion; vásárlói jelszó-visszaállítás; Google hijack: igazolatlan jelszó törlése |
-| Google OAuth | PARTIAL | NextAuth |
+| Google OAuth | PARTIAL | NextAuth; kijelentkezés POST signout, megerősítő oldal nélkül |
 | Közös fiók shop+auction | PARTIAL | User van; auction nincs |
 | i18n hu/en/de/ro | COMPLETE | `i18n/translations` |
 | i18n sk | MISSING | spec 9. szakasz |

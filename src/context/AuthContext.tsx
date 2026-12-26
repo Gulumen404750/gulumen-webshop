@@ -180,7 +180,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsNewUser(false)
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' })
     const base = getCanonicalAppOrigin() || (typeof window !== 'undefined' ? window.location.origin : '')
-    window.location.href = `${base}/api/auth/signout?callbackUrl=${encodeURIComponent(base + '/')}`
+    try {
+      const csrfRes = await fetch(`${base}/api/auth/csrf`, { credentials: 'include' })
+      const csrf = (await csrfRes.json().catch(() => ({}))) as { csrfToken?: string }
+      if (csrf.csrfToken) {
+        await fetch(`${base}/api/auth/signout`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            csrfToken: csrf.csrfToken,
+            callbackUrl: `${base}/`,
+          }),
+        })
+      }
+    } catch {
+      /* a saját session már törölve */
+    }
+    window.location.href = `${base}/`
   }, [])
 
   const value: AuthContextValue = {

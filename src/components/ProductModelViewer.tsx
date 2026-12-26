@@ -100,6 +100,7 @@ export function ProductModelViewer({
     script.src = MODEL_VIEWER_SCRIPT
     applyCspNonceToScript(script)
     script.onload = onReady
+    script.onerror = () => setModelError(true)
     document.head.appendChild(script)
   }, [])
 

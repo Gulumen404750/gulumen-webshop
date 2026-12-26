@@ -3,8 +3,8 @@ import { requireAdminPermission } from '@/lib/admin-auth'
 import { isDbConfigured } from '@/lib/prisma'
 import { rateLimit } from '@/lib/rate-limit'
 import { logAdminAction } from '@/lib/admin-audit'
-import { getAdminTwoFactorState } from '@/lib/admin-2fa'
-import { normalizeTotpCode, verifyTotpCode } from '@/lib/admin-totp'
+import { consumeAdminTotpCode, getAdminTwoFactorState } from '@/lib/admin-2fa'
+import { normalizeTotpCode } from '@/lib/admin-totp'
 import {
   getAdminPasswordState,
   hashAdminPassword,
@@ -105,7 +105,7 @@ export async function POST(request: Request) {
         { status: 401 }
       )
     }
-    const totpOk = await verifyTotpCode(twoFactor.totpSecret, totpCode)
+    const totpOk = await consumeAdminTotpCode(twoFactor.totpSecret, totpCode)
     if (!totpOk) {
       await logAdminAction({
         action: 'password_change',

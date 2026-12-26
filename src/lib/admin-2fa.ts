@@ -7,6 +7,7 @@
 
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import { ADMIN_RECORD_ID } from '@/lib/admin-session-constants'
+import { verifyTotpCodeDetailed } from '@/lib/admin-totp'
 
 export { ADMIN_RECORD_ID }
 
@@ -83,4 +84,21 @@ export async function confirmAdminTotpSetup(): Promise<void> {
     where: { id: ADMIN_RECORD_ID },
     data: { isTwoFactorEnabled: true },
   })
+}
+
+/** TOTP ellenőrzés + ugyanazon időlépés újrafelhasználásának tiltása. */
+export async function consumeAdminTotpCode(secret: string, token: string): Promise<boolean> {
+  const result = await verifyTotpCodeDetailed(secret, token)
+  if (!result.valid || result.step == null) return false
+  if (!isDbConfigured()) return true
+  const row = await prisma.admin.findUnique({
+    where: { id: ADMIN_RECORD_ID },
+    select: { lastTotpStep: true },
+  })
+  if (row?.lastTotpStep != null && result.step <= row.lastTotpStep) return false
+  await prisma.admin.update({
+    where: { id: ADMIN_RECORD_ID },
+    data: { lastTotpStep: result.step },
+  })
+  return true
 }

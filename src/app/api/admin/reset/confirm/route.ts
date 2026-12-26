@@ -17,8 +17,8 @@ import {
 import { ADMIN_CSRF_COOKIE, getAdminCsrfCookieOptions } from '@/lib/admin-csrf'
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import { ADMIN_RECORD_ID } from '@/lib/admin-session-constants'
-import { getAdminTwoFactorState } from '@/lib/admin-2fa'
-import { normalizeTotpCode, verifyTotpCode } from '@/lib/admin-totp'
+import { consumeAdminTotpCode, getAdminTwoFactorState } from '@/lib/admin-2fa'
+import { normalizeTotpCode } from '@/lib/admin-totp'
 import { logger } from '@/lib/logger'
 
 const INVALID_LINK = 'A link érvénytelen vagy lejárt.'
@@ -117,7 +117,7 @@ export async function POST(request: Request) {
       { status: 401 }
     )
   }
-  const totpOk = await verifyTotpCode(twoFactor.totpSecret, totpCode)
+  const totpOk = await consumeAdminTotpCode(twoFactor.totpSecret, totpCode)
   if (!totpOk) {
     await logAdminAction({
       action: 'password_reset_confirm',

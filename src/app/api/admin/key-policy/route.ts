@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireAdminPermission } from '@/lib/admin-auth'
 import { isDbConfigured } from '@/lib/prisma'
 import { logAdminAction } from '@/lib/admin-audit'
 import { getAdminKeyPolicyStatus, setAdminMustChangeKey } from '@/lib/admin-key-policy'
@@ -9,8 +9,8 @@ import { getAdminKeyPolicyStatus, setAdminMustChangeKey } from '@/lib/admin-key-
  * mustChangeKey állapot a beállításokhoz. A nyers kulcs / teljes fingerprint nem megy ki.
  */
 export async function GET() {
-  const ok = await requireAdmin()
-  if (!ok) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const gate = await requireAdminPermission('settings:write')
+  if (!gate.ok) return gate.response
   if (!isDbConfigured()) {
     return NextResponse.json({ error: 'Database not configured' }, { status: 503 })
   }
@@ -30,8 +30,8 @@ export async function GET() {
  * A jelenlegi session megmarad, amíg a kulcsot ténylegesen nem cseréled (akkor a JWT ak/sv claim érvénytelen).
  */
 export async function POST(request: Request) {
-  const ok = await requireAdmin()
-  if (!ok) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const gate = await requireAdminPermission('settings:write')
+  if (!gate.ok) return gate.response
   if (!isDbConfigured()) {
     return NextResponse.json({ error: 'Database not configured' }, { status: 503 })
   }

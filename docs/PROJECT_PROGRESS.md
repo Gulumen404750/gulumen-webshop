@@ -18,6 +18,8 @@
 
 **2026-12-26:** Audit 3. rész (közepes): sessionVersion + jelszó-visszaállítás, delayed Stripe események, provider-kötés, rate-limit takarítás, CSV/PDF/UI javítások. Draft PR a magas ágra épül. Merge és deploy nincs. Alacsony tételek érintetlenek, kivéve ahol a közepes javítás ugyanazt a hibát fedi.
 
+**2026-12-26:** Audit 4. rész (alacsony): AL-01–AL-40 a közepes ágra épül. Átfedések (AL-08/11/16/20/23) nem készültek újra. Next 15 upgrade nincs. Merge és deploy nincs.
+
 **2026-12-08:** Az első belépés a CDN országjelzéséből állítja a nyelvet és a megjelenítési pénznemet (HU magyar+Ft, RO román+lej, DE/AT német+euró). A felismert ország automatikusként látszik. A kézi nyelv, ország és pénznem megmarad. A licit és a fizetés pénzneme változatlan. Nyers IP nem tárolódik.
 
 **2026-12-08:** Aukció Stripe Connect separate charge előkészítve, csak tesztmódban. Vásárláskor nincs eladói transfer. Továbbítás kézbesítés után, egy rendeléshez egyszer. `sk_live_` nem indít pénzmozgást. A webshop fizetése változatlan.

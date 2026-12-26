@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireAdminPermission } from '@/lib/admin-auth'
 import { isDbConfigured, prisma } from '@/lib/prisma'
 import { fingerprintPrefix } from '@/lib/admin-login-fingerprint'
 
@@ -8,8 +8,8 @@ import { fingerprintPrefix } from '@/lib/admin-login-fingerprint'
  * Ismert eszközök a beállítások UI-hoz. A teljes fingerprint hash nem megy ki, csak prefix.
  */
 export async function GET() {
-  const ok = await requireAdmin()
-  if (!ok) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const gate = await requireAdminPermission('settings:write')
+  if (!gate.ok) return gate.response
   if (!isDbConfigured()) {
     return NextResponse.json({ error: 'Database not configured' }, { status: 503 })
   }

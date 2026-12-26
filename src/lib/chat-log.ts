@@ -1,5 +1,6 @@
 import { createHash } from 'crypto'
 import { prisma, isDbConfigured } from '@/lib/prisma'
+import { getClientIp } from '@/lib/request-ip'
 
 export type TopChatQuestion = {
   question: string
@@ -14,21 +15,19 @@ export const TOP_CHAT_QUESTIONS_MAX = 100
 /** Egy oldalon megjelenő kérdések száma (kliens). */
 export const TOP_CHAT_QUESTIONS_PAGE_SIZE = 10
 
-function getClientIp(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const realIp = request.headers.get('x-real-ip')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  if (realIp) return realIp
-  return 'unknown'
+function chatLogIpSalt(): string | null {
+  const dedicated = process.env.CHAT_LOG_IP_SALT?.trim()
+  if (dedicated) return dedicated
+  const jwt = process.env.JWT_SECRET?.trim()
+  if (jwt) return jwt
+  if (process.env.NODE_ENV === 'production') return null
+  return 'gulumen-chat-log-dev'
 }
 
 /** Anonim IP azonosító – SHA-256, nyers IP nem kerül tárolásra. */
 export function hashClientIp(request: Request): string {
-  const salt =
-    process.env.CHAT_LOG_IP_SALT?.trim() ||
-    process.env.SESSION_SECRET?.trim() ||
-    'gulumen-chat-log'
-  const ip = getClientIp(request)
+  const salt = chatLogIpSalt() ?? 'gulumen-chat-log-unconfigured'
+  const ip = getClientIp(request) || 'unknown'
   return createHash('sha256').update(`${salt}:${ip}`).digest('hex')
 }
 
@@ -48,8 +47,9 @@ export async function logChatQuestion(params: {
   missingProductSearch?: boolean
 }): Promise<void> {
   if (!isDbConfigured()) return
+  if (process.env.NODE_ENV === 'production' && !chatLogIpSalt()) return
 
-  const question = params.question.trim().slice(0, 2000)
+  const question = params.question.trim().slice(0, 500)
   if (!question) return
 
   const questionNorm = normalizeChatQuestion(question)

@@ -16,12 +16,9 @@ export async function GET(request: Request) {
   return runCloseAuctions()
 }
 
-/** POST – kompatibilitás (Bearer CRON_SECRET, ha be van állítva). */
+/** POST – ugyanaz a CRON_SECRET, mint a GET-en. */
 export async function POST(request: Request) {
-  const secret = process.env.CRON_SECRET?.trim()
-  if (secret) {
-    const denied = assertCronAuthorized(request)
-    if (denied) return denied
-  }
+  const denied = assertCronAuthorized(request)
+  if (denied) return denied
   return runCloseAuctions()
 }

@@ -6,8 +6,8 @@ import { logAdminAction } from '@/lib/admin-audit'
 import { logger } from '@/lib/logger'
 import { markReservationsCanceledByOrderId } from '@/lib/reservations'
 import { requireAdminPermission } from '@/lib/admin-auth'
-import { secureCompare } from '@/lib/secure-compare'
 import { API_KEY_MACHINE_ACTOR } from '@/lib/admin-rbac'
+import { sourcingMachineKeyAuthorized } from '@/lib/sourcing-machine-auth'
 
 /**
  * POST /api/admin/sourcing/:orderId/fail
@@ -21,8 +21,7 @@ export async function POST(
   const { orderId } = await params
   logger.debug({ orderId }, 'admin/sourcing/fail')
 
-  const adminKey = process.env.ADMIN_API_KEY
-  const keyAuth = Boolean(adminKey && secureCompare(request.headers.get('x-admin-key'), adminKey))
+  const keyAuth = sourcingMachineKeyAuthorized(request)
   let auditActor = API_KEY_MACHINE_ACTOR
   if (!keyAuth) {
     const gate = await requireAdminPermission('sourcing:capture')

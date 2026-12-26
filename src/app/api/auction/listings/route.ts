@@ -118,6 +118,7 @@ export async function POST(request: Request) {
     coverImage: data.coverImage != null ? String(data.coverImage) : undefined,
     images: Array.isArray(data.images) ? (data.images as string[]) : undefined,
     shippingOptions: data.shippingOptions,
+    listingKind: 'user',
     })
   } catch (err) {
     const code = err instanceof Error ? err.message : ''

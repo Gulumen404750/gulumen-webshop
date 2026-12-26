@@ -11,6 +11,7 @@ import {
 } from '@/lib/orders'
 import {
   createPaymentTransaction,
+  updatePaymentTransactionStatus,
 } from '@/lib/payment-transactions'
 import {
   getPaymentProvider,
@@ -402,7 +403,7 @@ export async function POST(request: Request) {
   // Manuális kupon: egy % (max. 15%) + opcionális fix Ft. A hűség ettől független, automatikus.
   let combinedPercent = 0
   let fixedHufFromDb = 0
-  const loyaltyEmail = (session?.email || customer.email).trim().toLowerCase()
+  const loyaltyEmail = checkoutUserId ? (session?.email || '').trim().toLowerCase() : ''
   const loyaltyRecord = loyaltyEmail ? await getLoyaltyByEmail(loyaltyEmail) : null
   const loyaltyPercent = capLoyaltyPercent(loyaltyRecord?.loyaltyPercent ?? 0)
 
@@ -913,6 +914,7 @@ export async function POST(request: Request) {
         logger.warn({ err, orderId: order.id, paymentMethod }, 'checkout: HUF Stripe session failed, retrying EUR')
         usedCurrency = 'eur'
         usedAmount = toStripeUnitAmount(order.totalHuf, 'eur', fxRate)
+        await updatePaymentTransactionStatus(tx.id, 'failed')
         const eurTx = await createPaymentTransaction({
           orderId: order.id,
           provider: paymentProvider.name,

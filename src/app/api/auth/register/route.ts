@@ -22,7 +22,10 @@ const registerSchema = z.object({
   birthDate: z.union([z.string(), z.null()]).optional(),
 })
 
-const EMAIL_ALREADY_REGISTERED = 'Ezzel az e-mail címmel már regisztráltak. Jelentkezz be.'
+const REGISTER_ACCEPTED = {
+  ok: true,
+  needsVerification: true,
+}
 
 export async function POST(request: Request) {
   if (!isJwtConfigured()) {
@@ -58,7 +61,10 @@ export async function POST(request: Request) {
     if (isDbConfigured()) {
       const existing = await findUserByEmail(emailNorm)
       if (existing) {
-        return NextResponse.json({ error: EMAIL_ALREADY_REGISTERED }, { status: 409 })
+        return NextResponse.json({
+          ...REGISTER_ACCEPTED,
+          user: { email: emailNorm },
+        })
       }
 
       const passwordHash = await bcrypt.hash(password, 12)
@@ -80,7 +86,10 @@ export async function POST(request: Request) {
         })
       } catch (createError) {
         if (isUniqueEmailConstraintError(createError)) {
-          return NextResponse.json({ error: EMAIL_ALREADY_REGISTERED }, { status: 409 })
+          return NextResponse.json({
+            ...REGISTER_ACCEPTED,
+            user: { email: emailNorm },
+          })
         }
         throw createError
       }
@@ -125,7 +134,10 @@ export async function POST(request: Request) {
     }
 
     if (devFindUserByEmail(emailNorm)) {
-      return NextResponse.json({ error: EMAIL_ALREADY_REGISTERED }, { status: 409 })
+      return NextResponse.json({
+        ...REGISTER_ACCEPTED,
+        user: { email: emailNorm },
+      })
     }
 
     const user = await devCreateUser(emailNorm, password, name)
@@ -138,7 +150,10 @@ export async function POST(request: Request) {
     return response
   } catch (e) {
     if (isUniqueEmailConstraintError(e)) {
-      return NextResponse.json({ error: EMAIL_ALREADY_REGISTERED }, { status: 409 })
+      return NextResponse.json({
+        ...REGISTER_ACCEPTED,
+        user: { email: emailNorm },
+      })
     }
     console.error('[api/auth/register] POST', e)
     return NextResponse.json({ error: 'Regisztráció sikertelen' }, { status: 500 })

@@ -9,12 +9,14 @@ import { useLocale } from '@/context/LocaleContext'
 import { GoogleSignInButton } from '@/components/GoogleSignInButton'
 import { RegistrationConsentFields } from '@/components/RegistrationConsentFields'
 import { localeNoticeText, type LocaleNotice } from '@/lib/locale-notice'
+import { safeInternalPath } from '@/lib/safe-internal-path'
 
 function safeNextPath(): string | null {
   if (typeof window === 'undefined') return null
   const nextRaw = new URLSearchParams(window.location.search).get('next')
-  if (nextRaw && nextRaw.startsWith('/') && !nextRaw.startsWith('//')) return nextRaw
-  return null
+  if (!nextRaw) return null
+  const next = safeInternalPath(nextRaw, '')
+  return next || null
 }
 
 export default function RegistrationPage() {
@@ -35,10 +37,7 @@ export default function RegistrationPage() {
   useEffect(() => {
     if (isLoggedIn) {
       const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '')
-      const nextRaw = params.get('next')
-      const next =
-        nextRaw && nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '/profil'
-      router.replace(next)
+      router.replace(safeInternalPath(params.get('next'), '/profil'))
     }
   }, [isLoggedIn, router])
 

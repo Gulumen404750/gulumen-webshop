@@ -4,7 +4,7 @@ const requireAdminOrPendingTwoFactor = vi.fn()
 const isDbConfigured = vi.fn()
 const getAdminTwoFactorState = vi.fn()
 const confirmAdminTotpSetup = vi.fn()
-const verifyTotpCode = vi.fn()
+const consumeAdminTotpCode = vi.fn()
 const rateLimit = vi.fn()
 const logAdminAction = vi.fn()
 const isAdminSessionConfigured = vi.fn()
@@ -34,6 +34,7 @@ vi.mock('@/lib/prisma', () => ({
 vi.mock('@/lib/admin-2fa', () => ({
   getAdminTwoFactorState: () => getAdminTwoFactorState(),
   confirmAdminTotpSetup: () => confirmAdminTotpSetup(),
+  consumeAdminTotpCode: (...args: unknown[]) => consumeAdminTotpCode(...args),
 }))
 
 vi.mock('@/lib/rate-limit', () => ({
@@ -45,7 +46,7 @@ vi.mock('@/lib/admin-totp', () => ({
     typeof code === 'string' && /^\d{6}$/.test(code.replace(/\s+/g, ''))
       ? code.replace(/\s+/g, '')
       : null,
-  verifyTotpCode: (...args: unknown[]) => verifyTotpCode(...args),
+  consumeAdminTotpCode: (...args: unknown[]) => consumeAdminTotpCode(...args),
 }))
 
 vi.mock('@/lib/admin-audit', () => ({
@@ -92,7 +93,7 @@ describe('POST /api/admin/2fa/verify-setup', () => {
     rateLimit.mockResolvedValue({ ok: true })
     confirmAdminTotpSetup.mockResolvedValue(undefined)
     logAdminAction.mockResolvedValue(undefined)
-    verifyTotpCode.mockResolvedValue(true)
+    consumeAdminTotpCode.mockResolvedValue(true)
     createAdminSessionToken.mockResolvedValue('full-admin-jwt')
     recordAdminLoginFingerprintSafe.mockResolvedValue(undefined)
     softCheckAdminKeyPolicyForOwnerLogin.mockResolvedValue({ ok: true, rotated: false })
@@ -115,7 +116,7 @@ describe('POST /api/admin/2fa/verify-setup', () => {
       })
     )
     expect(res.status).toBe(200)
-    expect(verifyTotpCode).toHaveBeenCalledWith('FIRSTSECRET', '123456')
+    expect(consumeAdminTotpCode).toHaveBeenCalledWith('FIRSTSECRET', '123456')
     expect(confirmAdminTotpSetup).toHaveBeenCalled()
     const data = await res.json()
     expect(data.isTwoFactorEnabled).toBe(true)
@@ -160,8 +161,8 @@ describe('POST /api/admin/2fa/verify-setup', () => {
       })
     )
     expect(res.status).toBe(200)
-    expect(verifyTotpCode).toHaveBeenCalledWith('PENDINGSECRET', '654321')
-    expect(verifyTotpCode).not.toHaveBeenCalledWith('ACTIVESECRET', expect.anything())
+    expect(consumeAdminTotpCode).toHaveBeenCalledWith('PENDINGSECRET', '654321')
+    expect(consumeAdminTotpCode).not.toHaveBeenCalledWith('ACTIVESECRET', expect.anything())
     expect(confirmAdminTotpSetup).toHaveBeenCalled()
     expect(recordAdminLoginFingerprintSafe).not.toHaveBeenCalled()
   })
@@ -172,7 +173,7 @@ describe('POST /api/admin/2fa/verify-setup', () => {
       totpSecret: 'ACTIVESECRET',
       pendingTotpSecret: 'PENDINGSECRET',
     })
-    verifyTotpCode.mockResolvedValue(false)
+    consumeAdminTotpCode.mockResolvedValue(false)
     const { POST } = await import('@/app/api/admin/2fa/verify-setup/route')
     const res = await POST(
       new Request('http://localhost/api/admin/2fa/verify-setup', {

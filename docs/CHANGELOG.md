@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-26 (Audit 4. rész – alacsony súlyú javítások)
+
+- Open redirect, cron POST auth, chat IP só, TOTP replay, admin RBAC, panasz tulajdon, CSV parser, UI hibakezelés.
+- Next.js főverzió nem változott. Redis továbbra sem kötelező. Draft PR, merge és deploy nélkül.
+
 ## 2026-12-26 (Audit 3. rész – közepes súlyú javítások)
 
 - Vásárlói JWT: `sessionVersion`, user-ID alapú feloldás, kijelentkezés és jelszó-visszaállítás érvényteleníti a régi tokent.

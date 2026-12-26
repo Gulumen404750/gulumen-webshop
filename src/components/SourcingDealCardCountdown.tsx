@@ -85,6 +85,25 @@ export function SourcingDealCardCountdown({
     return () => clearInterval(id)
   }, [])
 
+  const effectiveCountForExpiry = product.ordersCount ?? 0
+  const expiredByServer =
+    product.type === 'sourcing_deal' &&
+    serverNowProp != null &&
+    (getSourcingDealStatus(product, new Date(serverNowProp), effectiveCountForExpiry) === 'soldout' ||
+      getSourcingDealStatus(product, new Date(serverNowProp), effectiveCountForExpiry) === 'closed')
+  const expiredByTick =
+    product.type === 'sourcing_deal' &&
+    nowMs != null &&
+    (getSourcingDealStatus(product, new Date(nowMs), effectiveCountForExpiry) === 'soldout' ||
+      getSourcingDealStatus(product, new Date(nowMs), effectiveCountForExpiry) === 'closed')
+
+  useEffect(() => {
+    if (!onExpired || onExpiredFiredRef.current) return
+    if (!expiredByServer && !expiredByTick) return
+    onExpiredFiredRef.current = true
+    onExpired(product.id)
+  }, [expiredByServer, expiredByTick, onExpired, product.id])
+
   if (product.type !== 'sourcing_deal') return null
 
   // Lejárt termékek oldal: "Lejárt" szöveg, nincs visszaszámláló.
@@ -102,10 +121,6 @@ export function SourcingDealCardCountdown({
   if (serverNowProp != null) {
     const statusWithServer = getSourcingDealStatus(product, new Date(serverNowProp), effectiveCount)
     if (statusWithServer === 'soldout' || statusWithServer === 'closed') {
-      if (onExpired && !onExpiredFiredRef.current) {
-        onExpiredFiredRef.current = true
-        onExpired(product.id)
-      }
       return (
         <div className="px-3 py-2.5 bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-center text-sm font-medium rounded-b-xl">
           {t('sourcing.archivingSoon')}
@@ -125,10 +140,6 @@ export function SourcingDealCardCountdown({
 
   // Lejárt vagy elfogyott: csak szöveg, nincs visszaszámláló; lista oldalon egyszer onExpired (animáció + eltűnés).
   if (status === 'soldout' || status === 'closed') {
-    if (onExpired && !onExpiredFiredRef.current) {
-      onExpiredFiredRef.current = true
-      onExpired(product.id)
-    }
     return (
       <div className="px-3 py-2.5 bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-center text-sm font-medium rounded-b-xl">
         {t('sourcing.archivingSoon')}

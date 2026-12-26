@@ -646,6 +646,42 @@ export async function createMarketplaceDispute(input: {
   listingId?: string
   auctionOrderId?: string
 }) {
+  if (input.auctionOrderId) {
+    const order = await prisma.auctionOrder.findUnique({
+      where: { id: input.auctionOrderId },
+      select: {
+        id: true,
+        buyerUserId: true,
+        listingId: true,
+        listing: { select: { seller: { select: { userId: true } } } },
+      },
+    })
+    if (!order) throw new Error('order_not_found')
+    const sellerUserId = order.listing.seller.userId
+    if (order.buyerUserId !== input.reporterUserId && sellerUserId !== input.reporterUserId) {
+      throw new Error('forbidden')
+    }
+    if (input.listingId && input.listingId !== order.listingId) {
+      throw new Error('listing_mismatch')
+    }
+    input = { ...input, listingId: order.listingId }
+  } else if (input.listingId) {
+    const listing = await prisma.auctionListing.findUnique({
+      where: { id: input.listingId },
+      select: {
+        id: true,
+        seller: { select: { userId: true } },
+        order: { select: { buyerUserId: true } },
+      },
+    })
+    if (!listing) throw new Error('listing_not_found')
+    const allowed =
+      listing.seller.userId === input.reporterUserId ||
+      listing.order?.buyerUserId === input.reporterUserId
+    if (!allowed) throw new Error('forbidden')
+  } else {
+    throw new Error('order_or_listing_required')
+  }
   return prisma.marketplaceDispute.create({ data: input })
 }
 
