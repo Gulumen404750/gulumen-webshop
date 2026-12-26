@@ -109,6 +109,12 @@ export async function POST(request: Request) {
     }
 
     const ok = await bcrypt.compare(password, user.passwordHash)
+    if (ok && !user.emailVerifiedAt) {
+      return NextResponse.json(
+        { error: 'Erősítsd meg az e-mail címed a belépés előtt.', code: 'email_unverified' },
+        { status: 403 }
+      )
+    }
     if (!ok) {
       await loginRateLimitRecordFailure(request)
       const lock = await recordUserLoginFailure({

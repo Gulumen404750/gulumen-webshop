@@ -768,7 +768,8 @@
     "errorOffers": "Please accept product offers to activate the coupon.",
     "couponGranted": "✅ One-time coupon activated! It applies automatically in your cart on your first purchase.",
     "withGoogle": "Sign up with Google",
-    "termsLink": "Terms"
+    "termsLink": "Terms",
+    "checkEmail": "We sent a confirmation email. Click the link in the message before signing in."
   },
   "aiTrainingConsent": {
     "title": "Help improve GULUMEN AI!",

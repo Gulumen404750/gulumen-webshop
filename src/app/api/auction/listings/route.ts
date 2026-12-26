@@ -88,7 +88,9 @@ export async function POST(request: Request) {
   }
 
   const displayName = session?.email?.split('@')[0] ?? 'Eladó'
-  const listing = await createAuctionListing({
+  let listing
+  try {
+    listing = await createAuctionListing({
     userId,
     displayName,
     title,
@@ -116,7 +118,14 @@ export async function POST(request: Request) {
     coverImage: data.coverImage != null ? String(data.coverImage) : undefined,
     images: Array.isArray(data.images) ? (data.images as string[]) : undefined,
     shippingOptions: data.shippingOptions,
-  })
+    })
+  } catch (err) {
+    const code = err instanceof Error ? err.message : ''
+    if (code === 'shop_product_not_found' || code === 'shop_sku_mismatch') {
+      return NextResponse.json({ error: code }, { status: 400 })
+    }
+    throw err
+  }
   const aiLearning = data.aiLearning as Record<string, unknown> | undefined
   if (aiLearning?.suggestion && aiLearning?.final) {
     try {

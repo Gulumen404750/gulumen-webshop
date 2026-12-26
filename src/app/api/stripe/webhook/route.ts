@@ -103,8 +103,35 @@ export async function POST(request: Request) {
   }
 
   switch (event.type) {
+    case 'checkout.session.expired': {
+      const session = event.data.object as Stripe.Checkout.Session
+      const orderId = session.metadata?.orderId
+      if (orderId) {
+        const order = await getOrderById(orderId)
+        if (order?.status === 'payment_pending') {
+          const { cancelPendingOrderWithStockRestore } = await import('@/lib/stuck-payments')
+          await cancelPendingOrderWithStockRestore(order)
+        }
+      }
+      return NextResponse.json({ received: true })
+    }
+
     case 'checkout.session.completed': {
       const session = event.data.object as Stripe.Checkout.Session
+      const auctionOrderId = session.metadata?.auctionOrderId
+      if (auctionOrderId) {
+        const { applyAuctionCheckoutSessionPaid } = await import('@/lib/auction-stripe-webhook')
+        await applyAuctionCheckoutSessionPaid({
+          auctionOrderId,
+          amountTotal: session.amount_total ?? 0,
+          currency: session.currency ?? 'huf',
+          paymentIntentId:
+            typeof session.payment_intent === 'string'
+              ? session.payment_intent
+              : session.payment_intent?.id,
+        })
+        return NextResponse.json({ received: true })
+      }
       // Új checkout: metadata.transactionId (+ orderId). Régi: csak orderId.
       const orderId = session.metadata?.orderId
       const transactionId = session.metadata?.transactionId

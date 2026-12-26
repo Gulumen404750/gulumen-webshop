@@ -72,10 +72,10 @@ export async function POST(request: Request) {
             passwordHash,
             name: name?.trim() || null,
             birthDate: birthParsed,
-            marketingOptIn: wantsMarketing,
-            marketingOptInAt: wantsMarketing ? now : null,
+            marketingOptIn: false,
+            marketingOptInAt: null,
             marketingOptInSource: wantsMarketing ? 'registration' : null,
-            emailVerifiedAt: now,
+            emailVerifiedAt: null,
           },
         })
       } catch (createError) {
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
           email: emailNorm,
           optedIn: true,
           source: 'registration',
-          confirmed: true,
+          confirmed: false,
           userId: user.id,
         })
       }
@@ -108,18 +108,20 @@ export async function POST(request: Request) {
         if (grant.ok) birthdayCoupon = grant.coupon
       }
 
-      const token = await createSession(user.id, user.email)
-      const response = NextResponse.json({
+      const { issueEmailVerification } = await import('@/lib/email-verification')
+      await issueEmailVerification(user.id, user.email)
+
+      return NextResponse.json({
+        ok: true,
+        needsVerification: true,
         user: {
           id: user.id,
           email: user.email,
           name: user.name,
-          marketingOptIn: user.marketingOptIn,
+          marketingOptIn: false,
         },
         birthdayCoupon,
       })
-      response.headers.set('Set-Cookie', getSessionCookieHeader(token))
-      return response
     }
 
     if (devFindUserByEmail(emailNorm)) {

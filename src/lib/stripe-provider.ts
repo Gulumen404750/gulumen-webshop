@@ -102,6 +102,7 @@ export class StripeProvider implements PaymentProvider {
       ],
       success_url: `${appUrl}/fizetes/siker?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${appUrl}/fizetes/megszakitva`,
+      expires_at: Math.floor(Date.now() / 1000) + 45 * 60,
       metadata: {
         transactionId: params.transactionId,
         orderId: params.orderId,
@@ -154,6 +155,7 @@ export class StripeProvider implements PaymentProvider {
       type: 'redirect',
       url: session.url,
       transactionId: params.transactionId,
+      sessionId: session.id,
     }
   }
 

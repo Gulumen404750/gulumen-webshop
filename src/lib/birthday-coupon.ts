@@ -195,6 +195,10 @@ export async function grantBirthdayCouponForUser(
     let emailed = false
     let emailError: string | undefined
     if (sendEmail) {
+      const { canSendMarketingEmail } = await import('@/lib/marketing-consent')
+      if (!(await canSendMarketingEmail(user.email))) {
+        return { ok: true, created: true, emailed: false, coupon, emailError: 'marketing_consent_missing' }
+      }
       const emailResult = await sendBirthdayCouponEmail({
         to: user.email,
         name: user.name,

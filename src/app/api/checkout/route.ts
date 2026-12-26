@@ -35,6 +35,9 @@ import {
   getIdempotencyKey,
   getIdempotentResponse,
   setIdempotentResponse,
+  bindIdempotencyOwner,
+  scopedIdempotencyKey,
+  claimIdempotencyLock,
 } from '@/lib/idempotency'
 import { logger } from '@/lib/logger'
 import {
@@ -163,19 +166,41 @@ async function stripeSessionFailedResponse(
 }
 
 export async function POST(request: Request) {
-  const idemKey = getIdempotencyKey(request)
-  if (!idemKey) {
+  const idemKeyRaw = getIdempotencyKey(request)
+  if (!idemKeyRaw) {
     return NextResponse.json(
       { error: 'Idempotency-Key header required', code: 'idempotency_key_required' },
       { status: 400 }
     )
   }
-  const cached = await getIdempotentResponse(idemKey)
+  const sessionForIdem = await getSession(request)
+  const idemUserId = sessionForIdem ? await resolveSessionUserId(sessionForIdem) : null
+  let guestEmailForIdem: string | null = null
+  try {
+    const peek = (await request.clone().json()) as { customer?: { email?: string }; email?: string }
+    guestEmailForIdem = peek?.customer?.email ?? peek?.email ?? null
+  } catch {
+    guestEmailForIdem = null
+  }
+  const idemOwner = bindIdempotencyOwner({ userId: idemUserId, guestEmail: guestEmailForIdem })
+  const idemKey = scopedIdempotencyKey(idemKeyRaw, idemOwner)
+  const cached = await getIdempotentResponse(idemKey, idemOwner)
   if (cached) {
     return NextResponse.json(cached.body, {
       status: cached.status,
       headers: cached.headers,
     })
+  }
+  const claimedLock = await claimIdempotencyLock(idemKey)
+  if (!claimedLock) {
+    const raced = await getIdempotentResponse(idemKey, idemOwner)
+    if (raced) {
+      return NextResponse.json(raced.body, { status: raced.status, headers: raced.headers })
+    }
+    return NextResponse.json(
+      { error: 'Checkout already in progress', code: 'idempotency_in_progress' },
+      { status: 409 }
+    )
   }
 
   const limit = await rateLimit(request)
@@ -702,7 +727,6 @@ export async function POST(request: Request) {
       if (!(err instanceof OutOfStockException)) throw err
       const released = await releasePendingCheckoutHolds({
         userId: checkoutUserId,
-        customerEmail: customerSnapshot.email,
       })
       if (released.cancelled === 0) throw err
       logger.info(
@@ -716,6 +740,17 @@ export async function POST(request: Request) {
         'checkout: released pending holds after out_of_stock, retrying'
       )
       createdOrders = await createCheckoutOrders(checkoutOrderParams)
+    }
+    try {
+      const { holdCheckoutRewards, CheckoutHoldError } = await import('@/lib/checkout-holds')
+      await holdCheckoutRewards(createdOrders)
+    } catch (holdErr) {
+      await restoreCreatedCheckoutOrders(createdOrders)
+      const { CheckoutHoldError } = await import('@/lib/checkout-holds')
+      if (holdErr instanceof CheckoutHoldError) {
+        return NextResponse.json({ error: holdErr.message, code: holdErr.code }, { status: 409 })
+      }
+      throw holdErr
     }
   } catch (err) {
     if (reservationIds.length > 0) {
@@ -908,6 +943,15 @@ export async function POST(request: Request) {
     }
 
     if (result.type === 'redirect') {
+      const { attachCheckoutSessionToTransaction } = await import('@/lib/payment-transactions')
+      await attachCheckoutSessionToTransaction(usedTxId, {
+        checkoutSessionId: result.sessionId,
+        checkoutUrl: result.url,
+      })
+      if (result.sessionId) {
+        const { attachOrderPaymentDetails } = await import('@/lib/orders')
+        await attachOrderPaymentDetails(order.id, { stripeSessionId: result.sessionId })
+      }
       paymentResults.push({
         orderId: order.id,
         orderType: order.orderType!,
@@ -971,9 +1015,14 @@ export async function POST(request: Request) {
     }
   }
 
+  const { signCheckoutOrderToken } = await import('@/lib/checkout-order-token')
   const payload = {
     orderGroupId,
-    payments: paymentResults,
+    payments: paymentResults.map((p) => ({
+      ...p,
+      orderToken: signCheckoutOrderToken(p.orderId) ?? undefined,
+    })),
+    fxRate,
     giftPointsClaimed: giftPointsClaimed ?? undefined,
     luckySpinApplied: luckySpinDiscount.active
       ? {
@@ -1019,6 +1068,6 @@ export async function POST(request: Request) {
       invoiceTotalHuf: totals.invoiceTotalHuf,
     },
   }
-  await setIdempotentResponse(idemKey, payload, 200)
+  await setIdempotentResponse(idemKey, payload, 200, {}, idemOwner)
   return NextResponse.json(payload)
 }

@@ -2,6 +2,18 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-26 (Audit 2. rész – magas súlyú javítások)
+
+- Vegyes kosár: a sikeroldal a következő pending Stripe sessionre visz; kosár csak bizonyítottan fizetett / sourcing_pending rendelésnél ürül.
+- Pont és egyszer használatos kupon checkoutkor foglalódik, lemondáskor feloldódik.
+- A payments webhook `setOrderPaid` CAS-t használ; lemondott rendelés késői fizetése `needs_manual_review`. Stripe session 45 perc után lejár.
+- Aukciós ár nem csökken; licit és zárás `FOR UPDATE` + version CAS.
+- Regisztráció e-mail megerősítéshez kötött; Google belépés igazolatlan jelszavas fióknál törli a jelszót.
+- Hírlevél double opt-in tokenes; `source=admin` backfill nem küldhető marketing.
+- Vision fetch csak saját / Bunny hostra megy. Checkout idempotencia tulajdonoshoz kötött. CoinGate create/status rendelésjogosultságot kér.
+- Admin rendelés- és hívásoldal RBAC. Shop SKU aukcióhoz csak official listing. Cron ütemezés GitHub Actionsben. AVIF kikerült a Next image formátumokból. Next 15 upgrade nincs ebben a PR-ben.
+- Üres DB migrációs baseline dokumentálva; alkalmazott migrációk érintetlenek. Draft PR, merge és deploy nélkül.
+
 ## 2026-12-26 (Audit 1. rész – kritikus fizetés és admin kapuk)
 
 - A Stripe HUF terhelés kétdecimális: a forintösszeg 100-zal szorozva megy a Checkout `unit_amount` mezőbe. Az `amountPaid` egész forintban tárolódik, a visszatérítés-összevetés és a hűség Stripe-összeg ellenőrzése ehhez igazodik. Az aukciós Checkout és a teszt transfer ugyanezt a Stripe-egységet használja.

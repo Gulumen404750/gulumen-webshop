@@ -167,9 +167,28 @@ export async function acceptWelcomeCheckoutOffer(params: {
     email: emailNorm,
     optedIn: true,
     source: 'checkout',
-    confirmed: true,
+    confirmed: false,
     userId: user?.id ?? params.userId ?? null,
   })
+  try {
+    const { issueMarketingConfirmToken } = await import('@/lib/marketing-consent')
+    const token = await issueMarketingConfirmToken(emailNorm)
+    if (token) {
+      const { isResendConfigured, sendMailRequired } = await import('@/lib/mail')
+      const { resolvePublicAppUrl } = await import('@/lib/bootstrap-auth-env')
+      if (isResendConfigured()) {
+        const appUrl = resolvePublicAppUrl().replace(/\/$/, '')
+        const confirmUrl = `${appUrl}/api/newsletter/confirm?token=${encodeURIComponent(token)}`
+        await sendMailRequired({
+          to: emailNorm,
+          subject: 'Gulumen – Erősítsd meg a hírlevél feliratkozásod',
+          html: `<p>A welcome ajánlat rögzítve. A marketing levelekhez erősítsd meg a címed:</p><p><a href="${confirmUrl}">Feliratkozás megerősítése</a></p>`,
+        })
+      }
+    }
+  } catch {
+    /* checkout discount still applies; marketing send stays blocked until confirm */
+  }
 
   if (user) {
     await claimUserPromoCoupon(user.id, 'registration')

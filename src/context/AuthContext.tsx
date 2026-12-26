@@ -31,7 +31,7 @@ type AuthContextValue = {
     name?: string,
     acceptOffers?: boolean,
     birthDate?: string | null
-  ) => Promise<{ ok: boolean; error?: string; email?: string }>
+  ) => Promise<{ ok: boolean; error?: string; email?: string; needsVerification?: boolean }>
   logout: () => Promise<void>
 }
 
@@ -103,6 +103,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }),
     })
     const data = await res.json().catch(() => ({}))
+    if (res.ok && data.needsVerification && data.user?.email) {
+      const normalized = data.user.email.trim().toLowerCase()
+      markRegistrationConsent(normalized, acceptOffers === true)
+      return { ok: true, email: normalized, needsVerification: true }
+    }
     if (res.ok && data.user?.email) {
       const normalized = data.user.email.trim().toLowerCase()
       setUserId(normalized)

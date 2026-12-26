@@ -47,6 +47,7 @@ export function assertInventoryChannelAvailable(
   const existing = store.get(key)
   if (!existing) return
   if (existing.channel === params.channel && existing.referenceId === params.referenceId) return
+  if (params.channel === 'shop' && existing.channel === 'shop') return
   throw new InventoryChannelConflictError(existing.channel, existing.referenceId)
 }
 

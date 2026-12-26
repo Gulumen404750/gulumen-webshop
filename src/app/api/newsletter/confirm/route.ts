@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server'
-import { confirmMarketingOptIn } from '@/lib/marketing-consent'
+import { confirmMarketingOptInByToken } from '@/lib/marketing-consent'
 import { isDbConfigured } from '@/lib/prisma'
 
-/** GET /api/newsletter/confirm?email=... – double opt-in. */
+/** GET /api/newsletter/confirm?token=... – double opt-in, egyszer használatos token. */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
-  const email = searchParams.get('email')?.trim() ?? ''
+  const token = searchParams.get('token')?.trim() ?? ''
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu'
 
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!token) {
     return NextResponse.redirect(`${appUrl}/?newsletter=invalid`)
   }
 
@@ -16,6 +16,6 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${appUrl}/?newsletter=ok`)
   }
 
-  const ok = await confirmMarketingOptIn(email)
+  const ok = await confirmMarketingOptInByToken(token)
   return NextResponse.redirect(`${appUrl}/?newsletter=${ok ? 'confirmed' : 'invalid'}`)
 }

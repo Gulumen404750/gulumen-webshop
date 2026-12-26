@@ -57,9 +57,12 @@ function logSignInError(
   ctx: { user: User; account: Account | null; profile?: Profile },
 ): void {
   console.error(`[auth] signIn error: ${reason}`, {
-    user: ctx.user,
-    account: ctx.account,
-    profile: ctx.profile,
+    userId: ctx.user?.id,
+    emailHint: safeEmailHint(ctx.user?.email),
+    provider: ctx.account?.provider,
+    accountType: ctx.account?.type,
+    hasAccessToken: Boolean(ctx.account && 'access_token' in ctx.account && ctx.account.access_token),
+    profileKeys: ctx.profile && typeof ctx.profile === 'object' ? Object.keys(ctx.profile) : [],
   })
 }
 
@@ -177,7 +180,12 @@ function buildAuthOptions(): NextAuthOptions {
           if (!dbUser.emailVerifiedAt) {
             await prisma.user.update({
               where: { id: dbUser.id },
-              data: { emailVerifiedAt: new Date() },
+              data: {
+                emailVerifiedAt: new Date(),
+                passwordHash: dbUser.passwordHash ? null : dbUser.passwordHash,
+                emailVerificationTokenHash: null,
+                emailVerificationExpiresAt: null,
+              },
             })
           }
           console.error('[auth] signIn callback success', {
