@@ -9,11 +9,19 @@ const nonEmpty = (max: number) => z.string().trim().min(1).max(max)
 export const ADDRESS_TYPES = ['home', 'business'] as const
 export type AddressType = (typeof ADDRESS_TYPES)[number]
 
+const isoCountry = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]{2}$/, 'invalid country')
+
 export const addressSchema = z.object({
   postalCode: nonEmpty(16),
   city: nonEmpty(100),
   street: nonEmpty(200),
   houseNumber: nonEmpty(32),
+  /** ISO 3166-1 alpha-2 szállítási célország. Hiányában HU. */
+  country: isoCountry.optional().default('HU'),
 })
 
 export const checkoutCustomerSchema = z
@@ -60,6 +68,7 @@ export type OrderCustomerSnapshot = {
   shippingCity: string
   shippingStreet: string
   shippingHouseNumber: string
+  shippingCountry: string
   billingSameAsShipping: boolean
   billingPostalCode: string | null
   billingCity: string | null
@@ -91,6 +100,7 @@ export function toOrderCustomerSnapshot(customer: CheckoutCustomerInput): OrderC
     shippingCity: shipping.city.trim(),
     shippingStreet: shipping.street.trim(),
     shippingHouseNumber: shipping.houseNumber.trim(),
+    shippingCountry: (shipping.country ?? 'HU').trim().toUpperCase() || 'HU',
     billingSameAsShipping: billing == null,
     billingPostalCode: billing?.postalCode.trim() ?? null,
     billingCity: billing?.city.trim() ?? null,

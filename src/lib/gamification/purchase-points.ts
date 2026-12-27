@@ -7,7 +7,7 @@ import {
   PURCHASE_EARN_HUF_PER_POINT,
 } from './constants'
 import { getPointBalance } from './point-ledger'
-import { getAvailableGiftPoints } from './gift-points'
+import { expireGiftPointsForUser, getAvailableGiftPoints } from './gift-points'
 
 export function hufToPoints(huf: number): number {
   return Math.max(0, Math.floor(huf * POINTS_PER_HUF))
@@ -208,6 +208,7 @@ export async function validatePurchasePoints(
     }
   }
 
+  await expireGiftPointsForUser(userId)
   const [balance, giftPointsAvailable] = await Promise.all([
     getPointBalance(userId),
     getAvailableGiftPoints(userId),

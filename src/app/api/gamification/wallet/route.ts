@@ -3,7 +3,11 @@ import { getSession, resolveSessionUserId } from '@/lib/auth'
 import { rateLimit } from '@/lib/rate-limit'
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import { REDEEM_THRESHOLD_MIN, GIFT_POINT_VALIDITY_DAYS } from '@/lib/gamification/constants'
-import { getAvailableGiftPoints, getSoonestGiftExpiry } from '@/lib/gamification/gift-points'
+import {
+  expireGiftPointsForUser,
+  getAvailableGiftPoints,
+  getSoonestGiftExpiry,
+} from '@/lib/gamification/gift-points'
 import { splitWalletBalances } from '@/lib/gamification/purchase-points'
 import { processPendingPointEvents } from '@/lib/gamification/point-event-queue'
 import {
@@ -56,6 +60,7 @@ export async function GET(request: Request) {
 
   try {
     await processPendingPointEvents(10, userId)
+    await expireGiftPointsForUser(userId)
 
     const [wallet, gamificationCoupons, giftPointsAvailable, giftExpiresAt, lifetimeSavedHuf] =
       await Promise.all([

@@ -89,6 +89,7 @@ describe('toOrderCustomerSnapshot', () => {
     expect(snap.billingSameAsShipping).toBe(true)
     expect(snap.billingCity).toBeNull()
     expect(snap.shippingCity).toBe('Budapest')
+    expect(snap.shippingCountry).toBe('HU')
     expect(snap.deliveryNotes).toBeNull()
     expect(snap.addressType).toBe('home')
   })
@@ -121,5 +122,15 @@ describe('toOrderCustomerSnapshot', () => {
     )
     expect(snap.deliveryNotes).toBe('Csengő: Kovács')
     expect(snap.addressType).toBe('business')
+  })
+
+  it('keeps an explicit destination country', () => {
+    const snap = toOrderCustomerSnapshot(
+      checkoutCustomerSchema.parse({
+        ...validCustomer,
+        shipping: { ...validCustomer.shipping, country: 'ro' },
+      })
+    )
+    expect(snap.shippingCountry).toBe('RO')
   })
 })

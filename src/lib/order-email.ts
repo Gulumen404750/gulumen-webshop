@@ -624,6 +624,62 @@ export async function sendAdminAddressChangeNotification(params: {
   }
 }
 
+const SOURCING_FAIL_EMAIL_KEY_PREFIX = 'sourcing_fail_email_sent:'
+
+export async function sendSourcingFailedEmail(params: {
+  to: string
+  orderId: string
+  customerName?: string | null
+  totalHuf: number
+}): Promise<SendOrderConfirmationResult> {
+  const to = params.to.trim()
+  if (!to) return { ok: false, error: 'missing recipient' }
+  const key = `${SOURCING_FAIL_EMAIL_KEY_PREFIX}${params.orderId}`
+  if (isDbConfigured()) {
+    const row = await prisma.setting.findUnique({ where: { key } })
+    if (row) return { ok: true, skipped: true }
+  } else if (loadSentEmailsFromFile().has(key)) {
+    return { ok: true, skipped: true }
+  }
+
+  const name = params.customerName?.trim() || 'Vásárló'
+  const subject = `Gulumen – a beszerzés nem sikerült (${params.orderId})`
+  const text = [
+    `Kedves ${name}!`,
+    '',
+    `A(z) ${params.orderId} azonosítójú beszerzéses rendelésed nem teljesült.`,
+    'A zárolt fizetést feloldottuk. A rendelésen felhasznált pontokat és kupont visszaállítottuk, ha volt ilyen.',
+    `Rendelés összege: ${formatHuf(params.totalHuf)}.`,
+    '',
+    `Kérdés esetén: ${CONTACT_URL}`,
+  ].join('\n')
+  const html = `
+    ${buildGulumenEmailLogoHeader()}
+    <p>Kedves ${escapeHtml(name)}!</p>
+    <p>A(z) <strong>${escapeHtml(params.orderId)}</strong> azonosítójú beszerzéses rendelésed nem teljesült.</p>
+    <p>A zárolt fizetést feloldottuk. A rendelésen felhasznált pontokat és kupont visszaállítottuk, ha volt ilyen.</p>
+    <p>Rendelés összege: ${escapeHtml(formatHuf(params.totalHuf))}.</p>
+    <p>Kérdés esetén: <a href="${CONTACT_URL}">${CONTACT_URL}</a></p>
+  `
+
+  const result = await sendViaResend({ to, subject, html, text })
+  if (result.ok && (result.sent || result.skipped)) {
+    if (isDbConfigured()) {
+      await prisma.setting.upsert({
+        where: { key },
+        create: { key, value: new Date().toISOString() },
+        update: { value: new Date().toISOString() },
+      })
+    } else {
+      const keys = loadSentEmailsFromFile()
+      keys.add(key)
+      sentEmailsMemory = keys
+      saveSentEmailsToFile(keys)
+    }
+  }
+  return result
+}
+
 export async function sendOrderGroupConfirmationEmail(
   orders: Order[],
   customerEmail: string | null,

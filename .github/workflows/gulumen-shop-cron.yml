@@ -9,6 +9,7 @@ on:
     - cron: '*/10 * * * *'
     - cron: '*/15 * * * *'
     - cron: '0 3 * * *'
+    - cron: '20 3 * * *'
     - cron: '15 7 * * *'
   workflow_dispatch:
 
@@ -61,6 +62,13 @@ jobs:
           curl -fsS --retry 3 --retry-delay 10 \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             "https://www.gulumen.com/api/cron/data-retention"
+
+      - name: Expire gift points (03:20 UTC)
+        if: github.event.schedule == '20 3 * * *' || github.event_name == 'workflow_dispatch'
+        run: |
+          curl -fsS --retry 3 --retry-delay 10 \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "https://www.gulumen.com/api/cron/expire-gift-points"
 
       - name: Birthday coupons (07:15 UTC)
         if: github.event.schedule == '15 7 * * *' || github.event_name == 'workflow_dispatch'

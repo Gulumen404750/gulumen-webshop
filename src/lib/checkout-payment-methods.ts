@@ -85,26 +85,46 @@ export function stripeAmountPaidForStorage(amountTotal: number, currency: string
 }
 
 /**
- * Full Stripe refund vs stored `amountPaid`.
- * New HUF rows store whole forints; Stripe `amount_refunded` is minor units.
- * Legacy HUF rows stored the (buggy) Stripe amount_total, which equalled the forint figure.
+ * Stripe `amount_refunded` és a tárolt fizetett összeg összevetése azonos egységben.
+ * `chargeAmount` a Stripe Charge.amount (mindig minor unit) – ebből derül ki a régi/új HUF skála,
+ * aránytalálgatás nélkül.
  */
+export function stripeRefundedAmountInPaidUnits(params: {
+  amountPaid: number
+  amountRefunded: number
+  currency: string
+  chargeAmount?: number | null
+}): number {
+  const refunded = Number.isFinite(params.amountRefunded) ? params.amountRefunded : 0
+  const currency = (params.currency || 'huf').toLowerCase()
+  if (currency !== 'huf') return refunded
+
+  const paid = Number.isFinite(params.amountPaid) ? params.amountPaid : 0
+  const chargeAmount =
+    typeof params.chargeAmount === 'number' && Number.isFinite(params.chargeAmount)
+      ? params.chargeAmount
+      : null
+
+  if (chargeAmount != null && chargeAmount > 0 && paid > 0) {
+    if (chargeAmount === paid * 100) return Math.round(refunded / 100)
+    if (chargeAmount === paid) return refunded
+    return Math.round((refunded * paid) / chargeAmount)
+  }
+
+  // Charge összeg nélkül: az új tárolás egész forint, a Stripe refund minor unit.
+  return Math.round(refunded / 100)
+}
+
 export function stripeRefundCoversAmountPaid(params: {
   amountPaid: number
   amountRefunded: number
   currency: string
+  chargeAmount?: number | null
 }): boolean {
   const paid = Number.isFinite(params.amountPaid) ? params.amountPaid : 0
-  const refunded = Number.isFinite(params.amountRefunded) ? params.amountRefunded : 0
-  if (paid <= 0 || refunded <= 0) return false
-  const currency = (params.currency || 'huf').toLowerCase()
-  if (currency !== 'huf') return refunded >= paid
-
-  // New charges: Stripe amount_refunded is two-decimal (forints * 100).
-  // Legacy charges stored amountPaid and amount_refunded in the old 1:1 HUF integers.
-  if (refunded >= paid * 100) return true
-  if (refunded <= paid * 2) return refunded >= paid
-  return Math.round(refunded / 100) >= paid
+  const refundedPaidUnits = stripeRefundedAmountInPaidUnits(params)
+  if (paid <= 0 || refundedPaidUnits <= 0) return false
+  return refundedPaidUnits >= paid
 }
 
 /** Admin / public display of stored amountPaid. */

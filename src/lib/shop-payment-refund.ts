@@ -5,34 +5,48 @@
 import { prisma, isDbConfigured } from '@/lib/prisma'
 import { getOrderByPaymentIntentId, setOrderCountedForLoyalty } from '@/lib/orders'
 import { decrementQualifyingOrder } from '@/lib/loyalty'
-import { applyPointDelta } from '@/lib/gamification/point-ledger'
+import { clawBackPoints } from '@/lib/gamification/point-ledger'
 import { POINT_TX_TYPES } from '@/lib/gamification/constants'
-import { stripeRefundCoversAmountPaid } from '@/lib/checkout-payment-methods'
+import {
+  stripeRefundCoversAmountPaid,
+  stripeRefundedAmountInPaidUnits,
+} from '@/lib/checkout-payment-methods'
+import { logger } from '@/lib/logger'
 
 export async function applyShopChargeRefunded(params: {
   paymentIntentId: string
   amountRefunded: number
   currency: string
+  chargeAmount?: number | null
 }): Promise<void> {
   const order = await getOrderByPaymentIntentId(params.paymentIntentId)
   if (!order) return
+
+  const amountPaid = order.amountPaid ?? 0
+  const refundedPaidUnits = stripeRefundedAmountInPaidUnits({
+    amountPaid,
+    amountRefunded: params.amountRefunded,
+    currency: params.currency || order.currencyPaid || 'huf',
+    chargeAmount: params.chargeAmount,
+  })
+  const isFullRefund = stripeRefundCoversAmountPaid({
+    amountPaid,
+    amountRefunded: params.amountRefunded,
+    currency: params.currency || order.currencyPaid || 'huf',
+    chargeAmount: params.chargeAmount,
+  })
+  const refundStatus = isFullRefund ? 'full' : refundedPaidUnits > 0 ? 'partial' : 'none'
 
   if (isDbConfigured()) {
     await prisma.order.update({
       where: { id: order.id },
       data: {
-        refundedAmount: params.amountRefunded,
-        refundStatus: 'refunded',
+        refundedAmount: refundedPaidUnits,
+        refundStatus,
       },
     })
   }
 
-  const amountPaid = order.amountPaid ?? 0
-  const isFullRefund = stripeRefundCoversAmountPaid({
-    amountPaid,
-    amountRefunded: params.amountRefunded,
-    currency: params.currency || order.currencyPaid || 'huf',
-  })
   if (!isFullRefund) return
 
   if (order.countedForLoyalty && order.customerEmail) {
@@ -51,18 +65,25 @@ export async function applyShopChargeRefunded(params: {
     })
     const earnedDelta = earned?.delta ?? 0
     if (earnedDelta > 0) {
-      try {
-        await applyPointDelta({
-          userId: order.userId,
-          delta: -earnedDelta,
-          type: POINT_TX_TYPES.REVERSAL,
-          idempotencyKey: `reversal:purchase-earn:${order.id}`,
-          reason: 'Full refund',
-          referenceType: 'order',
-          referenceId: order.id,
-        })
-      } catch (err) {
-        console.error('[shop-payment-refund] earned points reversal failed', order.id, err)
+      const result = await clawBackPoints({
+        userId: order.userId,
+        amount: earnedDelta,
+        idempotencyKey: `reversal:purchase-earn:${order.id}`,
+        reason: 'Full refund',
+        referenceType: 'order',
+        referenceId: order.id,
+      })
+      if (result.debtAdded > 0) {
+        logger.error(
+          {
+            orderId: order.id,
+            userId: order.userId,
+            earnedDelta,
+            deducted: result.deducted,
+            debtAdded: result.debtAdded,
+          },
+          'shop-payment-refund: earned points clawback recorded as point debt'
+        )
       }
     }
   }

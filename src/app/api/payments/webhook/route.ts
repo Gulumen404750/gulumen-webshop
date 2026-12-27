@@ -400,6 +400,7 @@ async function handleStripeWebhook(request: Request, signature: string): Promise
         paymentIntentId,
         amountRefunded: charge.amount_refunded ?? 0,
         currency: charge.currency || 'huf',
+        chargeAmount: charge.amount ?? null,
       })
     }
     return NextResponse.json({ received: true })

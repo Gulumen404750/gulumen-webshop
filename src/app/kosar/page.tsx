@@ -201,6 +201,7 @@ export default function CartPage() {
   }, [items, products, isPromoItem, getProductById])
 
   const hasSourcingItems = sourcingItems.length > 0
+  const hasMixedCart = hasSourcingItems && (stockItems.length > 0 || threeDItems.length > 0)
 
   const { subtotalEur, luckySpinDiscountEur, couponDiscountEur, totalEur } = useMemo(() => {
     return {
@@ -297,6 +298,10 @@ export default function CartPage() {
   }
 
   const handleCheckoutClick = () => {
+    if (hasMixedCart) {
+      toast(t('cart.mixedCartBlocked'))
+      return
+    }
     if (hasSourcingItems) {
       setShowCheckoutModal(true)
       return
@@ -547,11 +552,14 @@ export default function CartPage() {
           <span>{money(displayTotalHuf)}{displayCurrency === 'HUF' && rateReliable ? <span className="text-muted"> (€{formatEur(totalEur)})</span> : null}</span>
         </div>
       </div>
+      {hasMixedCart && (
+        <p className="mt-4 text-sm text-amber-700 dark:text-amber-300">{t('cart.mixedCartBlocked')}</p>
+      )}
       <div className="mt-8 flex flex-col sm:flex-row gap-4">
         <button
           type="button"
           onClick={handleCheckoutClick}
-          disabled={!productsLoaded || items.length === 0 || displayTotalHuf <= 0}
+          disabled={!productsLoaded || items.length === 0 || displayTotalHuf <= 0 || hasMixedCart}
           className="py-3 px-6 bg-accent text-white font-heading font-semibold rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {t('buttons.checkout')}

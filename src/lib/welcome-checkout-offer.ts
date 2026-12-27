@@ -239,11 +239,11 @@ export async function markWelcomeCouponRedeemed(email: string): Promise<void> {
   await Promise.all([
     prisma.user.updateMany({
       where: { email: emailNorm },
-      data: { hasRedeemedWelcomeCoupon: true },
+      data: { hasRedeemedWelcomeCoupon: true, welcomeCouponHoldGroupId: null },
     }),
     prisma.marketingConsent.updateMany({
       where: { email: emailNorm },
-      data: { hasRedeemedWelcomeCoupon: true },
+      data: { hasRedeemedWelcomeCoupon: true, welcomeCouponHoldGroupId: null },
     }),
   ])
 }
