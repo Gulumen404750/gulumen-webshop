@@ -224,4 +224,69 @@ describe('ajándék és ajánlás keresés', () => {
       expect(['catalog_browse', 'keyword']).toContain(search.matchKind)
     }
   })
+
+  it('panasz és fizetés helyette-mondatai nem ajándékkérések', async () => {
+    const {
+      isGiftOrRecommendationQuery,
+      isNonProductChatQuestion,
+      searchProductsForChat,
+    } = await import('./chat-product-search')
+    const sentences = [
+      'Törött a csomag, kérek helyette másikat',
+      'Hibásat kaptam, helyette másikat kérek',
+      'Utánvét helyett fizethetek kártyával?',
+    ]
+    for (const message of sentences) {
+      expect(isNonProductChatQuestion(message), message).toBe(true)
+      expect(isGiftOrRecommendationQuery(message), message).toBe(false)
+      const search = await searchProductsForChat(message, { locale: 'hu' })
+      expect(search.products, message).toEqual([])
+      expect(search.matchKind, message).toBe('none')
+    }
+  })
+
+  it('szállítás, ajándékpont és rendelés nem kap termékajánlást', async () => {
+    const { isGiftOrRecommendationQuery, searchProductsForChat } = await import(
+      './chat-product-search'
+    )
+    const sentences = [
+      'Ajánlott küldeményként jön?',
+      'Hogyan működik az ajándékpont?',
+      'Mikor jön meg a karácsonyi rendelésem?',
+    ]
+    for (const message of sentences) {
+      expect(isGiftOrRecommendationQuery(message), message).toBe(false)
+      const search = await searchProductsForChat(message, { locale: 'hu' })
+      expect(search.products, message).toEqual([])
+    }
+  })
+
+  it('a helyette-elírás szűrő nem fogja meg a hasonló szavakat', async () => {
+    const { isFollowUpRecommendationQuery, searchProductsForChat } = await import(
+      './chat-product-search'
+    )
+    for (const message of ['mellette', 'felette', 'helyezte']) {
+      expect(isFollowUpRecommendationQuery(message), message).toBe(false)
+      const search = await searchProductsForChat(message, { locale: 'hu' })
+      expect(search.products, message).toEqual([])
+    }
+    expect(isFollowUpRecommendationQuery('ehljettte')).toBe(true)
+  })
+
+  it('a puszta helyette csak előző ajándék- vagy terméküzenet után ajánl', async () => {
+    const { searchProductsForChat } = await import('./chat-product-search')
+    const alone = await searchProductsForChat('helyette', { locale: 'hu' })
+    expect(alone.products).toEqual([])
+    const afterGift = await searchProductsForChat('helyette', {
+      locale: 'hu',
+      priorUserMessages: ['Kéne egy ajándék az aszon szulinapjara'],
+    })
+    expect(afterGift.matchKind).toBe('catalog_browse')
+    expect(afterGift.products.length).toBeGreaterThan(0)
+    const afterComplaint = await searchProductsForChat('helyette', {
+      locale: 'hu',
+      priorUserMessages: ['Törött a csomag, kérek helyette másikat'],
+    })
+    expect(afterComplaint.products).toEqual([])
+  })
 })

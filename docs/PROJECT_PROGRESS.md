@@ -12,6 +12,8 @@
 
 **Dátum:** 2026-12-27
 
+**2026-12-27:** Chat ajándékajánlás pontosítás: panasz/fizetés/szállítás/pont/rendelés nem kap ajánlást; a puszta „helyette” csak előző ajándék- vagy terméküzenet után ajánl; az „ezt kérem” a korábbi terméket tartja meg. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.
+
 **2026-12-27:** Chat ajándékajánlás: a segítség-chat nem zárja le azonnal a kész elutasító mondattal az ajándék- és ajánláskérést; valódi katalógustermékeket ajánl, a folytató kérdést az előző üzenetekkel együtt értelmezi. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.
 
 **2026-12-27:** Batch 2 (pénz és pont): ajándékpont-lejárat levonás, sikertelen sourcing pont/kupon vissza + e-mail, vegyes kosár tiltás, HUF refund egység charge.amount alapján + partial státusz + pontadósság, checkout hold egy tranzakcióban, szállítási díj a célország szerint. Ingyenes küszöb 25 000 Ft. Ág: `cursor/batch2-money-points-b0ad`. Merge és deploy nincs.

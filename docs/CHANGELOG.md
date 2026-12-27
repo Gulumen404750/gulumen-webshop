@@ -2,6 +2,12 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-27 (Chat ajándékajánlás – panasz / helyette pontosítás)
+
+- A „helyette / instead” önmagában csak akkor ajánlás, ha az előző vásárlói üzenet ajándékról vagy termékről szólt. Panasz, fizetés, szállítás, ajándékpont és rendelés kérdése nem kap termékkártyát.
+- Az ajándékfelismerés nem kezeli ajánlásnak az „ajánlott küldemény”, „ajándékpont” és „karácsonyi rendelés” mondatokat. A „helyette” elírás nem fogja meg a „mellette / felette / helyezte” szavakat.
+- Az „ezt kérem” visszautalás a korábban ajánlott terméket tartja meg akkor is, ha a keresés közben alternatívákat hozna. Merge és deploy nincs.
+
 ## 2026-12-27 (Chat ajándékajánlás)
 
 - A „Gulumen – Segítség” chat ajándék- és ajánláskérésre valódi, aktív termékeket ajánl, nem a kész „nincs a kínálatunkban” mondatot. Elírás, ékezet nélküli szöveg és a „mit tudsz adni / helyette” folytatás az előző 1–2 vásárlói üzenetet is figyelembe veszi.

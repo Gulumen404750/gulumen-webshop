@@ -24,6 +24,7 @@ import {
   attachableChatProducts,
   buildRecommendedProductsChatBlock,
   isReferringToPriorProductRecommendation,
+  isPriorRecommendationCartRequest,
   searchProductsForChat,
   verifyChatCatalogProductIds,
   verifyChatCatalogProducts,
@@ -148,7 +149,9 @@ export async function POST(request: Request) {
     })
 
     if (
-      search.products.length === 0 &&
+      (search.products.length === 0 ||
+        search.matchKind === 'alternatives' ||
+        isPriorRecommendationCartRequest(message)) &&
       isReferringToPriorProductRecommendation(message) &&
       priorProductIds.length > 0
     ) {

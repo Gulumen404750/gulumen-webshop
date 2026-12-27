@@ -113,6 +113,9 @@ const STOP_WORDS = new Set(
     'feleségemnek',
     'helyette',
     'helyett',
+    'mellette',
+    'felette',
+    'helyezte',
     'van-e',
     'vané',
     'lenne-e',
@@ -316,16 +319,17 @@ export function stemSearchToken(token: string): string[] {
   return [...out].filter((t) => t.length >= 3)
 }
 
-/** Nem termékkeresés: szállítás / fizetés / panasz stb. */
+/** Nem termékkeresés: szállítás / fizetés / panasz / pont / rendelés. Ezek elsőbbséget élveznek. */
 const NON_PRODUCT_PATTERNS =
-  /\b(szállítás|feladás|mikor érkezik|csomag|tracking|shipping|delivery|versand|lieferung|fizetés|fizetni|payment|zahlung|visszaküld|visszatérít|refund|return|rückgabe|panasz|reklamáció|complaint|beschwerde|kártyaszám|cvv|jelszó|password|ügyvéd|lawyer|chargeback|hányadika|hány óra|what time|what date)\b/i
+  /\b(szállítás|feladás|mikor érkezik|mikor jön|csomag\w*|küldemény\w*|kuldemeny\w*|tracking|shipping|delivery|versand|lieferung|fizetés|fizetni|fizethetek|payment|zahlung|utánvét|utanvet|kártyával|kartyaval|kártyás|kartyas|visszaküld|visszatérít|refund|return|rückgabe|panasz|reklamáció|complaint|beschwerde|törött|torott|hibás\w*|hibas\w*|sérült|serult|damaged|broken|defective|ajándékpont\w*|ajandekpont\w*|gift points?|hűségpont\w*|husegpont\w*|rendelés\w*|rendeles\w*|order|bestellung|comanda|kártyaszám|cvv|jelszó|password|ügyvéd|lawyer|chargeback|hányadika|hány óra|what time|what date)\b/i
 
 const PRODUCT_INTENT_PATTERNS =
-  /\b(ajánlj|ajánl|javasol|recommend|empfehl|mit vegyek|what to buy|keresek|keresünk|nézek|looking for|suche|caut|lámpa|lámpát|lámpák|lámpákat|taska|táska|táskát|bag|lampe|lamp|produk|termék|product|ajándék|ajandek|gift|geschenk|cadou|születésnap|szuletesnap|szülinap|szulinap|névnap|nevnap|karácsony|karacsony|birthday|christmas|geburtstag|weihnacht|otthon|home|konyha|kitchen|küche|nappali|íróasztal|gyerek|dekor|deco|állvány|tartó|szervező|organiz|virág|növény|macska|kutya|óra|óraállvány|telefon|töltő|cable|kábel|helyette|instead)\b/i
+  /\b(ajánlj|ajánlok|ajánlasz|ajánl(?!ott)|javasol|recommend|empfehl|mit vegyek|what to buy|keresek|keresünk|nézek|looking for|suche|caut|lámpa|lámpát|lámpák|lámpákat|taska|táska|táskát|bag|lampe|lamp|produk|termék|product|ajándék(?!pont)\w*|ajandek(?!pont)\w*|gift(?!\s*points?)|geschenk|cadou|születésnap|szuletesnap|szülinap|szulinap|névnap|nevnap|karácsony|karacsony|birthday|christmas|geburtstag|weihnacht|otthon|home|konyha|kitchen|küche|nappali|íróasztal|gyerek|dekor|deco|állvány|tartó|szervező|organiz|virág|növény|macska|kutya|óra|óraállvány|telefon|töltő|cable|kábel)\b/i
 
 export function isProductSearchQuery(message: string): boolean {
   const msg = message.trim()
   if (msg.length < 2) return false
+  if (isNonProductChatQuestion(msg)) return false
   if (
     /\b(köszönöm|thanks|thank you|danke|tschüss|bye|viszontlátásra|szia|hello|helló)\b/i.test(
       msg
@@ -334,11 +338,8 @@ export function isProductSearchQuery(message: string): boolean {
   ) {
     return false
   }
-  if (NON_PRODUCT_PATTERNS.test(msg) && !PRODUCT_INTENT_PATTERNS.test(msg)) {
-    return false
-  }
   if (PRODUCT_INTENT_PATTERNS.test(msg)) return true
-  if (isGiftOrRecommendationQuery(msg) || isFollowUpRecommendationQuery(msg)) return true
+  if (isGiftOrRecommendationQuery(msg)) return true
   // Van legalább egy értelmes kulcsszó (nem stop word) – pl. „asztali óra”
   return extractSearchKeywords(msg).length > 0
 }
@@ -720,23 +721,30 @@ function asciiMessage(message: string): string {
   return stripDiacritics(message.toLowerCase())
 }
 
-/** Ajándék / általános ajánlás: alkalom, „mit tudsz adni”, helyette – ékezet nélkül is. */
+/** Ajándék / általános ajánlás: alkalom, „mit tudsz adni” – ékezet nélkül is. */
 export function isGiftOrRecommendationQuery(message: string): boolean {
+  if (isNonProductChatQuestion(message)) return false
   const ascii = asciiMessage(message)
+  if (/(ajandekpont|gift points?|husegpont|ajanlott kuldemeny)/.test(ascii)) return false
   return (
-    /(ajandek|gift|geschenk|cadou|szuletesnap|szulinap|birthday|geburtstag|nevnap|nameday|karacsony|christmas|weihnacht|craciun|ajanl|recommend|empfehl|javasol)/.test(
+    /(ajandek(?!pont)|gift(?!\s*points?)|geschenk|cadou|szuletesnap|szulinap|birthday|geburtstag|nevnap|nameday|ajanl(?!ott)|recommend|empfehl|javasol)/.test(
       ascii
     ) ||
+    (/(karacsony|christmas|weihnacht|craciun)/.test(ascii) &&
+      /(ajandek|gift|geschenk|cadou|keres|ajanl|recommend)/.test(ascii)) ||
     /\b(mit tudsz adni|mit ajanlasz|mit javasolsz|what can you (give|offer|recommend)|what do you recommend|was kannst du|was empfiehlst|ce (imi )?poti (da|recomanda)|ce recomanzi)\b/.test(
       ascii
-    ) ||
-    isFollowUpRecommendationQuery(message)
+    )
   )
 }
+
+const FOLLOW_UP_TYPO_EXCLUDE = new Set(['mellette', 'felette', 'helyezte', 'helyezett', 'helyette'])
 
 function isFollowUpTypoToken(token: string): boolean {
   const ascii = stripDiacritics(token.toLowerCase())
   if (!ascii) return false
+  if (FOLLOW_UP_TYPO_EXCLUDE.has(ascii)) return false
+  if (!(ascii.startsWith('hel') || ascii.startsWith('ehl'))) return false
   if (ascii === 'ehljettte' || ascii === 'helyete' || ascii === 'heljette') return true
   if (ascii.length >= 6 && ascii.length <= 12) {
     return editDistance(ascii, 'helyette') <= 2
@@ -781,7 +789,21 @@ export function isFollowUpRecommendationQuery(message: string): boolean {
 export function isNonProductChatQuestion(message: string): boolean {
   const msg = message.trim()
   if (!msg) return false
-  return NON_PRODUCT_PATTERNS.test(msg) && !PRODUCT_INTENT_PATTERNS.test(msg)
+  return NON_PRODUCT_PATTERNS.test(msg)
+}
+
+function priorLooksLikeGiftOrProduct(priorUserMessages: string[]): boolean {
+  return priorUserMessages.some((prior) => {
+    if (isNonProductChatQuestion(prior)) return false
+    return isGiftOrRecommendationQuery(prior) || isProductSearchQuery(prior)
+  })
+}
+
+/** Önmagában csak „helyette / instead”: ajánlás csak előző ajándék- vagy terméküzenet után. */
+export function isBareInsteadFollowUp(message: string): boolean {
+  if (isNonProductChatQuestion(message)) return false
+  if (isGiftOrRecommendationQuery(message)) return false
+  return isFollowUpRecommendationQuery(message)
 }
 
 function specificCatalogKeywords(message: string): string[] {
@@ -795,13 +817,13 @@ export function shouldConsultPriorChatMessages(
 ): boolean {
   if (priorUserMessages.filter((m) => m.trim()).length === 0) return false
   if (isNonProductChatQuestion(message)) return false
-  if (isFollowUpRecommendationQuery(message)) return true
+  if (isBareInsteadFollowUp(message) || isFollowUpRecommendationQuery(message)) {
+    return priorLooksLikeGiftOrProduct(priorUserMessages)
+  }
   const specific = specificCatalogKeywords(message)
   if (specific.length === 0 && isGiftOrRecommendationQuery(message)) return false
   if (specific.length === 0 && !isGiftOrRecommendationQuery(message)) {
-    return priorUserMessages.some(
-      (prior) => isGiftOrRecommendationQuery(prior) || isProductSearchQuery(prior)
-    )
+    return priorLooksLikeGiftOrProduct(priorUserMessages)
   }
   return false
 }
@@ -896,8 +918,17 @@ export async function searchProductsForChat(
 
   if (isNonProductChatQuestion(message)) return emptySearchResult()
 
+  if (isBareInsteadFollowUp(message) && !priorLooksLikeGiftOrProduct(priorUserMessages)) {
+    return emptySearchResult()
+  }
+
   const searchMessage = buildChatSearchMessage(message, priorUserMessages)
   const intent = resolveChatProductSearchIntent(searchMessage)
+  if (!intent.isProductSearch && !isBareInsteadFollowUp(message)) return emptySearchResult()
+  if (isBareInsteadFollowUp(message) && priorLooksLikeGiftOrProduct(priorUserMessages)) {
+    const browse = await loadChatSearchHits([], take, excludeProductIds, locale)
+    return resultFromHits(browse, true)
+  }
   if (!intent.isProductSearch) return emptySearchResult()
 
   const giftOrRecommend =
@@ -989,6 +1020,12 @@ export function isReferringToPriorProductRecommendation(message: string): boolea
   return /\b(ezt|azt|ezt a|azt a|az előbb|előbb|előbbit|elobb|korább|korabban|említett|említetted|ajánlottad|ajanlottad|amit mondtál|the one|that one|this one|diesen|dieses|acela|aceea)\b/i.test(
     message.trim()
   )
+}
+
+/** „Ezt kérem a kosárba”: a korábbi ajánlást tartja, nem új kosár-kulcsszavas keresést. */
+export function isPriorRecommendationCartRequest(message: string): boolean {
+  if (!isReferringToPriorProductRecommendation(message)) return false
+  return /\b(kosárba|kosarba|kosár|kosar|cart|warenkorb|coș|cos)\b/i.test(message.trim())
 }
 
 export function attachableChatProducts(

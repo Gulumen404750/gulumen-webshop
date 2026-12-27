@@ -63,6 +63,25 @@ const CATALOG: Product[] = [
     archived: false,
     likesCount: 4,
   },
+  {
+    id: 'p-basket',
+    name: 'Fali fejkosár',
+    nameEn: 'Wall headband holder',
+    nameDe: 'Wand-Stirnbandhalter',
+    nameRo: 'Suport bentita de perete',
+    slug: 'fali-fejkosar',
+    priceHuf: 1290,
+    priceEur: 4,
+    condition: 'Új',
+    category: '3d-furdoszoba',
+    image: '/img/basket.jpg',
+    images: ['/img/basket.jpg'],
+    stock: 6,
+    description: 'Fali tartó.',
+    active: true,
+    archived: false,
+    likesCount: 2,
+  },
 ]
 
 const runGulumenAssistantChat = vi.fn()
@@ -94,7 +113,8 @@ type ChatTurn = { role: 'user' | 'assistant'; text: string }
 async function postChat(
   message: string,
   locale: string,
-  messages: ChatTurn[] = []
+  messages: ChatTurn[] = [],
+  priorProductIds: string[] = []
 ): Promise<{
   status: number
   text: string
@@ -108,7 +128,12 @@ async function postChat(
     new Request('http://localhost/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, locale, messages }),
+      body: JSON.stringify({
+        message,
+        locale,
+        messages,
+        ...(priorProductIds.length > 0 ? { priorProductIds } : {}),
+      }),
     })
   )
   const data = (await res.json()) as {
@@ -259,6 +284,43 @@ describe('chat ajándékajánlás AI kulcs nélkül', () => {
       expect(second.text, row.locale).not.toBe(row.missing)
       expectRealCatalogCards(second.products, row.locale as 'en' | 'de' | 'ro')
     }
+  })
+
+  it('panasz, fizetés, küldemény, ajándékpont és rendelés nem kap termékkártyát', async () => {
+    const sentences = [
+      'Törött a csomag, kérek helyette másikat',
+      'Hibásat kaptam, helyette másikat kérek',
+      'Utánvét helyett fizethetek kártyával?',
+      'Ajánlott küldeményként jön?',
+      'Hogyan működik az ajándékpont?',
+      'Mikor jön meg a karácsonyi rendelésem?',
+      'mellette',
+      'felette',
+      'helyezte',
+    ]
+    for (const message of sentences) {
+      const reply = await postChat(message, 'hu')
+      expect(reply.productIds ?? [], message).toEqual([])
+      expect(reply.products ?? [], message).toEqual([])
+      expect(reply.text, message).not.toContain(hu.ai.giftRecommendQuestion)
+    }
+  })
+
+  it('az ezt kérem visszautalás a korábbi ajánlást tartja meg, nem az alternatívákat', async () => {
+    const first = await postChat('lámpát keresek', 'hu')
+    expect(first.productIds).toEqual(['p-lamp'])
+    const follow = await postChat(
+      'Ezt kérem a kosárba',
+      'hu',
+      [
+        { role: 'user', text: 'lámpát keresek' },
+        { role: 'assistant', text: first.text },
+      ],
+      first.productIds ?? []
+    )
+    expect(follow.productIds).toEqual(['p-lamp'])
+    expect(follow.products?.map((p) => p.id)).toEqual(['p-lamp'])
+    expect(follow.matchKind).not.toBe('alternatives')
   })
 })
 
