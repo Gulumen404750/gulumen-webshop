@@ -2,6 +2,15 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-26 (Batch 1 – jogi oldalak és bizalom)
+
+- Visszaküldési oldal: a ruházati sablonszöveg (fehérnemű, higiénia, címke) kikerült; a 14 napos elállási szerkezet megmaradt. HU/EN/DE/RO.
+- Főoldal: a nem ellenőrzött Anna K. / Péter M. / Eszter T. ötcsillagos véleményblokk eltávolítva.
+- Terméknév: üres fordítási mező esetén a magyar név marad; a szerencsekerék a `nameEn`/`nameDe`/`nameRo` mezőket is átadja. Éles katalógusban a publikus API szerint a fordítások hiányoznak; adatbázisírás nincs.
+- Canonical / hreflang / robots / e-mail fallback: `https://www.gulumen.com`. A főoldali metadata hreflang nem dobja el a `?lang=` paramétert, mert a nyelvi linkeket a `HreflangLinks` adja.
+- Termékoldal Megosztás: sikerüzenet csak sikeres vágólapmásolás után; hiba esetén külön hibaüzenet.
+- ÁSZF cím: a megjelenítés `NEXT_PUBLIC_LEGAL_ADDRESS` env-ből jön; üres értéknél a `[Cím]` placeholder marad. A tulajdonosi cím (`Budakeszi, Rózsa utca 16`) csak env + rebuild után jelenik meg. Railway / production env nincs módosítva. Telefon és adószám placeholder változatlan. Az ingyenes szállítási küszöb 25 000 Ft maradt. Merge és deploy nincs.
+
 ## 2026-12-26 (Audit MA-12 / H-10 – Next.js 15.5.31)
 
 - Next.js `14.2.35` → `15.5.31` (Maintenance LTS). `eslint-config-next` ugyanerre a verzióra. React 18, next-auth v4 és `@sentry/nextjs` 8 maradt.

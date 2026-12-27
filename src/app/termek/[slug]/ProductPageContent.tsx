@@ -38,6 +38,7 @@ import {
 } from '@/lib/filamentColors'
 import { defaultMaterialForProduct } from '@/lib/filamentMaterials'
 import { buildColorableProductShareUrl } from '@/lib/product-share-url'
+import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { useLocale } from '@/context/LocaleContext'
 import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
@@ -213,12 +214,8 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
     const url = buildColorableProductShareUrl(window.location.origin, slug, {
       colorHex: selectedColor.hex,
     })
-    try {
-      await navigator.clipboard.writeText(url)
-      toast(t('product.shareCopied'))
-    } catch {
-      toast(t('product.shareCopied'))
-    }
+    const copied = await copyTextToClipboard(url)
+    toast(copied ? t('product.shareCopied') : t('product.shareCopyFailed'))
   }, [canShareConfiguration, selectedColor, slug, t, toast])
 
   const handleAddToCart = () => {

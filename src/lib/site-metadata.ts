@@ -2,9 +2,10 @@ import type { Metadata } from 'next'
 import { LOCALES, type Locale } from '@/i18n/locales'
 import { getTranslations, t } from '@/i18n/translations'
 import { getServerLocale } from '@/lib/locale-server'
-import { buildLocalizedUrl, getHreflangAlternates } from '@/lib/hreflang'
+import { buildLocalizedUrl } from '@/lib/hreflang'
+import { getPublicSiteUrl, publicCanonicalUrl } from '@/lib/public-site-url'
 
-const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu').replace(/\/$/, '')
+const BASE_URL = getPublicSiteUrl()
 const BRAND_IMAGE = `${BASE_URL}/og-image.png`
 
 export const OG_LOCALE: Record<Locale, string> = {
@@ -57,9 +58,8 @@ export async function buildLocalizedMetadata(
   const title = options.title ?? copy.title
   const description = options.description ?? copy.description
   const pathname = options.pathname ?? '/'
-  const search = options.search ?? ''
   const canonicalPath = options.canonicalPath ?? pathname
-  const canonical = `${BASE_URL}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`
+  const canonical = publicCanonicalUrl(canonicalPath, BASE_URL)
   const images = options.images ?? [
     {
       url: BRAND_IMAGE,
@@ -69,9 +69,8 @@ export async function buildLocalizedMetadata(
     },
   ]
 
-  const languages = buildLanguageAlternates(pathname, search)
-  // Ensure link-tag style alternates stay in sync with metadata API.
-  void getHreflangAlternates(pathname, search)
+  // Hreflang link tags are emitted by HreflangLinks. Next metadata drops the
+  // query string on the homepage (`/` + `?lang=`), which made language URLs inconsistent.
 
   return {
     title,
@@ -97,7 +96,6 @@ export async function buildLocalizedMetadata(
     },
     alternates: {
       canonical,
-      languages,
     },
   }
 }

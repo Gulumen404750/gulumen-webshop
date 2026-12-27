@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu'
+const BASE_URL = getPublicSiteUrl()
 
 export default function robots(): MetadataRoute.Robots {
   return {

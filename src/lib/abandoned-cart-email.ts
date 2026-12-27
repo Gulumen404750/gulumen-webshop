@@ -10,8 +10,9 @@ import {
 import { sendMailRequired } from '@/lib/mail'
 import { formatAbandonedCartValidityEmailDate } from '@/lib/abandoned-cart-validity'
 import { buildGulumenEmailDarkHeaderRow } from '@/lib/email-branding'
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
-const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu').replace(/\/$/, '')
+const APP_URL = getPublicSiteUrl()
 
 const BG = '#0b1220'
 const CARD = '#1e293b'

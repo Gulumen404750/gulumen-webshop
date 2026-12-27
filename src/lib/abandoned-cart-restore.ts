@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from 'crypto'
 import type { CartItem } from '@/lib/cart-storage'
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
-const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://gulumen.hu').replace(/\/$/, '')
+const APP_URL = getPublicSiteUrl()
 
 export const ABANDONED_CART_RESTORE_PATH = '/kosar/visszaallitas'
 

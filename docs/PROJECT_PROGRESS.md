@@ -12,6 +12,8 @@
 
 **Dátum:** 2026-12-26
 
+**2026-12-26:** Batch 1 (jogi oldalak és bizalom): visszaküldési szöveg 3D termékekhez, főoldali nem ellenőrzött vélemények elrejtése, terméknév-fordítás megjelenítési út, canonical/hreflang `https://www.gulumen.com`, megosztás vágólap hibaüzenet. ÁSZF cím: `NEXT_PUBLIC_LEGAL_ADDRESS` (példa `.env.example`); Railway nincs állítva. Ág: `cursor/batch1-legal-trust-5594`. Merge és deploy nincs.
+
 **2026-12-26:** Audit 1. rész (kritikus): HUF Stripe összeg, finalize-rewards PI kötés, admin jogosultsági kapuk + CSRF kulcs, éles DummyProvider tiltás. Draft PR, merge és deploy nélkül. Magas / közepes / alacsony találatok érintetlenek.
 
 **2026-12-26:** Audit 2. rész (magas): checkout foglalás, webhook CAS, aukciós ár/zár, e-mail verify, marketing token, SSRF, RBAC, cron workflow. Draft PR a kritikus ágra épül. Merge és deploy nincs. Közepes / alacsony tételek érintetlenek, kivéve ahol a magas javítás ugyanazt a hibát fedi.

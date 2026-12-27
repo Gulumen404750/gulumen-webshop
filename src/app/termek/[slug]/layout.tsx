@@ -3,7 +3,7 @@ import { getProductBySlugAsync, getProductDescription, getProductName, getCatego
 import { buildProductOpenGraphImages } from '@/lib/product-og-image'
 import { getServerLocale } from '@/lib/locale-server'
 import { getConditionLabel } from '@/lib/condition-label'
-import { BASE_URL, OG_LOCALE, buildLanguageAlternates, getSiteCopy } from '@/lib/site-metadata'
+import { BASE_URL, OG_LOCALE, getSiteCopy } from '@/lib/site-metadata'
 import { formatMoneyFromHuf } from '@/lib/display-money'
 import { FALLBACK_HUF_PER_EUR } from '@/lib/euro-rate'
 
@@ -59,7 +59,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     },
     alternates: {
       canonical,
-      languages: buildLanguageAlternates(path),
     },
   }
 }

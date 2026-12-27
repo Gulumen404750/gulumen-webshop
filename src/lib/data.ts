@@ -91,25 +91,33 @@ let SEED_NOW: Date | null = null
  * Ha nincs fordítás (nameEn/nameDe/nameRo), mindig a magyar (name) jelenik meg,
  * így magyarul felvitt termékek minden nyelven látszanak, amíg nincs külön fordítás.
  */
+function firstNonEmptyName(...values: Array<string | undefined | null>): string {
+  for (const value of values) {
+    const trimmed = (value ?? '').trim()
+    if (trimmed) return trimmed
+  }
+  return ''
+}
+
 export function getProductName(product: Product, locale: string): string {
   let name = ''
   switch (locale) {
     case 'hu':
-      name = product.name
+      name = firstNonEmptyName(product.name)
       break
     case 'en':
-      name = product.nameEn ?? product.name
+      name = firstNonEmptyName(product.nameEn, product.name)
       break
     case 'de':
-      name = product.nameDe ?? product.nameEn ?? product.name
+      name = firstNonEmptyName(product.nameDe, product.nameEn, product.name)
       break
     case 'ro':
-      name = product.nameRo ?? product.nameEn ?? product.name
+      name = firstNonEmptyName(product.nameRo, product.nameEn, product.name)
       break
     default:
-      name = product.nameEn ?? product.name
+      name = firstNonEmptyName(product.nameEn, product.name)
   }
-  return (name && name.trim()) ? name : (product.slug || product.id)
+  return name || product.slug || product.id
 }
 
 /**

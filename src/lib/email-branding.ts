@@ -2,11 +2,11 @@
  * Shared Gulumen logo / header snippets for outgoing HTML e-mails.
  */
 
-const DEFAULT_APP_URL = 'https://gulumen.hu'
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
 /** Absolute site origin for e-mail asset URLs (server-side). */
 export function getOutgoingEmailBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL || DEFAULT_APP_URL).replace(/\/$/, '')
+  return getPublicSiteUrl()
 }
 
 export const GULUMEN_EMAIL_LOGO_PATH = '/icon.png'

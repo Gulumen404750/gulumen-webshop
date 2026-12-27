@@ -1,8 +1,9 @@
 import type { MetadataRoute } from 'next'
 import { getAllProductsAsync, categories } from '@/lib/data'
 import { absoluteFirstPartyProductImages } from '@/lib/product-image-urls'
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
-const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://www.gulumen.com').replace(/\/$/, '')
+const BASE_URL = getPublicSiteUrl()
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [

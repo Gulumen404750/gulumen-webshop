@@ -8,7 +8,8 @@ Utolsó frissítés: 2026-12-26
 | Funkció | Státusz | Hivatkozás |
 |---------|---------|------------|
 | Termékkatalógus | COMPLETE | `GET /api/products`, `/termekek` |
-| Termékoldal / galéria / 3D | PARTIAL | `/termek/[slug]`, `ProductPageContent.tsx` |
+| Termékoldal / galéria / 3D | PARTIAL | `/termek/[slug]`, `ProductPageContent.tsx`; név: `getProductName` (`nameEn`/`nameDe`/`nameRo`) |
+| Visszaküldés / főoldali bizalom | PARTIAL | `/visszakuldes` 3D szöveg; főoldali nem ellenőrzött vélemények rejtve |
 | 3D anyag + szín kosár | UNVERIFIED E2E | `cart-line.ts`, `AHOL_TARTUNK_2026_02.md` |
 | Kosár | COMPLETE | `CartContext`, `gulumen-cart` |
 | Megjelenítési pénznem (ország, nem nyelv) | COMPLETE | `DisplayCurrencyContext`, `VisitorCurrencyMenu` |

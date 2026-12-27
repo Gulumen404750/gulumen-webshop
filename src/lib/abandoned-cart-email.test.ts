@@ -30,7 +30,7 @@ describe('abandoned cart email', () => {
     expect(html).toContain('#0b1220')
     expect(html).toContain('#38bdf8')
     expect(html).toContain('alt="Gulumen"')
-    expect(html).toContain(getGulumenEmailLogoUrl('https://gulumen.hu'))
+    expect(html).toContain(getGulumenEmailLogoUrl())
     expect(html).toContain('Gulumen minta')
     expect(html).toContain('https://gulumen.b-cdn.net/p1.jpg')
     expect(html).toContain(restoreUrl)

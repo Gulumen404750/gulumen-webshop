@@ -2,8 +2,9 @@ import type { Product } from '@/lib/data'
 import { categories, getDisplayStock, getProductDescription, isUnlimitedStock } from '@/lib/data'
 import { absoluteFirstPartyProductImages } from '@/lib/product-image-urls'
 import { isSaleActive } from '@/lib/storefront-config'
+import { getPublicSiteUrl } from '@/lib/public-site-url'
 
-const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://www.gulumen.com').replace(/\/$/, '')
+const BASE_URL = getPublicSiteUrl()
 
 export type ProductJsonLd = {
   '@context': string

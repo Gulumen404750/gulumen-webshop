@@ -6,6 +6,9 @@ export type LuckySpinProduct = {
   id: string
   slug: string
   name: string
+  nameEn?: string | null
+  nameDe?: string | null
+  nameRo?: string | null
   image: string
   priceHuf: number
   discountPriceHuf?: number | null
