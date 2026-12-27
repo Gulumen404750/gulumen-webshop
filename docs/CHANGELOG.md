@@ -2,6 +2,12 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-27 (Chat ajándékajánlás – rendelés / karácsony szándék)
+
+- A panaszszavak (törött, hibás, sérült, visszatérítés) továbbra is mindig tiltják a termékajánlást. A rendelés és fizetés szavak csak akkor tiltanak, ha a mondatban nincs vásárlási vagy ajándékszándék.
+- Az „I would like to order a lamp”, a „Can I order a gift for my wife?” és az „Ajándékot keresek, lehet kártyával fizetni?” újra ajánlást kap. A „Mikor jön meg a karácsonyi rendelésem?” és az „Utánvét helyett fizethetek kártyával?” továbbra sem.
+- A „mit vegyek”, a „kellene” és a „mit adjak” ajándék- vagy vásárlási szándék: a „Mit vegyek karácsonyra anyának?” és a „Karácsonyra kellene valami” újra ajándékkérés. Merge és deploy nincs.
+
 ## 2026-12-27 (Chat ajándékajánlás – panasz / helyette pontosítás)
 
 - A „helyette / instead” önmagában csak akkor ajánlás, ha az előző vásárlói üzenet ajándékról vagy termékről szólt. Panasz, fizetés, szállítás, ajándékpont és rendelés kérdése nem kap termékkártyát.

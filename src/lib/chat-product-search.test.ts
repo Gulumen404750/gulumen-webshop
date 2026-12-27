@@ -20,6 +20,16 @@ describe('isProductSearchQuery', () => {
   it('ignores pure shipping / payment questions', () => {
     expect(isProductSearchQuery('Mikor érkezik a csomagom?')).toBe(false)
     expect(isProductSearchQuery('Hogyan tudok fizetni?')).toBe(false)
+    expect(isProductSearchQuery('Utánvét helyett fizethetek kártyával?')).toBe(false)
+    expect(isProductSearchQuery('Mikor jön meg a karácsonyi rendelésem?')).toBe(false)
+  })
+
+  it('keeps purchase intent when order or payment words appear with shopping', () => {
+    expect(isProductSearchQuery('I would like to order a lamp')).toBe(true)
+    expect(isProductSearchQuery('Can I order a gift for my wife?')).toBe(true)
+    expect(isProductSearchQuery('Ajándékot keresek, lehet kártyával fizetni?')).toBe(true)
+    expect(isProductSearchQuery('Mit vegyek karácsonyra anyának?')).toBe(true)
+    expect(isProductSearchQuery('Karácsonyra kellene valami')).toBe(true)
   })
 
   it('ignores greetings and thanks', () => {

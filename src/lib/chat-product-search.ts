@@ -63,6 +63,7 @@ const STOP_WORDS = new Set(
     'szeretnék',
     'szeretnek',
     'szeretném',
+    'szeretne',
     'keresek',
     'keresünk',
     'keresnék',
@@ -94,9 +95,42 @@ const STOP_WORDS = new Set(
     'tudsz',
     'tudna',
     'adni',
+    'adjak',
+    'adjam',
+    'adjunk',
     'adna',
     'adnal',
     'adnál',
+    'anya',
+    'anyanak',
+    'anyának',
+    'anyam',
+    'anyám',
+    'anyamnak',
+    'anyámnak',
+    'anyu',
+    'anyunak',
+    'apa',
+    'apanak',
+    'apának',
+    'mother',
+    'mom',
+    'mum',
+    'dad',
+    'father',
+    'order',
+    'lehet',
+    'kartya',
+    'kártya',
+    'kartyaval',
+    'kártyával',
+    'kartyas',
+    'kártyás',
+    'fizetni',
+    'fizetes',
+    'fizetés',
+    'fizethetek',
+    'payment',
     'segítesz',
     'segítség',
     'csinálj',
@@ -319,12 +353,20 @@ export function stemSearchToken(token: string): string[] {
   return [...out].filter((t) => t.length >= 3)
 }
 
-/** Nem termékkeresés: szállítás / fizetés / panasz / pont / rendelés. Ezek elsőbbséget élveznek. */
-const NON_PRODUCT_PATTERNS =
-  /\b(szállítás|feladás|mikor érkezik|mikor jön|csomag\w*|küldemény\w*|kuldemeny\w*|tracking|shipping|delivery|versand|lieferung|fizetés|fizetni|fizethetek|payment|zahlung|utánvét|utanvet|kártyával|kartyaval|kártyás|kartyas|visszaküld|visszatérít|refund|return|rückgabe|panasz|reklamáció|complaint|beschwerde|törött|torott|hibás\w*|hibas\w*|sérült|serult|damaged|broken|defective|ajándékpont\w*|ajandekpont\w*|gift points?|hűségpont\w*|husegpont\w*|rendelés\w*|rendeles\w*|order|bestellung|comanda|kártyaszám|cvv|jelszó|password|ügyvéd|lawyer|chargeback|hányadika|hány óra|what time|what date)\b/i
+/** Panasz, szállítás, pont, biztonság: mindig tilt, vásárlási szándék mellett is. */
+const ALWAYS_NON_PRODUCT_PATTERNS =
+  /\b(szállítás|feladás|mikor érkezik|mikor jön|csomag\w*|küldemény\w*|kuldemeny\w*|tracking|shipping|delivery|versand|lieferung|visszaküld|visszatérít|refund|return|rückgabe|panasz|reklamáció|complaint|beschwerde|törött|torott|hibás\w*|hibas\w*|sérült|serult|damaged|broken|defective|ajándékpont\w*|ajandekpont\w*|gift points?|hűségpont\w*|husegpont\w*|kártyaszám|cvv|jelszó|password|ügyvéd|lawyer|chargeback|hányadika|hány óra|what time|what date)\b/i
+
+/** Rendelés / fizetés: csak vásárlási vagy ajándékszándék nélkül tilt. */
+const ORDER_OR_PAYMENT_PATTERNS =
+  /\b(fizetés|fizetni|fizethetek|payment|zahlung|utánvét|utanvet|kártyával|kartyaval|kártyás|kartyas|rendelés\w*|rendeles\w*|order|bestellung|comanda)\b/i
+
+/** Vásárlási vagy ajándékszándék: a rendelés/fizetés tiltást felülírja. A puszta alkalom (karácsony) ide nem tartozik. */
+const PURCHASE_OR_GIFT_INTENT_PATTERNS =
+  /\b(keresek|keresünk|keresnék|szeretnék|szeretnek|szeretném|szeretne|kellene|kéne|kene|mit vegyek|mit adjak|mit vegyünk|what to buy|what should i (?:buy|get)|i would like|i want|i need|looking for|ajánlj|ajánlok|ajánlasz|recommend|ajándék(?!pont)\w*|ajandek(?!pont)\w*|gift(?!\s*points?)|geschenk|cadou|lámpa|lámpát|lámpák|lámpákat|lamp|lampe|táska|táskát|bag)\b/i
 
 const PRODUCT_INTENT_PATTERNS =
-  /\b(ajánlj|ajánlok|ajánlasz|ajánl(?!ott)|javasol|recommend|empfehl|mit vegyek|what to buy|keresek|keresünk|nézek|looking for|suche|caut|lámpa|lámpát|lámpák|lámpákat|taska|táska|táskát|bag|lampe|lamp|produk|termék|product|ajándék(?!pont)\w*|ajandek(?!pont)\w*|gift(?!\s*points?)|geschenk|cadou|születésnap|szuletesnap|szülinap|szulinap|névnap|nevnap|karácsony|karacsony|birthday|christmas|geburtstag|weihnacht|otthon|home|konyha|kitchen|küche|nappali|íróasztal|gyerek|dekor|deco|állvány|tartó|szervező|organiz|virág|növény|macska|kutya|óra|óraállvány|telefon|töltő|cable|kábel)\b/i
+  /\b(ajánlj|ajánlok|ajánlasz|ajánl(?!ott)|javasol|recommend|empfehl|mit vegyek|mit adjak|what to buy|i would like|keresek|keresünk|szeretnék|szeretnek|szeretném|kellene|kéne|kene|nézek|looking for|suche|caut|lámpa|lámpát|lámpák|lámpákat|taska|táska|táskát|bag|lampe|lamp|produk|termék|product|ajándék(?!pont)\w*|ajandek(?!pont)\w*|gift(?!\s*points?)|geschenk|cadou|születésnap|szuletesnap|szülinap|szulinap|névnap|nevnap|karácsony|karacsony|birthday|christmas|geburtstag|weihnacht|otthon|home|konyha|kitchen|küche|nappali|íróasztal|gyerek|dekor|deco|állvány|tartó|szervező|organiz|virág|növény|macska|kutya|óra|óraállvány|telefon|töltő|cable|kábel)\b/i
 
 export function isProductSearchQuery(message: string): boolean {
   const msg = message.trim()
@@ -680,7 +722,7 @@ export type ChatProductSearchResult = {
 }
 
 const GENERIC_INTENT_TOKEN =
-  /^(ajanl|javasol|recommend|empfehl|gift|ajandek|geschenk|cadou|home|otthon|unnep|szuletesnap|szulinap|nevnap|karacsony|christmas|birthday|geburtstag|weihnacht|craciun|vegyek|vegyel|venni|vennem|buy|kaufen|cumpar|helyette|helyett|instead|stattdessen|adni|kene|feleseg|wife)$/i
+  /^(ajanl|javasol|recommend|empfehl|gift|ajandek|geschenk|cadou|home|otthon|unnep|szuletesnap|szulinap|nevnap|karacsony|christmas|birthday|geburtstag|weihnacht|craciun|vegyek|vegyel|venni|vennem|buy|kaufen|cumpar|helyette|helyett|instead|stattdessen|adni|adjak|adjam|kene|kellene|szeretnek|feleseg|wife|anya|anyanak|anyam|anyamnak|mother|mom|order|lehet|kartya|kartyaval|fizetni|payment)$/i
 
 const GENERIC_INTENT_STEMS = [
   'ajandek',
@@ -703,6 +745,12 @@ const GENERIC_INTENT_STEMS = [
   'instead',
   'feleseg',
   'asszony',
+  'szeretn',
+  'kellene',
+  'anyanak',
+  'anyamnak',
+  'kartya',
+  'fizet',
 ] as const
 
 function isGenericIntentKeyword(token: string): boolean {
@@ -721,20 +769,31 @@ function asciiMessage(message: string): string {
   return stripDiacritics(message.toLowerCase())
 }
 
+function hasPurchaseOrGiftIntent(message: string): boolean {
+  if (PURCHASE_OR_GIFT_INTENT_PATTERNS.test(message)) return true
+  const ascii = asciiMessage(message)
+  return /\b(keresek|keresunk|keresnek|szeretnek|szeretnem|szeretne|kellene|kene|mit vegyek|mit adjak|mit vegyunk|what to buy|i would like|i want|i need|looking for|ajanl|recommend|ajandek(?!pont)|gift(?!\s*points?)|geschenk|cadou|lampa|lamp|lampe|taska|bag)\b/.test(
+    ascii
+  )
+}
+
 /** Ajándék / általános ajánlás: alkalom, „mit tudsz adni” – ékezet nélkül is. */
 export function isGiftOrRecommendationQuery(message: string): boolean {
   if (isNonProductChatQuestion(message)) return false
   const ascii = asciiMessage(message)
   if (/(ajandekpont|gift points?|husegpont|ajanlott kuldemeny)/.test(ascii)) return false
+  const purchaseOrGiftIntent =
+    hasPurchaseOrGiftIntent(message) ||
+    /(keres|szeretn|kellene|\bkene\b|mit vegyek|mit adjak|i would like|looking for)/.test(ascii)
   return (
     /(ajandek(?!pont)|gift(?!\s*points?)|geschenk|cadou|szuletesnap|szulinap|birthday|geburtstag|nevnap|nameday|ajanl(?!ott)|recommend|empfehl|javasol)/.test(
       ascii
     ) ||
-    (/(karacsony|christmas|weihnacht|craciun)/.test(ascii) &&
-      /(ajandek|gift|geschenk|cadou|keres|ajanl|recommend)/.test(ascii)) ||
-    /\b(mit tudsz adni|mit ajanlasz|mit javasolsz|what can you (give|offer|recommend)|what do you recommend|was kannst du|was empfiehlst|ce (imi )?poti (da|recomanda)|ce recomanzi)\b/.test(
+    (/(karacsony|christmas|weihnacht|craciun)/.test(ascii) && purchaseOrGiftIntent) ||
+    /\b(mit vegyek|mit adjak|mit tudsz adni|mit ajanlasz|mit javasolsz|what can you (give|offer|recommend)|what do you recommend|was kannst du|was empfiehlst|ce (imi )?poti (da|recomanda)|ce recomanzi)\b/.test(
       ascii
-    )
+    ) ||
+    (/\b(kellene|kene)\b/.test(ascii) && /\b(valami|valamit|ajandek|gift)\b/.test(ascii))
   )
 }
 
@@ -789,7 +848,9 @@ export function isFollowUpRecommendationQuery(message: string): boolean {
 export function isNonProductChatQuestion(message: string): boolean {
   const msg = message.trim()
   if (!msg) return false
-  return NON_PRODUCT_PATTERNS.test(msg)
+  if (ALWAYS_NON_PRODUCT_PATTERNS.test(msg)) return true
+  if (ORDER_OR_PAYMENT_PATTERNS.test(msg) && !hasPurchaseOrGiftIntent(msg)) return true
+  return false
 }
 
 function priorLooksLikeGiftOrProduct(priorUserMessages: string[]): boolean {

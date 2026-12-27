@@ -102,6 +102,7 @@ vi.mock('@/lib/data', async (importOriginal) => {
 
 vi.mock('@/lib/euro-rate', () => ({
   fetchEuroToHufRate: async () => ({ rate: 395, date: '2026-12-27', source: 'fallback' }),
+  hufToEur: (huf: number, rate: number) => huf / rate,
 }))
 
 vi.mock('@/lib/gulumen-ai/assistant', () => ({
@@ -283,6 +284,30 @@ describe('chat ajándékajánlás AI kulcs nélkül', () => {
       ])
       expect(second.text, row.locale).not.toBe(row.missing)
       expectRealCatalogCards(second.products, row.locale as 'en' | 'de' | 'ro')
+    }
+  })
+
+  it('rendelés vagy fizetés vásárlási szándékkal termékkártyát kap', async () => {
+    const lamp = await postChat('I would like to order a lamp', 'en')
+    expect(lamp.missingExactMatch).toBe(false)
+    expect(lamp.products?.some((p) => p.id === 'p-lamp')).toBe(true)
+    expect(lamp.products?.every((p) => CATALOG.some((c) => c.id === p.id))).toBe(true)
+
+    const giftOrder = await postChat('Can I order a gift for my wife?', 'en')
+    expect(giftOrder.text).toContain(en.ai.giftRecommendQuestion)
+    expectRealCatalogCards(giftOrder.products, 'en')
+
+    const giftPay = await postChat('Ajándékot keresek, lehet kártyával fizetni?', 'hu')
+    expect(giftPay.text).toContain(hu.ai.giftRecommendQuestion)
+    expectRealCatalogCards(giftPay.products)
+  })
+
+  it('karácsonyi ajándékkérés termékkártyát kap', async () => {
+    for (const message of ['Mit vegyek karácsonyra anyának?', 'Karácsonyra kellene valami']) {
+      const reply = await postChat(message, 'hu')
+      expect(reply.missingExactMatch, message).toBe(false)
+      expect(reply.text, message).toContain(hu.ai.giftRecommendQuestion)
+      expectRealCatalogCards(reply.products)
     }
   })
 

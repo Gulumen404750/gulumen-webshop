@@ -225,6 +225,44 @@ describe('ajándék és ajánlás keresés', () => {
     }
   })
 
+  it('rendelés vagy fizetés vásárlási szándékkal ajánlást kap', async () => {
+    const { isGiftOrRecommendationQuery, isNonProductChatQuestion, searchProductsForChat } =
+      await import('./chat-product-search')
+    const lamp = await searchProductsForChat('I would like to order a lamp', { locale: 'en' })
+    expect(isNonProductChatQuestion('I would like to order a lamp')).toBe(false)
+    expect(lamp.products.some((p) => p.slug === 'asztali-lampa')).toBe(true)
+    expect(lamp.missingExactMatch).toBe(false)
+
+    const giftOrder = await searchProductsForChat('Can I order a gift for my wife?', {
+      locale: 'en',
+    })
+    expect(isNonProductChatQuestion('Can I order a gift for my wife?')).toBe(false)
+    expect(isGiftOrRecommendationQuery('Can I order a gift for my wife?')).toBe(true)
+    expect(giftOrder.products.length).toBeGreaterThan(0)
+    expect(giftOrder.missingExactMatch).toBe(false)
+
+    const giftPay = await searchProductsForChat('Ajándékot keresek, lehet kártyával fizetni?', {
+      locale: 'hu',
+    })
+    expect(isNonProductChatQuestion('Ajándékot keresek, lehet kártyával fizetni?')).toBe(false)
+    expect(isGiftOrRecommendationQuery('Ajándékot keresek, lehet kártyával fizetni?')).toBe(true)
+    expect(giftPay.matchKind).toBe('catalog_browse')
+    expect(giftPay.products.length).toBeGreaterThan(0)
+  })
+
+  it('karácsonyi mit vegyek / kellene mondatok ajándékkérések', async () => {
+    const { isGiftOrRecommendationQuery, searchProductsForChat } = await import(
+      './chat-product-search'
+    )
+    for (const message of ['Mit vegyek karácsonyra anyának?', 'Karácsonyra kellene valami']) {
+      expect(isGiftOrRecommendationQuery(message), message).toBe(true)
+      const search = await searchProductsForChat(message, { locale: 'hu' })
+      expect(search.missingExactMatch, message).toBe(false)
+      expect(search.products.length, message).toBeGreaterThan(0)
+      expect(['catalog_browse', 'keyword']).toContain(search.matchKind)
+    }
+  })
+
   it('panasz és fizetés helyette-mondatai nem ajándékkérések', async () => {
     const {
       isGiftOrRecommendationQuery,
@@ -242,6 +280,22 @@ describe('ajándék és ajánlás keresés', () => {
       const search = await searchProductsForChat(message, { locale: 'hu' })
       expect(search.products, message).toEqual([])
       expect(search.matchKind, message).toBe('none')
+    }
+  })
+
+  it('panaszszó vásárlási szándék mellett is tiltja az ajánlást', async () => {
+    const { isGiftOrRecommendationQuery, isNonProductChatQuestion, searchProductsForChat } =
+      await import('./chat-product-search')
+    const sentences = [
+      'Sérült a lámpa, szeretnék másikat',
+      'Visszatérítést kérek, ajándékot keresek helyette',
+      'Törött ajándékot kaptam, mit vegyek helyette?',
+    ]
+    for (const message of sentences) {
+      expect(isNonProductChatQuestion(message), message).toBe(true)
+      expect(isGiftOrRecommendationQuery(message), message).toBe(false)
+      const search = await searchProductsForChat(message, { locale: 'hu' })
+      expect(search.products, message).toEqual([])
     }
   })
 

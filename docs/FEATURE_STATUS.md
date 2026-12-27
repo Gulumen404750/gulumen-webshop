@@ -62,6 +62,6 @@ Részletes gap lista: `docs/SZALLITAS_INGYENES_ES_INTEGRACIO_HU.md`, `docs/SHIPP
 | i18n hu/en/de/ro | COMPLETE | `i18n/translations` |
 | i18n sk | MISSING | spec 9. szakasz |
 | `/account` | MISSING | `/profil` él |
-| AI chat | PARTIAL | `api/chat`; ajándék/ajánlás valódi termékkártyákkal, hiányzó konkrét terméknél megjelölt alternatíva; költség limit admin |
+| AI chat | PARTIAL | `api/chat`; ajándék/ajánlás valódi termékkártyákkal; panasz mindig tilt, rendelés/fizetés csak szándék nélkül; hiányzó konkrét terméknél megjelölt alternatíva; költség limit admin |
 | Értesítések (auction) | MISSING | — |
 | Next.js keretrendszer | COMPLETE | `next@15.5.31` Maintenance LTS; React 18; Next 16 nyitott (Sentry 8 / middleware) |
