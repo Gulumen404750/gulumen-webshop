@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-27 (Chat ajándékajánlás)
+
+- A „Gulumen – Segítség” chat ajándék- és ajánláskérésre valódi, aktív termékeket ajánl, nem a kész „nincs a kínálatunkban” mondatot. Elírás, ékezet nélküli szöveg és a „mit tudsz adni / helyette” folytatás az előző 1–2 vásárlói üzenetet is figyelembe veszi.
+- Konkrét, hiányzó termék esetén a válasz őszinte, és megjelölt alternatívákat ad. Szállítás / fizetés / panasz kérdésre továbbra sincs termékajánlás. Az AI kulcs nélküli tartalék válasz is ajánlást és egy rövid kérdést ad (kinek, milyen keret). Merge és deploy nincs.
+
 ## 2026-12-27 (Batch 2 – pénz és pont)
 
 - Ajándékpont: a 30 napos lejárat után a maradék levonódik a tárcából (`gift-expire:{grantId}`), tárcaolvasáskor és napi cronnal. Az érvényes grantok érintetlenek.

@@ -1281,6 +1281,9 @@
     "viewProduct": "Vezi produsul",
     "addedToCart": "Adăugat în coș",
     "missingProduct": "Din păcate nu am găsit exact acest produs în oferta noastră. Poți răsfoi magazinul sau spune-mi ce cauți – îți propun cu drag o alternativă potrivită.",
+    "missingProductFollowUp": "Am înțeles. Spune-mi pentru cine este cadoul sau ce fel de obiect cauți, și îți arăt câteva produse reale din oferta actuală.",
+    "giftRecommend": "Iată câteva idei din oferta noastră actuală:",
+    "giftRecommendQuestion": "Pentru cine este și cam ce buget ai în minte?",
     "missingProductWithAlternatives": "Din păcate nu am găsit exact acest produs. Iată câteva alternative potrivite – nu sunt articolul cerut, dar pot servi un scop similar.",
     "alternativeBadge": "Alternativă",
     "alternativesNote": "Acestea sunt alternative potrivite – nu articolul căutat."

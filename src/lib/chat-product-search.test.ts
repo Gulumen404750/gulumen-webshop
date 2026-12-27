@@ -43,6 +43,11 @@ describe('resolveChatProductSearchIntent', () => {
     expect(resolveChatProductSearchIntent('Recommend something please').recommendOnly).toBe(true)
     expect(resolveChatProductSearchIntent('Ajándékot keresek').recommendOnly).toBe(true)
     expect(resolveChatProductSearchIntent('Mit vegyek ajándékba?').recommendOnly).toBe(true)
+    expect(
+      resolveChatProductSearchIntent('Kéne egy ajándék az aszon szulinapjara').recommendOnly
+    ).toBe(true)
+    expect(resolveChatProductSearchIntent('ajándék a feleségemnek').recommendOnly).toBe(true)
+    expect(resolveChatProductSearchIntent('Mit tudsz adni ehljettte').recommendOnly).toBe(true)
   })
 })
 
@@ -258,13 +263,22 @@ describe('attachableChatProducts', async () => {
     },
   ]
 
-  it('returns nothing when exact match was missing', () => {
+  it('returns nothing when exact match was missing and there are no alternatives', () => {
     expect(
       attachableChatProducts(
         { products: sample, matchKind: 'none', missingExactMatch: true },
         sample
       )
     ).toEqual([])
+  })
+
+  it('returns labeled alternatives when the exact product is missing', () => {
+    expect(
+      attachableChatProducts(
+        { products: sample, matchKind: 'alternatives', missingExactMatch: true },
+        sample
+      )
+    ).toEqual(sample)
   })
 
   it('returns verified hits for keyword search', () => {
