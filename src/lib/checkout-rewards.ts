@@ -351,6 +351,13 @@ export async function finalizeOrderRewards(orderId: string): Promise<FinalizeOrd
       }
     }
 
+    try {
+      const { markCheckoutHoldsConsumed } = await import('@/lib/checkout-holds')
+      await markCheckoutHoldsConsumed(orderId)
+    } catch (err) {
+      logger.warn({ err, orderId }, 'checkout hold consume mark failed')
+    }
+
     revalidateUserProfile()
 
     const loyalty = await applyLoyaltyForPaidOrder(orderId)

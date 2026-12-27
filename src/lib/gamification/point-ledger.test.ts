@@ -53,6 +53,7 @@ function makeWallet(overrides: Partial<{
     gamificationSuspended: false,
     lifetimeEarned: 0,
     lifetimeRedeemed: 0,
+    pointDebt: 0,
     suspendedAt: null,
     suspendReason: null,
     lastReconciledAt: null,

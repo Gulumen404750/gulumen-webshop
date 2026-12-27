@@ -125,6 +125,10 @@ export const POINT_TX_TYPES = {
   ADMIN_ADJUST: 'ADMIN_ADJUST',
   NFC_GIFT: 'NFC_GIFT',
   GIFT_POINT_CLAIM: 'GIFT_POINT_CLAIM',
+  /** Lejárt ajándékpont-maradék levonása a tárcából. */
+  GIFT_POINT_EXPIRE: 'GIFT_POINT_EXPIRE',
+  /** Pontadósság törlesztése későbbi jóváírásból. */
+  POINT_DEBT_SETTLE: 'POINT_DEBT_SETTLE',
 } as const
 
 export type PointTxType = (typeof POINT_TX_TYPES)[keyof typeof POINT_TX_TYPES]

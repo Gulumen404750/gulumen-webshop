@@ -11,6 +11,8 @@ import { useCatCoupon } from '@/context/CatCouponContext'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useDisplayMoney } from '@/hooks/useDisplayMoney'
+import { useVisitorDisplayCurrency } from '@/context/DisplayCurrencyContext'
+import { visitorCountryCodes } from '@/lib/auction-display-currency'
 import { formatDisplayDate } from '@/lib/display-money'
 import { hufToEur as hufToEurAtRate } from '@/lib/euro-rate'
 import { checkoutErrorI18nKey } from '@/lib/checkout-client-errors'
@@ -80,6 +82,7 @@ export default function PaymentPage() {
   const router = useRouter()
   const { t, locale } = useLocale()
   const { money, copy, hufToEur, formatEur } = useDisplayMoney()
+  const { savedCountry, detectedCountry } = useVisitorDisplayCurrency()
   const { userId } = useAuth()
   const { items, clearCart, cartReady } = useCart()
   const { getProductById: getProductByIdFromContext } = useProducts()
@@ -96,6 +99,7 @@ export default function PaymentPage() {
   const [shippingCity, setShippingCity] = useState('')
   const [shippingStreet, setShippingStreet] = useState('')
   const [shippingHouseNumber, setShippingHouseNumber] = useState('')
+  const [shippingCountry, setShippingCountry] = useState('HU')
   const [billingSameAsShipping, setBillingSameAsShipping] = useState(true)
   const [billingPostalCode, setBillingPostalCode] = useState('')
   const [billingCity, setBillingCity] = useState('')
@@ -184,6 +188,16 @@ export default function PaymentPage() {
   })
 
   const lockedLines = applyLuckySpinLockedPrices(cartLines, luckySpinRecord)
+  const hasMixedCart =
+    cartLines.some((line) => line.fulfillmentType === 'stock') &&
+    cartLines.some((line) => line.fulfillmentType === 'procurement')
+
+  useEffect(() => {
+    const next = (savedCountry || detectedCountry || 'HU').trim().toUpperCase()
+    if (visitorCountryCodes().includes(next)) {
+      setShippingCountry(next)
+    }
+  }, [savedCountry, detectedCountry])
 
   const cartProductIdsForBlock = useMemo(
     () => [...new Set([...items.map((i) => i.productId), ...(luckySpinRecord?.productIds ?? [])])],
@@ -324,6 +338,7 @@ export default function PaymentPage() {
     luckySpinBlockedProductIds,
     loyaltyPercent: loyaltyFraction,
     abandonedCart: abandonedCartOffer,
+    shippingQuote: { countryCode: shippingCountry },
     points:
       usePoints && !hasBlockingCouponExtra && pointsPreview
         ? {
@@ -802,6 +817,10 @@ export default function PaymentPage() {
       setError({ key: 'payment.errorKlarnaMinAmount' })
       return
     }
+    if (hasMixedCart) {
+      setError({ key: 'payment.errorMixedCart' })
+      return
+    }
 
     setError(null)
     setCheckoutResult(null)
@@ -872,6 +891,7 @@ export default function PaymentPage() {
               city: shippingCity.trim(),
               street: shippingStreet.trim(),
               houseNumber: shippingHouseNumber.trim(),
+              country: shippingCountry,
             },
             billingSameAsShipping,
             addressType,
@@ -931,6 +951,8 @@ export default function PaymentPage() {
           resolvedKey === 'payment.errorKlarnaMinAmount' ||
           resolvedKey === 'payment.timedOfferNoLongerAvailable' ||
           resolvedKey === 'payment.errorOutOfStock' ||
+          resolvedKey === 'payment.errorMixedCart' ||
+          resolvedKey === 'payment.errorCryptoSplitCart' ||
           detail === 'Validation failed'
         setError({
           key: resolvedKey,
@@ -1042,6 +1064,8 @@ export default function PaymentPage() {
     shippingCity,
     shippingStreet,
     shippingHouseNumber,
+    shippingCountry,
+    hasMixedCart,
     billingSameAsShipping,
     billingPostalCode,
     billingCity,
@@ -1359,6 +1383,25 @@ export default function PaymentPage() {
             {t('payment.shippingAddressTitle')}
           </h3>
           <div className="grid gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label htmlFor="checkout-shipping-country" className="block text-sm font-medium text-foreground mb-1">
+                {t('payment.countryLabel')} *
+              </label>
+              <select
+                id="checkout-shipping-country"
+                value={shippingCountry}
+                onChange={(e) => setShippingCountry(e.target.value)}
+                autoComplete="country"
+                className="w-full px-4 py-2 rounded-lg border border-[var(--border)] bg-background text-foreground"
+                required
+              >
+                {visitorCountryCodes().map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div>
               <label htmlFor="checkout-shipping-postal" className="block text-sm font-medium text-foreground mb-1">
                 {t('payment.postalCodeLabel')} *
@@ -1779,6 +1822,11 @@ export default function PaymentPage() {
           </p>
         )}
         <p className="text-xs text-muted mb-4">{t('payment.secureNote')}</p>
+        {hasMixedCart && (
+          <p className="text-amber-700 dark:text-amber-300 text-sm mb-4" role="alert">
+            {t('payment.errorMixedCart')}
+          </p>
+        )}
         {error && (
           <p className="text-red-600 dark:text-red-400 text-sm mb-4" role="alert">
             {localeNoticeText(t, {

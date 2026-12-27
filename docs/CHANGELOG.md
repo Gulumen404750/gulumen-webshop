@@ -2,6 +2,15 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-27 (Batch 2 – pénz és pont)
+
+- Ajándékpont: a 30 napos lejárat után a maradék levonódik a tárcából (`gift-expire:{grantId}`), tárcaolvasáskor és napi cronnal. Az érvényes grantok érintetlenek.
+- Sikertelen sourcing: a levont pont és kupon egyszer visszaáll, a vásárló e-mailt kap. Admin által közben kikapcsolt kupon nem kapcsol vissza.
+- Vegyes kosár (készlet + beszerzés) tiltva, HU/EN/DE/RO üzenettel. Egy fizetés nem hagy félkész második rendelést.
+- HUF refund: a Stripe `charge.amount` alapján azonos egység, részleges visszatérítés `partial`. Elköltött vásárlási pont teljes refundnál `pointDebt`, későbbi jóváírásból törlesztődik. A felhasznált pont/kupon teljes refundnál továbbra sem jár vissza.
+- Checkout pont- és kuponfoglalás, valamint feloldás rendeléscsoportonként egy tranzakcióban; egyszeri promo/welcome is foglalódik.
+- Szállítási díj a checkout célországa szerint. Az ingyenes küszöb 25 000 Ft maradt. ÁSZF cím/telefon/adószám érintetlen. Merge és deploy nincs.
+
 ## 2026-12-26 (Batch 1 – jogi oldalak és bizalom)
 
 - Visszaküldési oldal: a ruházati sablonszöveg (fehérnemű, higiénia, címke) kikerült; a 14 napos elállási szerkezet megmaradt. HU/EN/DE/RO.

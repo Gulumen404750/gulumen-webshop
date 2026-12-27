@@ -37,7 +37,7 @@ export async function getUserPromoCouponState(userId: string): Promise<UserPromo
   const state: UserPromoCouponState = { cat: null, registration: null }
   for (const row of rows) {
     if (row.kind === 'cat' || row.kind === 'registration') {
-      state[row.kind] = row.status as PromoCouponStatus
+      state[row.kind] = (row.status === 'held' ? 'used' : row.status) as PromoCouponStatus
     }
   }
   return state
@@ -62,7 +62,7 @@ export async function claimUserPromoCoupon(
   const existing = await prisma.userPromoCoupon.findUnique({
     where: { userId_kind: { userId, kind } },
   })
-  if (existing?.status === 'used') {
+  if (existing?.status === 'used' || existing?.status === 'held') {
     return { ok: false, reason: 'already_used' }
   }
   if (existing?.status === 'claimed') {
@@ -87,8 +87,8 @@ export async function markUserPromoCouponsUsed(userId: string): Promise<void> {
 export async function markUserPromoCouponUsed(userId: string, kind: PromoCouponKind): Promise<void> {
   if (!isDbConfigured()) return
   await prisma.userPromoCoupon.updateMany({
-    where: { userId, kind, status: 'claimed' },
-    data: { status: 'used', usedAt: new Date() },
+    where: { userId, kind, status: { in: ['claimed', 'held'] } },
+    data: { status: 'used', usedAt: new Date(), holdGroupId: null },
   })
 }
 

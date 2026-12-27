@@ -1,7 +1,7 @@
 # Funkcióállapot – Gulumen Shop & Auction
 
 Státuszok: **COMPLETE** | **PARTIAL** | **MISSING** | **BROKEN** | **UNVERIFIED**  
-Utolsó frissítés: 2026-12-26
+Utolsó frissítés: 2026-12-27
 
 ## SHOP
 
@@ -13,8 +13,8 @@ Utolsó frissítés: 2026-12-26
 | 3D anyag + szín kosár | UNVERIFIED E2E | `cart-line.ts`, `AHOL_TARTUNK_2026_02.md` |
 | Kosár | COMPLETE | `CartContext`, `gulumen-cart` |
 | Megjelenítési pénznem (ország, nem nyelv) | COMPLETE | `DisplayCurrencyContext`, `VisitorCurrencyMenu` |
-| Checkout + Stripe | PARTIAL | `api/checkout`; vegyes kosár láncolt fizetés; webhook CAS; async payment; refund/dispute; idempotencia ownerhez kötve |
-| Kupon / pont | PARTIAL | checkout hold + cancel release |
+| Checkout + Stripe | PARTIAL | `api/checkout`; vegyes kosár tiltva (`mixed_cart_blocked`); webhook CAS; async payment; refund/dispute; idempotencia ownerhez kötve |
+| Kupon / pont | PARTIAL | checkout hold egy tranzakcióban; ajándékpont-lejárat cron; sourcing fail restore; refund pontadósság |
 | Rendelés e-mail | COMPLETE | `order-email.ts` |
 | Sourcing deal | COMPLETE | `Product.type=sourcing_deal` |
 | Admin termék/rendelés | COMPLETE | `admin/dashboard/*` |
@@ -39,7 +39,7 @@ Utolsó frissítés: 2026-12-26
 
 | Funkció | Státusz | Hivatkozás |
 |---------|---------|------------|
-| Webshop ingyenes küszöb (25 000 Ft HU) | COMPLETE | `src/lib/shipping/free-shipping-rules.ts`, kosár, pénztár |
+| Webshop ingyenes küszöb (25 000 Ft HU) | COMPLETE | `src/lib/shipping/free-shipping-rules.ts`, kosár, pénztár; checkout a szállítási célországot használja |
 | Admin ingyenes küszöb ország/futár | COMPLETE | `/admin/dashboard/shipping` |
 | Futár interfész (FOXPOST, Packeta, GLS, MPL, DPD) | PARTIAL | szimulált adapter; `live` csak szerződés után |
 | Központi UserAddress címjegyzék | MISSING | — |

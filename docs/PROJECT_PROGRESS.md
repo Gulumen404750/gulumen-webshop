@@ -10,7 +10,9 @@
 
 **Utolsó éles SHA:** `a680a13713e30a969780a459429dbcb63e1ac6e0` (Railway `gulumen-webshop`, `main` – megegyezik a build-infóval)
 
-**Dátum:** 2026-12-26
+**Dátum:** 2026-12-27
+
+**2026-12-27:** Batch 2 (pénz és pont): ajándékpont-lejárat levonás, sikertelen sourcing pont/kupon vissza + e-mail, vegyes kosár tiltás, HUF refund egység charge.amount alapján + partial státusz + pontadósság, checkout hold egy tranzakcióban, szállítási díj a célország szerint. Ingyenes küszöb 25 000 Ft. Ág: `cursor/batch2-money-points-b0ad`. Merge és deploy nincs.
 
 **2026-12-26:** Batch 1 (jogi oldalak és bizalom): visszaküldési szöveg 3D termékekhez, főoldali nem ellenőrzött vélemények elrejtése, terméknév-fordítás megjelenítési út, canonical/hreflang `https://www.gulumen.com`, megosztás vágólap hibaüzenet. ÁSZF cím: `NEXT_PUBLIC_LEGAL_ADDRESS` (példa `.env.example`); Railway nincs állítva. Ág: `cursor/batch1-legal-trust-5594`. Merge és deploy nincs.
 

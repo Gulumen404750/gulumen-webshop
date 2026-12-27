@@ -40,6 +40,12 @@ export async function POST(
     )
   }
   if (order.status === 'sourcing_failed') {
+    try {
+      const { restoreRewardsAfterSourcingFail } = await import('@/lib/sourcing-fail-restore')
+      await restoreRewardsAfterSourcingFail(orderId)
+    } catch (err) {
+      logger.error({ err, orderId }, 'admin/sourcing/fail reward restore retry failed')
+    }
     return NextResponse.json({ success: true, orderId, status: 'sourcing_failed' })
   }
   if (order.status === 'fulfilled' || order.status === 'paid') {
@@ -82,6 +88,12 @@ export async function POST(
   await updatePaymentTransactionStatus(authTx.id, 'cancelled')
   await markReservationsCanceledByOrderId(orderId)
   await setOrderStatus(orderId, 'sourcing_failed')
+  try {
+    const { restoreRewardsAfterSourcingFail } = await import('@/lib/sourcing-fail-restore')
+    await restoreRewardsAfterSourcingFail(orderId)
+  } catch (err) {
+    logger.error({ err, orderId }, 'admin/sourcing/fail reward restore failed')
+  }
   await logAdminAction({
     action: 'sourcing_fail',
     orderId,

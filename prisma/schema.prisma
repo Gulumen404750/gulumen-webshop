@@ -162,6 +162,8 @@ model User {
   marketingOptInSource String?
   /// Checkout welcome 10% hírlevél-kupon egyszer felhasználva (ne lehessen újra).
   hasRedeemedWelcomeCoupon Boolean @default(false)
+  /// Checkout közben foglalt welcome kupon rendeléscsoportja; lemondáskor felszabadul.
+  welcomeCouponHoldGroupId String?
   /// Opcionális születési dátum (születésnapi 15% kupon).
   birthDate DateTime?
   /// Melyik naptári évben küldtünk már születésnapi kupont (év / Europe/Budapest).
@@ -884,6 +886,8 @@ model MarketingConsent {
   confirmTokenExpiresAt DateTime?
   /// Vendég checkout welcome 10% – e-mailhez kötve, hogy ne lehessen újra.
   hasRedeemedWelcomeCoupon Boolean @default(false)
+  /// Checkout közben foglalt welcome kupon rendeléscsoportja; lemondáskor felszabadul.
+  welcomeCouponHoldGroupId String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   @@index([optedIn, confirmed])
@@ -918,8 +922,10 @@ model UserPromoCoupon {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// cat | registration
   kind      String
-  /// claimed | used
+  /// claimed | held | used
   status    String   @default("claimed")
+  /// Checkout foglalás rendeléscsoportja.
+  holdGroupId String?
   claimedAt DateTime @default(now())
   usedAt    DateTime?
   @@unique([userId, kind])
@@ -944,6 +950,8 @@ model Order {
   shippingCity       String?
   shippingStreet     String?
   shippingHouseNumber String?
+  /// ISO 3166-1 alpha-2 szállítási célország a díjszámításhoz.
+  shippingCountry   String?
   billingSameAsShipping Boolean @default(true)
   billingPostalCode  String?
   billingCity        String?
@@ -978,6 +986,10 @@ model Order {
   secondaryCouponId  String?
   /// Sikeres fizetés után usedCount növelve (rendelés-csoportonként egyszer).
   couponUsageRecorded Boolean @default(false)
+  /// none | held | released | consumed – checkout pont/kupon foglalás állapota.
+  checkoutHoldState  String   @default("none")
+  /// Sikertelen sourcing után a levont pont/kupon egyszer visszaállítva.
+  rewardsRestored    Boolean  @default(false)
   /// Manuálisan kiválasztott kuponok a checkouton: ["cat","birthday","welcome",...].
   appliedCoupons     Json?
   /// Checkout fizetési mód: card | paypal | apple_pay | google_pay | klarna
@@ -1296,6 +1308,8 @@ model UserPointWallet {
   balance              Int      @default(0)
   lifetimeEarned       Int      @default(0)
   lifetimeRedeemed     Int      @default(0)
+  /// Visszavonandó, de már elköltött pontok; későbbi jóváírásból törlesztődik.
+  pointDebt            Int      @default(0)
   gamificationSuspended Boolean @default(false)
   suspendedAt          DateTime?
   suspendReason        String?
@@ -1320,12 +1334,15 @@ model GiftPointGrant {
   nfcTagId    String?
   activatedAt DateTime @default(now())
   expiresAt   DateTime
+  /// Lejáratkor a maradék levonva a tárcából (idempotens).
+  expiredAt   DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   claimedCode GiftPointCode?
 
   @@index([userId, expiresAt])
   @@index([nfcTagId])
+  @@index([expiresAt, remaining])
 }
 
 /// Adminban létrehozott ajándékpont-sorozat (darabszám + pontérték).

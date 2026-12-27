@@ -244,8 +244,9 @@ export async function POST(request: Request) {
     shippingCarrier: bodyShippingCarrier,
   } = parsed.data
   const freeShippingRules = await getFreeShippingRulesFromDb()
+  const destinationCountry = (customer.shipping.country ?? 'HU').trim().toUpperCase() || 'HU'
   const shippingQuote = {
-    countryCode: 'HU',
+    countryCode: destinationCountry,
     carrierId: bodyShippingCarrier,
     rules: freeShippingRules,
   }
@@ -631,6 +632,17 @@ export async function POST(request: Request) {
 
   if (!hasInStock && !hasSourcing) {
     return NextResponse.json({ error: 'No valid items or invalid total' }, { status: 400 })
+  }
+
+  if (hasInStock && hasSourcing) {
+    return NextResponse.json(
+      {
+        error:
+          'A készleten lévő és a beszerzéses termékek nem fizethetők egy kosárban. Kérjük, külön rendelésben add le őket.',
+        code: 'mixed_cart_blocked',
+      },
+      { status: 400 }
+    )
   }
 
   if (

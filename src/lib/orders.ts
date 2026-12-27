@@ -352,6 +352,7 @@ function customerSnapshotFields(customer?: OrderCustomerSnapshot) {
     shippingCity: customer.shippingCity,
     shippingStreet: customer.shippingStreet,
     shippingHouseNumber: customer.shippingHouseNumber,
+    shippingCountry: customer.shippingCountry,
     billingSameAsShipping: customer.billingSameAsShipping,
     billingPostalCode: customer.billingPostalCode,
     billingCity: customer.billingCity,

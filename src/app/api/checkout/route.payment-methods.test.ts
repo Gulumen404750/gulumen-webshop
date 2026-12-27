@@ -44,5 +44,12 @@ describe('checkout API payment methods', () => {
     expect(src).toMatch(/prePointsTotals/)
     expect(src).toMatch(/afterCouponAndLuckyHuf/)
   })
+
+  it('blocks mixed in-stock + sourcing carts and uses the destination country for shipping', () => {
+    expect(src).toMatch(/mixed_cart_blocked/)
+    expect(src).toMatch(/destinationCountry/)
+    expect(src).not.toMatch(/countryCode: 'HU'/)
+    expect(src).toMatch(/FREE_SHIPPING_THRESHOLD/)
+  })
 })
 

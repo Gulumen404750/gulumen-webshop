@@ -24,6 +24,13 @@ describe('NFC gift points', () => {
     expect(isGiftGrantActive(grants[1]!, now)).toBe(false)
   })
 
+  it('does not treat expired remainder as available gift points', () => {
+    const now = new Date('2026-10-01T00:00:00.000Z')
+    const grants = [{ remaining: 800, expiresAt: new Date('2026-09-17T10:00:00.000Z') }]
+    expect(sumAvailableGiftPoints(grants, now)).toBe(0)
+    expect(isGiftGrantActive(grants[0]!, now)).toBe(false)
+  })
+
   it('consumes FIFO by soonest expiry', () => {
     const now = new Date('2026-08-18T12:00:00.000Z')
     const plan = planGiftPointConsumption(

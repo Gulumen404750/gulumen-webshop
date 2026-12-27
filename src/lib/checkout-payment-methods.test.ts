@@ -62,6 +62,7 @@ describe('checkout payment methods', () => {
         amountPaid: 20_000,
         amountRefunded: 2_000_000,
         currency: 'huf',
+        chargeAmount: 2_000_000,
       })
     ).toBe(true)
     expect(
@@ -69,6 +70,15 @@ describe('checkout payment methods', () => {
         amountPaid: 20_000,
         amountRefunded: 1_000_000,
         currency: 'huf',
+        chargeAmount: 2_000_000,
+      })
+    ).toBe(false)
+    expect(
+      stripeRefundCoversAmountPaid({
+        amountPaid: 20_000,
+        amountRefunded: 30_000,
+        currency: 'huf',
+        chargeAmount: 2_000_000,
       })
     ).toBe(false)
     expect(
@@ -76,6 +86,7 @@ describe('checkout payment methods', () => {
         amountPaid: 20_000,
         amountRefunded: 20_000,
         currency: 'huf',
+        chargeAmount: 20_000,
       })
     ).toBe(true)
     expect(
@@ -83,6 +94,7 @@ describe('checkout payment methods', () => {
         amountPaid: 20_000,
         amountRefunded: 10_000,
         currency: 'huf',
+        chargeAmount: 20_000,
       })
     ).toBe(false)
   })
