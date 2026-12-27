@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-27 (Chat ajándékajánlás – saját rendelés tiltás)
+
+- A saját rendelésre utaló szavak (rendelésem, my order, lemond, módosít, számla, cancel, invoice) mindig tiltják a termékajánlást. A puszta „szeretnék / I want / I need / I would like” nem oldja fel a rendelés- vagy fizetéstiltást.
+- Az „order a / an / some” vásárlási szándék marad, ezért az „I would like to order a lamp” és a „Szeretnék rendelni egy lámpát” továbbra is ajánlást kap. Merge és deploy nincs.
+
 ## 2026-12-27 (Chat ajándékajánlás – rendelés / karácsony szándék)
 
 - A panaszszavak (törött, hibás, sérült, visszatérítés) továbbra is mindig tiltják a termékajánlást. A rendelés és fizetés szavak csak akkor tiltanak, ha a mondatban nincs vásárlási vagy ajándékszándék.

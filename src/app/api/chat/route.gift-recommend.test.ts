@@ -311,6 +311,32 @@ describe('chat ajándékajánlás AI kulcs nélkül', () => {
     }
   })
 
+  it('saját rendelés, számla, lemondás és fizetési ügyintézés nem kap termékkártyát', async () => {
+    const sentences = [
+      { locale: 'hu', message: 'Szeretném lemondani a rendelésemet' },
+      { locale: 'hu', message: 'Szeretnék számlát kérni a rendelésemről' },
+      { locale: 'hu', message: 'Karácsonyra szeretném megkapni a rendelésemet' },
+      { locale: 'hu', message: 'Szeretnék kártyával fizetni' },
+      { locale: 'en', message: 'I want to cancel my order' },
+      { locale: 'en', message: 'I need help with my order' },
+    ]
+    for (const row of sentences) {
+      const reply = await postChat(row.message, row.locale)
+      expect(reply.productIds ?? [], row.message).toEqual([])
+      expect(reply.products ?? [], row.message).toEqual([])
+    }
+  })
+
+  it('order a vase és rendelni egy lámpát termékkártyát kap', async () => {
+    const vase = await postChat('I would like to order a vase', 'en')
+    expect(vase.missingExactMatch).toBe(false)
+    expect(vase.products?.some((p) => p.id === 'p-vase')).toBe(true)
+
+    const lamp = await postChat('Szeretnék rendelni egy lámpát', 'hu')
+    expect(lamp.missingExactMatch).toBe(false)
+    expect(lamp.products?.some((p) => p.id === 'p-lamp')).toBe(true)
+  })
+
   it('panasz, fizetés, küldemény, ajándékpont és rendelés nem kap termékkártyát', async () => {
     const sentences = [
       'Törött a csomag, kérek helyette másikat',
@@ -319,6 +345,7 @@ describe('chat ajándékajánlás AI kulcs nélkül', () => {
       'Ajánlott küldeményként jön?',
       'Hogyan működik az ajándékpont?',
       'Mikor jön meg a karácsonyi rendelésem?',
+      'Sérült a lámpa, szeretnék másikat',
       'mellette',
       'felette',
       'helyezte',

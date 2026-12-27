@@ -357,13 +357,17 @@ export function stemSearchToken(token: string): string[] {
 const ALWAYS_NON_PRODUCT_PATTERNS =
   /\b(szállítás|feladás|mikor érkezik|mikor jön|csomag\w*|küldemény\w*|kuldemeny\w*|tracking|shipping|delivery|versand|lieferung|visszaküld|visszatérít|refund|return|rückgabe|panasz|reklamáció|complaint|beschwerde|törött|torott|hibás\w*|hibas\w*|sérült|serult|damaged|broken|defective|ajándékpont\w*|ajandekpont\w*|gift points?|hűségpont\w*|husegpont\w*|kártyaszám|cvv|jelszó|password|ügyvéd|lawyer|chargeback|hányadika|hány óra|what time|what date)\b/i
 
+/** Saját rendelés / ügyintézés: mindig tilt, vásárlási szándék mellett is. */
+const OWN_ORDER_SERVICE_PATTERNS =
+  /\b(rendelésem\w*|rendelesem\w*|my order|lemond\w*|módosít\w*|modosit\w*|számla\w*|szamla\w*|cancel\w*|invoice\w*)\b/i
+
 /** Rendelés / fizetés: csak vásárlási vagy ajándékszándék nélkül tilt. */
 const ORDER_OR_PAYMENT_PATTERNS =
   /\b(fizetés|fizetni|fizethetek|payment|zahlung|utánvét|utanvet|kártyával|kartyaval|kártyás|kartyas|rendelés\w*|rendeles\w*|order|bestellung|comanda)\b/i
 
 /** Vásárlási vagy ajándékszándék: a rendelés/fizetés tiltást felülírja. A puszta alkalom (karácsony) ide nem tartozik. */
 const PURCHASE_OR_GIFT_INTENT_PATTERNS =
-  /\b(keresek|keresünk|keresnék|szeretnék|szeretnek|szeretném|szeretne|kellene|kéne|kene|mit vegyek|mit adjak|mit vegyünk|what to buy|what should i (?:buy|get)|i would like|i want|i need|looking for|ajánlj|ajánlok|ajánlasz|recommend|ajándék(?!pont)\w*|ajandek(?!pont)\w*|gift(?!\s*points?)|geschenk|cadou|lámpa|lámpát|lámpák|lámpákat|lamp|lampe|táska|táskát|bag)\b/i
+  /\b(keresek|keresünk|keresnék|kellene|kéne|kene|mit vegyek|mit adjak|mit vegyünk|what to buy|what should i (?:buy|get)|order (?:a|an|some)|looking for|ajánlj|ajánlok|ajánlasz|recommend|ajándék(?!pont)\w*|ajandek(?!pont)\w*|gift(?!\s*points?)|geschenk|cadou|lámpa|lámpát|lámpák|lámpákat|lamp|lampe|táska|táskát|bag)\b/i
 
 const PRODUCT_INTENT_PATTERNS =
   /\b(ajánlj|ajánlok|ajánlasz|ajánl(?!ott)|javasol|recommend|empfehl|mit vegyek|mit adjak|what to buy|i would like|keresek|keresünk|szeretnék|szeretnek|szeretném|kellene|kéne|kene|nézek|looking for|suche|caut|lámpa|lámpát|lámpák|lámpákat|taska|táska|táskát|bag|lampe|lamp|produk|termék|product|ajándék(?!pont)\w*|ajandek(?!pont)\w*|gift(?!\s*points?)|geschenk|cadou|születésnap|szuletesnap|szülinap|szulinap|névnap|nevnap|karácsony|karacsony|birthday|christmas|geburtstag|weihnacht|otthon|home|konyha|kitchen|küche|nappali|íróasztal|gyerek|dekor|deco|állvány|tartó|szervező|organiz|virág|növény|macska|kutya|óra|óraállvány|telefon|töltő|cable|kábel)\b/i
@@ -772,9 +776,14 @@ function asciiMessage(message: string): string {
 function hasPurchaseOrGiftIntent(message: string): boolean {
   if (PURCHASE_OR_GIFT_INTENT_PATTERNS.test(message)) return true
   const ascii = asciiMessage(message)
-  return /\b(keresek|keresunk|keresnek|szeretnek|szeretnem|szeretne|kellene|kene|mit vegyek|mit adjak|mit vegyunk|what to buy|i would like|i want|i need|looking for|ajanl|recommend|ajandek(?!pont)|gift(?!\s*points?)|geschenk|cadou|lampa|lamp|lampe|taska|bag)\b/.test(
+  return /\b(keresek|keresunk|keresnek|kellene|kene|mit vegyek|mit adjak|mit vegyunk|what to buy|order (?:a|an|some)|looking for|ajanl|recommend|ajandek(?!pont)|gift(?!\s*points?)|geschenk|cadou|lampa|lamp|lampe|taska|bag)\b/.test(
     ascii
   )
+}
+
+function isOwnOrderServiceQuestion(message: string): boolean {
+  if (OWN_ORDER_SERVICE_PATTERNS.test(message)) return true
+  return OWN_ORDER_SERVICE_PATTERNS.test(asciiMessage(message))
 }
 
 /** Ajándék / általános ajánlás: alkalom, „mit tudsz adni” – ékezet nélkül is. */
@@ -784,7 +793,7 @@ export function isGiftOrRecommendationQuery(message: string): boolean {
   if (/(ajandekpont|gift points?|husegpont|ajanlott kuldemeny)/.test(ascii)) return false
   const purchaseOrGiftIntent =
     hasPurchaseOrGiftIntent(message) ||
-    /(keres|szeretn|kellene|\bkene\b|mit vegyek|mit adjak|i would like|looking for)/.test(ascii)
+    /(keres|kellene|\bkene\b|mit vegyek|mit adjak|looking for|order (?:a|an|some))/.test(ascii)
   return (
     /(ajandek(?!pont)|gift(?!\s*points?)|geschenk|cadou|szuletesnap|szulinap|birthday|geburtstag|nevnap|nameday|ajanl(?!ott)|recommend|empfehl|javasol)/.test(
       ascii
@@ -849,6 +858,7 @@ export function isNonProductChatQuestion(message: string): boolean {
   const msg = message.trim()
   if (!msg) return false
   if (ALWAYS_NON_PRODUCT_PATTERNS.test(msg)) return true
+  if (isOwnOrderServiceQuestion(msg)) return true
   if (ORDER_OR_PAYMENT_PATTERNS.test(msg) && !hasPurchaseOrGiftIntent(msg)) return true
   return false
 }

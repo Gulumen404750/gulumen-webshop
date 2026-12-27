@@ -12,6 +12,8 @@
 
 **Dátum:** 2026-12-27
 
+**2026-12-27:** Chat ajándékajánlás: a saját rendelés / számla / lemondás mindig tilt; a „szeretnék / I want / I need” önmagában nem oldja fel a tiltást; az „order a” vásárlási szándék marad. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.
+
 **2026-12-27:** Chat ajándékajánlás: a rendelés/fizetés csak vásárlási szándék nélkül tilt; a panasz mindig tilt; a karácsonyi „mit vegyek / kellene / mit adjak” újra ajándékkérés. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.
 
 **2026-12-27:** Chat ajándékajánlás pontosítás: panasz/fizetés/szállítás/pont/rendelés nem kap ajánlást; a puszta „helyette” csak előző ajándék- vagy terméküzenet után ajánl; az „ezt kérem” a korábbi terméket tartja meg. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.

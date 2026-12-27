@@ -30,6 +30,17 @@ describe('isProductSearchQuery', () => {
     expect(isProductSearchQuery('Ajándékot keresek, lehet kártyával fizetni?')).toBe(true)
     expect(isProductSearchQuery('Mit vegyek karácsonyra anyának?')).toBe(true)
     expect(isProductSearchQuery('Karácsonyra kellene valami')).toBe(true)
+    expect(isProductSearchQuery('I would like to order a vase')).toBe(true)
+    expect(isProductSearchQuery('Szeretnék rendelni egy lámpát')).toBe(true)
+  })
+
+  it('blocks own-order and payment-service sentences even with szeretnék / I want', () => {
+    expect(isProductSearchQuery('Szeretném lemondani a rendelésemet')).toBe(false)
+    expect(isProductSearchQuery('Szeretnék számlát kérni a rendelésemről')).toBe(false)
+    expect(isProductSearchQuery('Karácsonyra szeretném megkapni a rendelésemet')).toBe(false)
+    expect(isProductSearchQuery('Szeretnék kártyával fizetni')).toBe(false)
+    expect(isProductSearchQuery('I want to cancel my order')).toBe(false)
+    expect(isProductSearchQuery('I need help with my order')).toBe(false)
   })
 
   it('ignores greetings and thanks', () => {

@@ -263,6 +263,39 @@ describe('ajándék és ajánlás keresés', () => {
     }
   })
 
+  it('saját rendelés és ügyintézés nem kap termékajánlást', async () => {
+    const { isGiftOrRecommendationQuery, isNonProductChatQuestion, searchProductsForChat } =
+      await import('./chat-product-search')
+    const sentences = [
+      { locale: 'hu' as const, message: 'Szeretném lemondani a rendelésemet' },
+      { locale: 'hu' as const, message: 'Szeretnék számlát kérni a rendelésemről' },
+      { locale: 'hu' as const, message: 'Karácsonyra szeretném megkapni a rendelésemet' },
+      { locale: 'hu' as const, message: 'Szeretnék kártyával fizetni' },
+      { locale: 'en' as const, message: 'I want to cancel my order' },
+      { locale: 'en' as const, message: 'I need help with my order' },
+    ]
+    for (const row of sentences) {
+      expect(isNonProductChatQuestion(row.message), row.message).toBe(true)
+      expect(isGiftOrRecommendationQuery(row.message), row.message).toBe(false)
+      const search = await searchProductsForChat(row.message, { locale: row.locale })
+      expect(search.products, row.message).toEqual([])
+      expect(search.matchKind, row.message).toBe('none')
+    }
+  })
+
+  it('order a / rendelni termékmondatok továbbra is ajánlást kapnak', async () => {
+    const { isNonProductChatQuestion, searchProductsForChat } = await import('./chat-product-search')
+    expect(isNonProductChatQuestion('I would like to order a vase')).toBe(false)
+    const vase = await searchProductsForChat('I would like to order a vase', { locale: 'en' })
+    expect(vase.products.some((p) => p.slug === 'geometrikus-vaza')).toBe(true)
+    expect(vase.missingExactMatch).toBe(false)
+
+    expect(isNonProductChatQuestion('Szeretnék rendelni egy lámpát')).toBe(false)
+    const lamp = await searchProductsForChat('Szeretnék rendelni egy lámpát', { locale: 'hu' })
+    expect(lamp.products.some((p) => p.slug === 'asztali-lampa')).toBe(true)
+    expect(lamp.missingExactMatch).toBe(false)
+  })
+
   it('panasz és fizetés helyette-mondatai nem ajándékkérések', async () => {
     const {
       isGiftOrRecommendationQuery,
