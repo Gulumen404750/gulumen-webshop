@@ -2,11 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SafeProductImage } from '@/components/SafeProductImage'
-import { cleanCdnUrl } from '@/lib/cdn'
-import {
-  productImageVariantUrl,
-  stripImageOptimizerParams,
-} from '@/lib/product-image-variants'
+import { frameDisplayUrl, playbackFrameUrl, resolveFrameUrl } from '@/lib/frame-url'
 import { useLocale } from '@/context/LocaleContext'
 
 const FRAME_MS = 80
@@ -22,12 +18,6 @@ type Props = {
   className?: string
 }
 
-function frameDisplayUrl(raw: string): { src: string; fallback: string } {
-  const original = stripImageOptimizerParams(cleanCdnUrl(raw) || raw)
-  const variant = productImageVariantUrl(original, 1200)
-  return { src: variant || original, fallback: original }
-}
-
 function loadOne(url: string): Promise<boolean> {
   return new Promise((resolve) => {
     const img = new Image()
@@ -35,12 +25,6 @@ function loadOne(url: string): Promise<boolean> {
     img.onerror = () => resolve(false)
     img.src = url
   })
-}
-
-async function preloadFrame(raw: string): Promise<void> {
-  const { src, fallback } = frameDisplayUrl(raw)
-  if (src && (await loadOne(src))) return
-  if (fallback && fallback !== src) await loadOne(fallback)
 }
 
 export function ProductFrames360Spin({
@@ -56,6 +40,8 @@ export function ProductFrames360Spin({
   const [frameIndex, setFrameIndex] = useState(0)
   const [reduced, setReduced] = useState(false)
   const [framesReady, setFramesReady] = useState(frames.length < 2)
+  // Kockánként a működő cím. Lejátszás közben így nem indul újra kérés a hiányzó változatra.
+  const [resolved, setResolved] = useState<Record<string, string>>({})
   const dragRef = useRef({ active: false, startX: 0, startIndex: 0 })
 
   useEffect(() => {
@@ -73,11 +59,20 @@ export function ProductFrames360Spin({
       return
     }
     setFramesReady(false)
+    const found: Record<string, string> = {}
     const timeout = window.setTimeout(() => {
-      if (!cancelled) setFramesReady(true)
+      if (cancelled) return
+      setResolved({ ...found })
+      setFramesReady(true)
     }, PRELOAD_TIMEOUT_MS)
-    Promise.all(frames.map((frame) => preloadFrame(frame))).then(() => {
-      if (!cancelled) setFramesReady(true)
+    Promise.all(
+      frames.map(async (frame) => {
+        found[frame] = await resolveFrameUrl(frame, loadOne)
+      })
+    ).then(() => {
+      if (cancelled) return
+      setResolved({ ...found })
+      setFramesReady(true)
     })
     return () => {
       cancelled = true
@@ -113,7 +108,9 @@ export function ProductFrames360Spin({
   }
 
   const raw = framesReady ? (frames[frameIndex] ?? poster) : poster
-  const display = frameDisplayUrl(raw)
+  const playing = framesReady && frames.length > 1
+  const original = frameDisplayUrl(raw).fallback
+  const src = playing ? playbackFrameUrl(raw, resolved) : frameDisplayUrl(raw).src
   const showPause = mode === 'page' && onPauseToggle && !reduced
 
   return (
@@ -127,8 +124,8 @@ export function ProductFrames360Spin({
       data-frames-ready={framesReady ? 'true' : 'false'}
     >
       <SafeProductImage
-        src={display.src}
-        fallbackSrc={display.fallback}
+        src={src}
+        fallbackSrc={original}
         alt={alt}
         fit="contain"
         fill
