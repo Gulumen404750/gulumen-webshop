@@ -183,7 +183,9 @@ describe('order status and complaint replies', () => {
     const reply = buildOwnOrderStatusReply('hu', '24–48 órán belül feladás.', 'Mikor érkezik a lámpám?')
     expect(reply).toMatch(/nem nézi meg a rendelést/)
     expect(reply).toMatch(/Profil \/ Rendeléseim/)
-    expect(reply).toMatch(/rendelésazonosítót/)
+    expect(reply).toMatch(/kapcsolat oldal/)
+    expect(reply).toMatch(/Ott kell majd a rendelésazonosító/)
+    expect(reply).not.toMatch(/írd meg a rendelésazonosítót/)
     expect(reply.toLowerCase()).not.toMatch(/megnézem|utánanézek|hogy megnézhessem/)
   })
 
@@ -204,6 +206,8 @@ describe('order status and complaint replies', () => {
     )
     expect(withoutId).toMatch(/nem nézi meg a rendelést/)
     expect(withoutId).toMatch(/Profil \/ Rendeléseim/)
+    expect(withoutId).toMatch(/kapcsolat oldal/)
+    expect(withoutId).not.toMatch(/írd meg a rendelésazonosítót/)
     expect(withoutId.toLowerCase()).not.toMatch(/utánanézhessek|megnézem|utánanézek/)
 
     const withGm = 'Hol tart a rendelésem? Azonosító: GM-12345'
@@ -233,6 +237,31 @@ describe('order status and complaint replies', () => {
     expect(orderIdAt).toBeGreaterThan(whatWrongAt)
     expect(photoAt).toBeGreaterThan(whatWrongAt)
     expect(reply?.toLowerCase()).not.toMatch(/már eldőlt|azonnal intézzük|azonnali cserét ígérek/)
+    expect(reply).toMatch(/e-mailben/)
+  })
+
+  it('a további rendelésállapot-kérdések azonosítóval és anélkül is felismerhetők', async () => {
+    const { isOwnOrderStatusQuestion } = await import('./chat-product-search')
+    const questions = [
+      'Hol jár a csomagom?',
+      'Megjött már a rendelésem?',
+      'Feladtátok már?',
+      'Mi van a rendelésemmel?',
+    ]
+    for (const question of questions) {
+      expect(isOwnOrderStatusQuestion(question), question).toBe(true)
+      expect(isOwnOrderStatusQuestion(`${question} Azonosító: GM-12345`), question).toBe(true)
+      const withoutId = buildOwnOrderStatusReply('hu', '24–48 órán belül feladás.', question)
+      expect(withoutId, question).toMatch(/Profil \/ Rendeléseim/)
+      expect(withoutId, question).not.toMatch(/írd meg a rendelésazonosítót/)
+      const withId = buildOwnOrderStatusReply(
+        'hu',
+        '24–48 órán belül feladás.',
+        `${question} ord_1798400000000_ab12cd34`
+      )
+      expect(withId, question).toMatch(/már megírt rendelésazonosítót/)
+      expect(withId, question).not.toMatch(/írd meg a rendelésazonosítót/)
+    }
   })
 
   it('a magyar lemondás megemlíti a személyre szabott termék kivételét', () => {

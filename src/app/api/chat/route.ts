@@ -166,6 +166,7 @@ export async function POST(request: Request) {
           excludeProductIds,
           locale,
           priorUserMessages,
+          priorProductIds,
         })
 
     if (
@@ -367,6 +368,12 @@ export async function POST(request: Request) {
             missingExactMatch: search.missingExactMatch,
             giftOrRecommendationQuery: isGiftOrRecommendationQuery(message),
           })
+        const shippingRate = (await fetchEuroToHufRate()).rate
+        const shippingText = applyPointsCopyPlaceholders(
+          t(getTranslations(locale), 'ai.shipping'),
+          locale,
+          shippingRate
+        )
         const guarded = suppressCards
           ? withLeadIn
           : enforceChatReplyProductNames({
@@ -376,6 +383,8 @@ export async function POST(request: Request) {
               locale,
               missingExactMatch: search.missingExactMatch,
               recommendationRequest,
+              userMessage: message,
+              shippingText,
             })
         const escalate = /emberi ügyintéző|továbbítom|chargeback|jogi ügy/i.test(guarded)
         return chatJsonResponse({

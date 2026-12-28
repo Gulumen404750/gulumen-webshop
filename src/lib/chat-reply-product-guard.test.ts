@@ -48,23 +48,23 @@ const CATALOG_NAMES = [
 ]
 
 describe('chat válasz terméknév-ellenőrzés', () => {
-  it('ajánláskérésnél a szerver írja a listát, a tiszta bevezető megmaradhat', () => {
-    const text = 'Szívesen segítek ajándékot választani a kínálatból. Kinek szánod?'
+  it('ajánláskérésnél a szerver írja a bevezetőt, a listát és a kérdést', () => {
     const guarded = enforceChatReplyProductNames({
-      text,
+      text: 'Szívesen segítek ajándékot választani a kínálatból. Kinek szánod?',
       allowedProducts: CARDS,
       catalogNames: CATALOG_NAMES,
       locale: 'hu',
       recommendationRequest: true,
+      userMessage: 'Kéne egy ajándék az aszon szulinapjara',
     })
-    expect(guarded).toContain('Szívesen segítek ajándékot választani a kínálatból.')
-    expect(guarded).toContain('Kinek szánod?')
     expect(guarded).toContain('1. Asztalra akasztható kulcskampó-készlet')
     expect(guarded).toContain('2. Voronoj-mintás zsebkendőtartó')
     expect(guarded).toContain('3. Akváriumi növénytartó peremre')
+    expect(guarded).toContain(hu.ai.giftRecommendQuestion)
+    expect(guarded).not.toContain('Holdfény')
   })
 
-  it('ajánláskérésnél a modell listáját a kártyák neveire cseréli', () => {
+  it('ajánláskérésnél a modell listáját és kitalált nevét nem használja', () => {
     const hallucinated = [
       'Szívesen adok mást:',
       '1. Dekoratív falikép',
@@ -77,8 +77,8 @@ describe('chat válasz terméknév-ellenőrzés', () => {
       catalogNames: CATALOG_NAMES,
       locale: 'hu',
       recommendationRequest: true,
+      userMessage: 'Mit tudsz adni helyette',
     })
-    expect(guarded).toContain('Szívesen adok mást:')
     expect(guarded).toContain('Asztalra akasztható kulcskampó-készlet')
     expect(guarded).toContain('Voronoj-mintás zsebkendőtartó')
     expect(guarded).toContain('Akváriumi növénytartó peremre')
@@ -96,29 +96,80 @@ describe('chat válasz terméknév-ellenőrzés', () => {
       catalogNames: CATALOG_NAMES,
       locale: 'hu',
       recommendationRequest: true,
+      userMessage: 'Ajándékot keresek',
     })
     expect(guarded).not.toContain('Holdfény asztali lámpát')
     expect(guarded).not.toContain('Holdfény')
-    expect(guarded).toContain('Kinek szánod?')
     expect(guarded).toContain('1. Növény kötöző')
     expect(guarded).toContain('2. Szalvéta tartó – körök')
     expect(guarded).toContain('3. Kábel rendező klipsz')
+    expect(guarded).toContain(hu.ai.giftRecommendQuestion)
   })
 
-  it('kitalált név folyó szövegben ajánláskor nem marad a válaszban', () => {
-    const text = 'Ajánlom a Dekoratív faliképet, mert jól mutat a nappaliban.'
+  it('együttérző ajándékkérésre együttérző szerverbevezetőt ír', () => {
     const guarded = enforceChatReplyProductNames({
-      text,
-      allowedProducts: CARDS,
+      text: 'Egy személyre szabott bögre vagy egy puha pléd mindig jó választás!',
+      allowedProducts: NAPKIN_CARDS,
       catalogNames: CATALOG_NAMES,
       locale: 'hu',
       recommendationRequest: true,
+      userMessage: 'Elegem van, nem találok semmit az asszonynak',
     })
-    expect(guarded).not.toContain('Dekoratív falikép')
-    expect(guarded).toContain(hu.ai.giftRecommend)
-    expect(guarded).toContain('Asztalra akasztható kulcskampó-készlet')
-    expect(guarded).toBe(
-      `${hu.ai.giftRecommend}\n1. Asztalra akasztható kulcskampó-készlet\n2. Voronoj-mintás zsebkendőtartó\n3. Akváriumi növénytartó peremre\n\n${hu.ai.giftRecommendQuestion}`
+    expect(guarded.toLowerCase()).toMatch(/sajnálom|értem/)
+    expect(guarded).not.toContain('személyre szabott bögre')
+    expect(guarded).not.toContain('puha pléd')
+    expect(guarded).toContain('Szalvéta tartó – körök')
+  })
+
+  it('a Gulumen, Vásárló, FOXPOST, Anyukádnak szavak önmagukban nem dobnak el más választ', () => {
+    const text = 'Anyukádnak a FOXPOST is jó lehet. A Vásárló a Gulumen oldalon tud fizetni.'
+    expect(
+      enforceChatReplyProductNames({
+        text,
+        allowedProducts: LAMP_CARDS,
+        catalogNames: CATALOG_NAMES,
+        locale: 'hu',
+        recommendationRequest: false,
+      })
+    ).toBe(text)
+  })
+
+  it('ajándék és szállítás egy üzenetben: a szállítási szöveg a lista után külön bekezdés', () => {
+    const shipping = hu.ai.shipping.replace('{shippingThreshold}', '25 000 Ft')
+    const guarded = enforceChatReplyProductNames({
+      text: 'Szállítási lehetőségek:\n- FOXPOST\nAjánlom a Holdfény asztali lámpát.',
+      allowedProducts: NAPKIN_CARDS,
+      catalogNames: CATALOG_NAMES,
+      locale: 'hu',
+      recommendationRequest: true,
+      userMessage: 'Ajándékot keresek, és mennyi a szállítás?',
+      shippingText: shipping,
+    })
+    const listAt = guarded.indexOf('1. Növény kötöző')
+    const shippingAt = guarded.indexOf('Ingyenes szállítás')
+    expect(listAt).toBeGreaterThanOrEqual(0)
+    expect(shippingAt).toBeGreaterThan(listAt)
+    expect(guarded).toContain('25 000 Ft')
+    expect(guarded).not.toMatch(/Szállítási lehetőségek:\n1\./)
+    expect(guarded).not.toContain('Holdfény')
+  })
+
+  it('hiányzó pontos találatnál egyszer szabadkozik, a kérdés a lista után jön', () => {
+    const guarded = enforceChatReplyProductNames({
+      text: 'Sajnos pontosan ilyen terméket nem találtam a kínálatunkban. Milyen stílust keresel?',
+      allowedProducts: CARDS,
+      catalogNames: CATALOG_NAMES,
+      locale: 'hu',
+      missingExactMatch: true,
+      userMessage: 'vízibiciklit keresek',
+    })
+    const apologyCount = guarded.split('Sajnos pontosan').length - 1
+    expect(apologyCount).toBe(1)
+    expect(guarded.indexOf('1. Asztalra akasztható kulcskampó-készlet')).toBeGreaterThan(
+      guarded.indexOf('Sajnos pontosan')
+    )
+    expect(guarded.indexOf('Milyen stílust keresel?')).toBeGreaterThan(
+      guarded.indexOf('3. Akváriumi növénytartó peremre')
     )
   })
 
@@ -134,6 +185,7 @@ describe('chat válasz terméknév-ellenőrzés', () => {
       catalogNames: CATALOG_NAMES,
       locale: 'hu',
       recommendationRequest: true,
+      userMessage: 'Ajándékot keresek',
     })
     expect(recommendation).toContain('Szalvéta tartó – körök')
     expect(recommendation).toContain('1. Növény kötöző')
@@ -238,19 +290,5 @@ describe('chat válasz terméknév-ellenőrzés', () => {
       true
     )
     expect(isChatRecommendationTurn({ matchKind: 'keyword' })).toBe(false)
-  })
-
-  it('hiányzó pontos találatnál a szerver az alternatívák listáját írja', () => {
-    const guarded = enforceChatReplyProductNames({
-      text: 'Sajnos pontosan ilyet nem találtam. Nézd meg ezeket.',
-      allowedProducts: CARDS,
-      catalogNames: CATALOG_NAMES,
-      locale: 'hu',
-      missingExactMatch: true,
-    })
-    expect(guarded).toContain('Sajnos pontosan ilyet nem találtam. Nézd meg ezeket.')
-    expect(guarded).toContain('1. Asztalra akasztható kulcskampó-készlet')
-    expect(guarded).toContain('2. Voronoj-mintás zsebkendőtartó')
-    expect(guarded).toContain('3. Akváriumi növénytartó peremre')
   })
 })

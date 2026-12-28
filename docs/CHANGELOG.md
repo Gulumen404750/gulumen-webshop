@@ -2,6 +2,12 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-28 (Empatikus webshop chat – Claude review: szerveres ajánlás, rendelés, panasz)
+
+- Ajánláskérésnél a szerver írja a bevezetőt, a listát és a kérdést; a szavas névszűrés kikerült. A „helyette” a korábbi kártyákat kihagyja, ha a `priorProductIds` megvan.
+- A „Hol tart / Hol jár / Megjött már / Feladtátok már / Mi van a rendelésemmel?” zárolt szerverválaszt kap. Azonosító nélkül a Profil / Rendeléseim és a kapcsolat oldal a következő lépés.
+- Panasznál a fotó és az azonosító e-mailben küldendő. Merge és deploy nincs.
+
 ## 2026-12-28 (Empatikus webshop chat – hol tart, kitalált név folyó szövegben)
 
 - A „Hol tart a rendelésem?” saját rendelésállapot: a chat nem ígér utánanézést, azonosítóval nem kérdez újra.

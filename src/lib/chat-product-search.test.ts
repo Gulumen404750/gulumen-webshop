@@ -51,6 +51,16 @@ describe('isProductSearchQuery', () => {
     expect(isOwnOrderStatusQuestion('I ordered a lamp, where is it?')).toBe(true)
     expect(isOwnOrderStatusQuestion('Mikor érkezik a lámpám?')).toBe(true)
     expect(isOwnOrderStatusQuestion('Hol tart a rendelésem?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Hol jár a csomagom?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Megjött már a rendelésem?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Feladtátok már?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Mi van a rendelésemmel?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Hol jár a csomagom? Azonosító: GM-12345')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Megjött már a rendelésem? ord_1798400000000_ab12cd34')).toBe(
+      true
+    )
+    expect(isOwnOrderStatusQuestion('Feladtátok már? Azonosító: GM-12345')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Mi van a rendelésemmel? Azonosító: GM-12345')).toBe(true)
     expect(isOwnOrderStatusQuestion('Hol tart a rendelésem? Azonosító: GM-12345')).toBe(true)
     expect(
       isOwnOrderStatusQuestion(

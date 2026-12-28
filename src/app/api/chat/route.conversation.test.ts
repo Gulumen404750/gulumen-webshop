@@ -238,7 +238,26 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
     expectNoProductCards(holTart, holTart.text)
     expect(holTart.text).toMatch(/nem nézi meg a rendelést/)
     expect(holTart.text).toMatch(/Profil \/ Rendeléseim/)
+    expect(holTart.text).toMatch(/kapcsolat oldal/)
+    expect(holTart.text).not.toMatch(/írd meg a rendelésazonosítót/)
     expect(holTart.text.toLowerCase()).not.toMatch(/utánanézhessek|utánanézek|megnézem/)
+
+    for (const message of [
+      'Hol jár a csomagom?',
+      'Megjött már a rendelésem?',
+      'Feladtátok már?',
+      'Mi van a rendelésemmel?',
+    ]) {
+      const reply = await postChat(message, 'hu')
+      expectNoProductCards(reply, message)
+      expect(reply.text, message).toMatch(/nem nézi meg a rendelést/)
+      expect(reply.text, message).toMatch(/Profil \/ Rendeléseim/)
+      expect(reply.text, message).not.toMatch(/írd meg a rendelésazonosítót/)
+      const withId = await postChat(`${message} Azonosító: GM-12345`, 'hu')
+      expectNoProductCards(withId, message)
+      expect(withId.text, message).toMatch(/már megírt rendelésazonosítót/)
+      expect(withId.text, message).not.toMatch(/írd meg a rendelésazonosítót/)
+    }
 
     const holTartId = await postChat(
       'Hol tart a rendelésem? Rendelésazonosító: ord_1798400000000_ab12cd34',

@@ -792,7 +792,10 @@ export function isOwnOrderServiceQuestion(message: string): boolean {
 }
 
 const OWN_ORDER_STATUS_PATTERNS =
-  /\b(arrive|arrival|where is it|where is my|where'?s (?:my|it)|when will|where does|order status|status of (?:my |the )?order|mikor (?:erkezik|jön|jon)|hol van|hol tart\w*|tracking|shipment status|feladt\w*)\b/i
+  /\b(arrive|arrival|where is it|where is my|where'?s (?:my|it)|when will|where does|order status|status of (?:my |the )?order|has it arrived|did you ship|mikor (?:erkezik|jön|jon)|hol van|hol tart\w*|hol jar\w*|megjott mar|mi van a rendeles\w*|tracking|shipment status|feladt\w*)\b/i
+
+const IMPLICIT_OWN_ORDER_STATUS_PATTERNS =
+  /\b(hol tart\w*|hol jar\w*|megjott mar|feladtatok mar|feladt\w* mar|mi van a rendeles\w*)\b/i
 
 const POSSESSIVE_OWN_ITEM_PATTERNS =
   /\b(lámpám\w*|lampam\w*|csomagom\w*|küldeményem\w*|kuldemenyem\w*|termékem\w*|termekem\w*|my lamp|my package|my item|my parcel)\b/i
@@ -811,10 +814,14 @@ export function isOwnOrderStatusQuestion(message: string): boolean {
   if (!msg) return false
   if (isOrderCancellationIntent(msg)) return false
   if (/\b(invoice\w*|számla\w*|szamla\w*)\b/i.test(msg)) return false
+  const ascii = asciiMessage(msg)
   const statusAsk =
-    OWN_ORDER_STATUS_PATTERNS.test(msg) || OWN_ORDER_STATUS_PATTERNS.test(asciiMessage(msg))
+    OWN_ORDER_STATUS_PATTERNS.test(msg) || OWN_ORDER_STATUS_PATTERNS.test(ascii)
   if (!statusAsk) return false
   if (hasOwnItemReference(msg)) return true
+  if (IMPLICIT_OWN_ORDER_STATUS_PATTERNS.test(msg) || IMPLICIT_OWN_ORDER_STATUS_PATTERNS.test(ascii)) {
+    return true
+  }
   return !!extractChatOrderId(msg)
 }
 
@@ -1010,15 +1017,25 @@ export async function searchProductsForChat(
     excludeProductIds?: string[]
     locale?: Locale
     priorUserMessages?: string[]
+    priorProductIds?: string[]
   } = {}
 ): Promise<ChatProductSearchResult> {
   const take = Math.min(
     Math.max(options.limit ?? CHAT_PRODUCT_RECOMMENDATION_LIMIT, 1),
     CHAT_PRODUCT_RECOMMENDATION_LIMIT
   )
-  const excludeProductIds = options.excludeProductIds ?? []
-  const locale = options.locale ?? DEFAULT_LOCALE
   const priorUserMessages = (options.priorUserMessages ?? []).map((m) => m.trim()).filter(Boolean).slice(-2)
+  const priorProductIds = uniqueProductIds(options.priorProductIds ?? []).slice(
+    0,
+    CHAT_PRODUCT_RECOMMENDATION_LIMIT
+  )
+  const excludeProductIds = uniqueProductIds([
+    ...(options.excludeProductIds ?? []),
+    ...(shouldExcludePriorChatRecommendations(message, priorUserMessages, priorProductIds)
+      ? priorProductIds
+      : []),
+  ])
+  const locale = options.locale ?? DEFAULT_LOCALE
 
   if (isNonProductChatQuestion(message)) return emptySearchResult()
   if (shouldSuppressProductCards(message, priorUserMessages)) return emptySearchResult()
@@ -1158,6 +1175,25 @@ export function isReferringToPriorProductRecommendation(message: string): boolea
 export function isPriorRecommendationCartRequest(message: string): boolean {
   if (!isReferringToPriorProductRecommendation(message)) return false
   return /\b(kosárba|kosarba|kosár|kosar|cart|warenkorb|coș|cos)\b/i.test(message.trim())
+}
+
+function uniqueProductIds(ids: string[]): string[] {
+  return [...new Set(ids.map((id) => id.trim()).filter(Boolean))]
+}
+
+/** „helyette / instead”: a korábban ajánlott kártyák ne jöjjenek vissza. */
+export function shouldExcludePriorChatRecommendations(
+  message: string,
+  priorUserMessages: string[] = [],
+  priorProductIds: string[] = []
+): boolean {
+  if (uniqueProductIds(priorProductIds).length === 0) return false
+  if (isNonProductChatQuestion(message)) return false
+  if (isPriorRecommendationCartRequest(message) || isReferringToPriorProductRecommendation(message)) {
+    return false
+  }
+  if (!priorLooksLikeGiftOrProduct(priorUserMessages)) return false
+  return isFollowUpRecommendationQuery(message) || isBareInsteadFollowUp(message)
 }
 
 export function attachableChatProducts(

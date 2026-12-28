@@ -52,6 +52,8 @@ describe('chat locale + missing-product wiring', () => {
     expect(chatRoute).toContain("from '@/lib/chat-reply-product-guard'")
     expect(chatRoute).not.toContain('chat-reply-product-names')
     expect(search).toContain('loadActiveChatCatalogNames')
+    expect(search).toContain('shouldExcludePriorChatRecommendations')
+    expect(chatRoute).toContain('priorProductIds')
   })
 
   it('egyetlen terméknév-ellenőrző marad', () => {

@@ -334,7 +334,7 @@ Nincs termékajánlás.`.trim()
     return `
 [PANASZ / INDULAT]
 Hallgasd meg türelmesen a dühös vagy káromkodó vásárlót.
-Először kérdezd meg, mi a baj. Utána kérd a rendelésazonosítót és 1–2 fotót.
+Először kérdezd meg, mi a baj. Utána kérd, hogy e-mailben küldje a rendelésazonosítót és 1–2 fotót.
 Ne mondd, hogy a csere vagy a visszatérítés már eldőlt. Ne ígérj azonnali cserét vagy visszatérítést.
 Nincs termékajánlás.`.trim()
   }
@@ -387,26 +387,26 @@ export function buildOwnOrderStatusReply(
   const orderId = extractChatOrderId(message)
   if (locale === 'en') {
     if (orderId) {
-      return `I see the order ID you already sent. This chat does not look up orders. For the official status, use Profile / My orders or the contact page. I will not invent an arrival day or shipment status. ${shippingRules}`
+      return `I see the order ID you already sent. This chat does not look up orders. For the official status, use Profile / My orders or the contact page. The order ID will be needed there. I will not invent an arrival day or shipment status. ${shippingRules}`
     }
-    return `This chat does not look up orders. For official handling, send the order ID or check Profile / My orders. Without official status I cannot give a specific arrival day or shipment status. ${shippingRules}`
+    return `This chat does not look up orders. For the official status, open Profile / My orders or write on the contact page. The order ID will be needed there. Without official status I cannot give a specific arrival day or shipment status. ${shippingRules}`
   }
   if (locale === 'de') {
     if (orderId) {
-      return `Die Bestellnummer, die du schon geschrieben hast, sehe ich. Dieser Chat sieht Bestellungen nicht nach. Den offiziellen Stand findest du unter Profil / Meine Bestellungen oder über die Kontaktseite. Einen konkreten Ankunftstag oder Versandstatus erfinde ich nicht. ${shippingRules}`
+      return `Die Bestellnummer, die du schon geschrieben hast, sehe ich. Dieser Chat sieht Bestellungen nicht nach. Den offiziellen Stand findest du unter Profil / Meine Bestellungen oder über die Kontaktseite. Die Bestellnummer wird dort gebraucht. Einen konkreten Ankunftstag oder Versandstatus erfinde ich nicht. ${shippingRules}`
     }
-    return `Dieser Chat sieht Bestellungen nicht nach. Für die offizielle Bearbeitung schreib die Bestellnummer oder sieh unter Profil / Meine Bestellungen nach. Ohne offiziellen Stand nenne ich keinen konkreten Ankunftstag und keinen Versandstatus. ${shippingRules}`
+    return `Dieser Chat sieht Bestellungen nicht nach. Den offiziellen Stand findest du unter Profil / Meine Bestellungen oder über die Kontaktseite. Die Bestellnummer wird dort gebraucht. Ohne offiziellen Stand nenne ich keinen konkreten Ankunftstag und keinen Versandstatus. ${shippingRules}`
   }
   if (locale === 'ro') {
     if (orderId) {
-      return `Văd ID-ul comenzii pe care l-ai trimis deja. Acest chat nu verifică comenzile. Pentru statusul oficial, folosește Profil / Comenzile mele sau pagina de contact. Nu inventez o zi de sosire sau un status de expediere. ${shippingRules}`
+      return `Văd ID-ul comenzii pe care l-ai trimis deja. Acest chat nu verifică comenzile. Pentru statusul oficial, folosește Profil / Comenzile mele sau pagina de contact. Acolo va fi nevoie de ID-ul comenzii. Nu inventez o zi de sosire sau un status de expediere. ${shippingRules}`
     }
-    return `Acest chat nu verifică comenzile. Pentru soluționarea oficială, trimite ID-ul comenzii sau verifică Profil / Comenzile mele. Fără status oficial nu pot spune o zi exactă de sosire sau un status de expediere. ${shippingRules}`
+    return `Acest chat nu verifică comenzile. Pentru statusul oficial, deschide Profil / Comenzile mele sau scrie pe pagina de contact. Acolo va fi nevoie de ID-ul comenzii. Fără status oficial nu pot spune o zi exactă de sosire sau un status de expediere. ${shippingRules}`
   }
   if (orderId) {
-    return `A már megírt rendelésazonosítót látom. A chat nem nézi meg a rendelést. A hivatalos állapothoz a Profil / Rendeléseim oldal vagy a kapcsolat oldal kell. Konkrét érkezési napot vagy feladási státuszt nem találok ki. ${shippingRules}`
+    return `A már megírt rendelésazonosítót látom. A chat nem nézi meg a rendelést. A hivatalos állapothoz nyisd meg a Profil / Rendeléseim oldalt, vagy írj a kapcsolat oldalon. Ott kell majd a rendelésazonosító. Konkrét érkezési napot vagy feladási státuszt nem találok ki. ${shippingRules}`
   }
-  return `A chat nem nézi meg a rendelést. A hivatalos ügyintézéshez írd meg a rendelésazonosítót, vagy nézd meg a Profil / Rendeléseim oldalon. Hivatalos státusz nélkül nem tudok konkrét érkezési napot vagy feladási státuszt mondani. ${shippingRules}`
+  return `A chat nem nézi meg a rendelést. A hivatalos állapothoz nyisd meg a Profil / Rendeléseim oldalt, vagy írj a kapcsolat oldalon. Ott kell majd a rendelésazonosító. Hivatalos státusz nélkül nem tudok konkrét érkezési napot vagy feladási státuszt mondani. ${shippingRules}`
 }
 
 export function buildSupportFallbackReply(input: {
@@ -479,15 +479,15 @@ export function buildSupportFallbackReply(input: {
 
   if (input.kind === 'complaint') {
     if (locale === 'en') {
-      return `I'm sorry this went badly. What exactly is wrong? After you tell me what happened, please send the order ID and 1–2 photos of what arrived. This chat does not decide a replacement or refund, and I will not promise an immediate replacement or refund.`
+      return `I'm sorry this went badly. What exactly is wrong? After you tell me what happened, please email the order ID and 1–2 photos of what arrived. This chat does not decide a replacement or refund, and I will not promise an immediate replacement or refund.`
     }
     if (locale === 'de') {
-      return `Tut mir leid, dass das so gelaufen ist. Was genau ist nicht in Ordnung? Wenn du schreibst, was passiert ist, schick bitte danach die Bestellnummer und 1–2 Fotos. Im Chat entscheide ich keinen Umtausch und keine Erstattung, und ich verspreche keinen sofortigen Umtausch oder keine sofortige Erstattung.`
+      return `Tut mir leid, dass das so gelaufen ist. Was genau ist nicht in Ordnung? Wenn du schreibst, was passiert ist, schick bitte danach per E-Mail die Bestellnummer und 1–2 Fotos. Im Chat entscheide ich keinen Umtausch und keine Erstattung, und ich verspreche keinen sofortigen Umtausch oder keine sofortige Erstattung.`
     }
     if (locale === 'ro') {
-      return `Îmi pare rău că a ieșit așa. Ce anume nu este în regulă? După ce scrii ce s-a întâmplat, trimite ID-ul comenzii și 1–2 fotografii. În chat nu decid înlocuirea sau rambursul și nu promit înlocuire sau ramburs imediat.`
+      return `Îmi pare rău că a ieșit așa. Ce anume nu este în regulă? După ce scrii ce s-a întâmplat, trimite pe e-mail ID-ul comenzii și 1–2 fotografii. În chat nu decid înlocuirea sau rambursul și nu promit înlocuire sau ramburs imediat.`
     }
-    return `Sajnálom, hogy ez így alakult. Mi a baj pontosan? Ha leírod, mi történt, utána kérlek a rendelésazonosítót és 1–2 fotót arról, ami jött. A chatben nem döntöm el a cserét vagy a visszatérítést, és azonnali cserét vagy visszatérítést sem ígérek.`
+    return `Sajnálom, hogy ez így alakult. Mi a baj pontosan? Ha leírod, mi történt, utána küldd el e-mailben a rendelésazonosítót és 1–2 fotót arról, ami jött. A chatben nem döntöm el a cserét vagy a visszatérítést, és azonnali cserét vagy visszatérítést sem ígérek.`
   }
 
   if (input.kind === 'material') {

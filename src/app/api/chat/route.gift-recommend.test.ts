@@ -197,24 +197,52 @@ describe('chat ajándékajánlás AI kulcs nélkül', () => {
     expectRealCatalogCards(first.products)
     expect(first.missingExactMatch).toBe(false)
 
-    const second = await postChat('Mit tudsz adni ehljettte', 'hu', [
-      { role: 'user', text: 'Kéne egy ajándék az aszon szulinapjara' },
-      { role: 'assistant', text: first.text },
-    ])
+    const second = await postChat(
+      'Mit tudsz adni ehljettte',
+      'hu',
+      [
+        { role: 'user', text: 'Kéne egy ajándék az aszon szulinapjara' },
+        { role: 'assistant', text: first.text },
+      ],
+      first.productIds ?? []
+    )
     expect(second.status).toBe(200)
     expect(second.text).not.toBe(hu.ai.missingProduct)
     expectRealCatalogCards(second.products)
     expect(second.text).toMatch(/kinek|keret/i)
+    expect(second.productIds).not.toEqual(first.productIds)
+  })
+
+  it('az Ajándékot keresek után a helyette más kártyákat ad, ha a korábbi azonosítók megvannak', async () => {
+    const first = await postChat('Ajándékot keresek', 'hu')
+    expectRealCatalogCards(first.products)
+    const second = await postChat(
+      'Mit tudsz adni helyette',
+      'hu',
+      [
+        { role: 'user', text: 'Ajándékot keresek' },
+        { role: 'assistant', text: first.text },
+      ],
+      first.productIds ?? []
+    )
+    expectRealCatalogCards(second.products)
+    expect(second.productIds).not.toEqual(first.productIds)
+    expect(second.products?.every((p) => !(first.productIds ?? []).includes(p.id))).toBe(true)
   })
 
   it('ékezet nélküli bejelentett üzenetek is ajánlást adnak', async () => {
     const first = await postChat('Kene egy ajandek az aszon szulinapjara', 'hu')
     expect(first.text).not.toBe(hu.ai.missingProduct)
     expectRealCatalogCards(first.products)
-    const second = await postChat('Mit tudsz adni ehljettte', 'hu', [
-      { role: 'user', text: 'Kene egy ajandek az aszon szulinapjara' },
-      { role: 'assistant', text: first.text },
-    ])
+    const second = await postChat(
+      'Mit tudsz adni ehljettte',
+      'hu',
+      [
+        { role: 'user', text: 'Kene egy ajandek az aszon szulinapjara' },
+        { role: 'assistant', text: first.text },
+      ],
+      first.productIds ?? []
+    )
     expect(second.text).not.toBe(hu.ai.missingProduct)
     expectRealCatalogCards(second.products)
   })
@@ -399,7 +427,8 @@ describe('chat ajándékajánlás AI válasszal', () => {
   it('hiányzó pontos találatnál az AI válaszol, nem a kész elutasító mondat megy vissza azonnal', async () => {
     const reply = await postChat('Kéne egy ajándék az aszon szulinapjara', 'hu')
     expect(runGulumenAssistantChat).toHaveBeenCalled()
-    expect(reply.text).toContain('Szívesen segítek ajándékot választani')
+    expect(reply.text).not.toContain('Szívesen segítek ajándékot választani a kínálatból.')
+    expect(reply.text).toContain(hu.ai.giftRecommendQuestion)
     expect(reply.text).not.toBe(hu.ai.missingProduct)
     expectRealCatalogCards(reply.products)
   })

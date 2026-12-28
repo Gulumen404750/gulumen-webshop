@@ -27,6 +27,7 @@ describe('Gulumen CX handbook / chat settings', () => {
     expect(p).toContain('igazi ember')
     expect(p).toContain('Mi a baj pontosan?')
     expect(p).toContain('nem döntöm el a cserét vagy a visszatérítést')
+    expect(p).toContain('küldd el e-mailben a rendelésazonosítót')
   })
 
   it('instructs the model about interactive product cards', () => {
