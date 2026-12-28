@@ -360,7 +360,7 @@ const ALWAYS_NON_PRODUCT_PATTERNS =
 
 /** Saját rendelés / ügyintézés: mindig tilt, vásárlási szándék mellett is. */
 const OWN_ORDER_SERVICE_PATTERNS =
-  /\b(rendelésem\w*|rendelesem\w*|my order|lemond\w*|le\s+szeretn\w*\s+mondani|módosít\w*|modosit\w*|számla\w*|szamla\w*|cancel\w*|invoice\w*)\b/i
+  /\b(rendelésem\w*|rendelesem\w*|my(?:\s+[a-z0-9'-]+){0,3}\s+orders?|i(?:'ve|\s+have)?\s+ordered|lemond\w*|le\s+szeretn\w*\s+mondani|módosít\w*|modosit\w*|számla\w*|szamla\w*|cancel\w*|invoice\w*)\b/i
 
 /** Rendelés / fizetés: csak vásárlási vagy ajándékszándék nélkül tilt. */
 const ORDER_OR_PAYMENT_PATTERNS =

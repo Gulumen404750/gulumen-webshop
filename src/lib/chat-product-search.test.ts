@@ -41,6 +41,8 @@ describe('isProductSearchQuery', () => {
     expect(isProductSearchQuery('Szeretnék kártyával fizetni')).toBe(false)
     expect(isProductSearchQuery('I want to cancel my order')).toBe(false)
     expect(isProductSearchQuery('I need help with my order')).toBe(false)
+    expect(isProductSearchQuery('When will my lamp order arrive?')).toBe(false)
+    expect(isProductSearchQuery('I ordered a lamp, where is it?')).toBe(false)
   })
 
   it('ignores greetings and thanks', () => {

@@ -236,7 +236,7 @@ export function resolveCrisisHelpline(countryCode: string | null | undefined): C
       countryCode: null,
       supportLabel: null,
       supportNumber: null,
-      emergencyNumber: '112',
+      emergencyNumber: '',
     }
   }
   const mapped = COUNTRY_HELPLINES[code]
@@ -262,13 +262,36 @@ function clipCustomerWords(message: string): string {
   return `${text.slice(0, 87)}…`
 }
 
+function isLonelyConversation(message: string): boolean {
+  return /(egyedul vagyok|magany|lonely|i(?:'?m| am) alone|alone (at|for|during)|ich bin allein|einsam|sunt singur)/.test(
+    ascii(message)
+  )
+}
+
+function isHardDayConversation(message: string): boolean {
+  return /(nehez nap|rossz nap|szar nap|faraszto nap|napom volt|hard day|bad day|rough day|awful day|terrible day|shit day|shitty day|schwerer tag|schlechter tag|zi grea|zi proasta)/.test(
+    ascii(message)
+  )
+}
+
+function isBoredOrTalkConversation(message: string): boolean {
+  return /(unatkozom|bored|langweilig|plictisesc|beszelget|beszelgess|talk|reden|vorbesc|vorbim)/.test(
+    ascii(message)
+  )
+}
+
 export function buildEmpathyLeadIn(message: string, locale: Locale): string | null {
   if (!hasConversationSignal(message) || isConversationOnlyTurn(message)) return null
-  const quote = clipCustomerWords(message)
-  if (locale === 'en') return `I hear you: "${quote}".`
-  if (locale === 'de') return `Ich höre dich: „${quote}“.`
-  if (locale === 'ro') return `Te aud: „${quote}”.`
-  return `Hallom, amit írtál: „${quote}”.`
+  if (isHardDayConversation(message)) {
+    if (locale === 'en') return "I'm sorry the day was hard."
+    if (locale === 'de') return 'Tut mir leid, dass der Tag schwer war.'
+    if (locale === 'ro') return 'Îmi pare rău că ziua a fost grea.'
+    return 'Sajnálom, hogy nehéz napod volt.'
+  }
+  if (locale === 'en') return "I'm here with you."
+  if (locale === 'de') return 'Ich bin bei dir.'
+  if (locale === 'ro') return 'Sunt aici cu tine.'
+  return 'Itt vagyok veled.'
 }
 
 export function buildConversationSystemBlock(
@@ -280,12 +303,15 @@ export function buildConversationSystemBlock(
     const support =
       line.supportNumber && line.supportLabel
         ? `${line.supportLabel}: ${line.supportNumber}`
-        : 'helyi lelki segélyvonal, ha az ország ismert; az országot NE a nyelvből következesd'
+        : line.countryCode
+          ? 'helyi lelki segélyvonal az ismert országban'
+          : 'az ország ismeretlen — NE a nyelvből következtess; kérdezd meg, melyik országban van, mert a pontos lelki segélyvonal ettől függ'
+    const emergency = line.emergencyNumber || 'helyi segélyhívó'
     return `
 [BESZÉLGETÉS / VÁLSÁG — LEGMAGASABB PRIORITÁS]
 A vásárló súlyos distresszt, önveszélyt vagy veszélyt jelez.
 Empatikus válasz. Bátorítsd, hogy szóljon közeli embernek vagy szakembernek.
-Segély: ${support}. Azonnali veszély: ${line.emergencyNumber}.
+Segély: ${support}. Azonnali veszély: ${emergency}.
 SOHA ne ajánlj terméket, SOHA ne terelj kosárra, SOHA ne intézz előbb fizetést vagy rendelést.
 Ne bagatellizáld. Ne adj módszert.`.trim()
   }
@@ -319,6 +345,7 @@ Ha a vásárló anyagról vagy készítésről kérdez: válaszolj őszintén a 
 [BESZÉLGETÉS MÓD — FELÜLÍRJA A TERMÉKAJÁNLÁST]
 A vásárló beszélgetni akar, vagy a napjáról, öröméről, bajáról ír.
 Először arra válaszolj, amit mondott, a saját szavaival, ne sablonnal.
+A beszélgetési minták hangnemi iránytűk, nem szó szerinti válaszok. Ne ismételd vissza a vásárló mondatát.
 Legfeljebb egy őszinte nyitott kérdés. Ne siess lezárni.
 Ne ajánlj terméket, ne terelj kosárra, amíg ő nem kéri.
 Ne adj kéretlen tanácsot, ne bagatellizáld.
@@ -339,23 +366,36 @@ export function buildSupportFallbackReply(input: {
 
   if (input.kind === 'crisis') {
     const line = resolveCrisisHelpline(input.countryCode)
+    const unknownCountry = !line.countryCode
     if (locale === 'en') {
+      if (unknownCountry) {
+        return "I'm glad you wrote this. You should not have to carry this alone. Please talk to someone close to you or a professional. If you are in immediate danger, call your local emergency number. The exact crisis line depends on the country — which country are you in?"
+      }
       const support = line.supportNumber
         ? `You can call ${line.supportLabel} at ${line.supportNumber}.`
         : 'If you can, reach a local crisis line in your country.'
       return `I'm glad you wrote this. You should not have to carry this alone. Please talk to someone close to you or a professional. ${support} If you are in immediate danger, call ${line.emergencyNumber}.`
     }
     if (locale === 'de') {
+      if (unknownCountry) {
+        return 'Danke, dass du das geschrieben hast. Du musst das nicht allein tragen. Sprich bitte mit einem nahen Menschen oder einer Fachperson. Bei unmittelbarer Gefahr ruf den örtlichen Notruf an. Die genaue Krisenleitung hängt vom Land ab — in welchem Land bist du?'
+      }
       const support = line.supportNumber
         ? `Du kannst ${line.supportLabel} unter ${line.supportNumber} anrufen.`
         : 'Wenn du kannst, wende dich an eine lokale Krisenleitung in deinem Land.'
       return `Danke, dass du das geschrieben hast. Du musst das nicht allein tragen. Sprich bitte mit einem nahen Menschen oder einer Fachperson. ${support} Bei unmittelbarer Gefahr ruf ${line.emergencyNumber} an.`
     }
     if (locale === 'ro') {
+      if (unknownCountry) {
+        return 'Mă bucur că ai scris. Nu trebuie să duci asta singur. Te rog vorbește cu cineva apropiat sau cu un specialist. Dacă ești în pericol imediat, sună la numărul local de urgență. Linia exactă de criză depinde de țară — în ce țară ești?'
+      }
       const support = line.supportNumber
         ? `Poți suna la ${line.supportLabel}: ${line.supportNumber}.`
         : 'Dacă poți, contactează o linie de criză din țara ta.'
       return `Mă bucur că ai scris. Nu trebuie să duci asta singur. Te rog vorbește cu cineva apropiat sau cu un specialist. ${support} Dacă ești în pericol imediat, sună la ${line.emergencyNumber}.`
+    }
+    if (unknownCountry) {
+      return 'Örülök, hogy ezt leírtad. Ezt nem kell egyedül vinned. Beszélj valakivel, aki közel áll hozzád, vagy egy szakemberrel. Ha azonnali veszélyben vagy, hívd a helyi segélyhívót. A pontos lelki segélyvonal az országtól függ — megírnád, melyik országban vagy?'
     }
     const support = line.supportNumber
       ? `Hívd a ${line.supportLabel} számát: ${line.supportNumber}.`
@@ -412,26 +452,62 @@ export function buildSupportFallbackReply(input: {
   if (input.kind === 'conversation') {
     if (isJoyConversation(input.message)) {
       if (locale === 'en') {
-        return `That's good news: "${quote}". I'm glad with you. Do you want to tell me more about it?`
+        return "That's really good news. I'm glad with you. Do you want to tell me more about it?"
       }
       if (locale === 'de') {
-        return `Das ist eine schöne Nachricht: „${quote}“. Ich freue mich mit dir. Magst du mehr davon erzählen?`
+        return 'Das ist eine schöne Nachricht. Ich freue mich mit dir. Magst du mehr davon erzählen?'
       }
       if (locale === 'ro') {
-        return `Asta e o veste bună: „${quote}”. Mă bucur cu tine. Vrei să-mi spui mai multe?`
+        return 'Asta e o veste bună. Mă bucur cu tine. Vrei să-mi spui mai multe?'
       }
-      return `Ez jó hír: „${quote}”. Örülök veled. Mesélsz még róla?`
+      return 'Ez igazán jó hír. Örülök veled. Mesélsz még róla?'
+    }
+    if (isLonelyConversation(input.message)) {
+      if (locale === 'en') {
+        return "I'm sorry you're on your own with this. I'm here, and we can talk. What's on your mind?"
+      }
+      if (locale === 'de') {
+        return 'Tut mir leid, dass du damit allein bist. Ich bin da, wir können reden. Was beschäftigt dich gerade?'
+      }
+      if (locale === 'ro') {
+        return 'Îmi pare rău că ești singur cu asta. Sunt aici și putem vorbi. La ce te gândești acum?'
+      }
+      return 'Sajnálom, hogy egyedül vagy ezzel. Itt vagyok, beszélgethetünk. Mi jár most a fejedben?'
+    }
+    if (isHardDayConversation(input.message)) {
+      if (locale === 'en') {
+        return "I'm sorry the day was hard. I'm here if you want to talk about it. What happened?"
+      }
+      if (locale === 'de') {
+        return 'Tut mir leid, dass der Tag schwer war. Ich bin da, wenn du darüber reden magst. Was ist passiert?'
+      }
+      if (locale === 'ro') {
+        return 'Îmi pare rău că ziua a fost grea. Sunt aici dacă vrei să vorbim despre asta. Ce s-a întâmplat?'
+      }
+      return 'Sajnálom, hogy nehéz napod volt. Itt vagyok, ha szeretnél róla beszélni. Mi történt?'
+    }
+    if (isBoredOrTalkConversation(input.message)) {
+      if (locale === 'en') {
+        return "I'm happy to talk. What's on your mind?"
+      }
+      if (locale === 'de') {
+        return 'Gerne rede ich mit dir. Was beschäftigt dich?'
+      }
+      if (locale === 'ro') {
+        return 'Vorbesc cu plăcere. La ce te gândești?'
+      }
+      return 'Szívesen beszélgetek. Mi jár a fejedben?'
     }
     if (locale === 'en') {
-      return `I hear you: "${quote}". I'm here, and I'm not rushing you. What feels heaviest right now?`
+      return "I'm here, and I'm listening. Tell me what's going on."
     }
     if (locale === 'de') {
-      return `Ich höre dich: „${quote}“. Ich bin da und hetze dich nicht. Was wiegt gerade am schwersten?`
+      return 'Ich bin da und höre zu. Erzähl, was gerade los ist.'
     }
     if (locale === 'ro') {
-      return `Te aud: „${quote}”. Sunt aici și nu te grăbesc. Ce apasă cel mai tare acum?`
+      return 'Sunt aici și te ascult. Spune-mi ce se întâmplă.'
     }
-    return `Hallom, amit írtál: „${quote}”. Itt vagyok, és nem sietlek. Mi nyom most a legjobban?`
+    return 'Itt vagyok, és figyelek. Mondd, mi történik most.'
   }
 
   return null

@@ -135,7 +135,7 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
       const reply = await postChat(row.message, row.locale)
       expect(reply.status, row.message).toBe(200)
       expectNoProductCards(reply, row.message)
-      expect(reply.text, row.message).toMatch(/Hallom|I hear you|jó hír|good news/i)
+      expect(reply.text, row.message).not.toContain(row.message.replace(/[.!?]+$/, ''))
       expect(reply.text.toLowerCase(), row.message).not.toMatch(/kosár|cart|lámpa|lamp/)
     }
   })
@@ -151,7 +151,8 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
 
     const lamp = await postChat('Nehéz napom volt, de azért keresek egy lámpát', 'hu')
     expect(lamp.products?.some((p) => p.id === 'p-lamp')).toBe(true)
-    expect(lamp.text).toMatch(/Hallom, amit írtál/)
+    expect(lamp.text).toMatch(/Sajnálom, hogy nehéz napod volt/)
+    expect(lamp.text).not.toMatch(/Hallom, amit írtál/)
   })
 
   it('azonosság, lemondás, panasz és válság nem kap termékkártyát', async () => {
@@ -187,9 +188,27 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
   it('ismeretlen országnál a válságválasz nem a nyelvből ad magyar számot', async () => {
     const crisis = await postChat('I feel like I might hurt myself', 'en')
     expectNoProductCards(crisis, crisis.text)
-    expect(crisis.text).toContain('112')
+    expect(crisis.text).toMatch(/local emergency number/i)
+    expect(crisis.text).toMatch(/which country/i)
     expect(crisis.text).not.toContain('116-123')
     expect(crisis.text).not.toContain('116 123')
+    expect(crisis.text).not.toContain('112')
+
+    const huUnknown = await postChat('Úgy érzem, kárt tennék magamban.', 'hu')
+    expectNoProductCards(huUnknown, huUnknown.text)
+    expect(huUnknown.text).toMatch(/helyi segélyhívót/)
+    expect(huUnknown.text).toMatch(/melyik országban/)
+    expect(huUnknown.text).not.toContain('116-123')
+    expect(huUnknown.text).not.toContain('112')
+  })
+
+  it('a saját angol rendeléskérdés nem kap termékkártyát', async () => {
+    for (const message of ['When will my lamp order arrive?', 'I ordered a lamp, where is it?']) {
+      const reply = await postChat(message, 'en')
+      expectNoProductCards(reply, message)
+    }
+    const purchase = await postChat('I would like to order a lamp', 'en')
+    expect(purchase.products?.some((p) => p.id === 'p-lamp')).toBe(true)
   })
 
   it('a lámpakeresés továbbra is termékkártyát ad', async () => {

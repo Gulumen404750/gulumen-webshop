@@ -273,6 +273,8 @@ describe('ajándék és ajánlás keresés', () => {
       { locale: 'hu' as const, message: 'Szeretnék kártyával fizetni' },
       { locale: 'en' as const, message: 'I want to cancel my order' },
       { locale: 'en' as const, message: 'I need help with my order' },
+      { locale: 'en' as const, message: 'When will my lamp order arrive?' },
+      { locale: 'en' as const, message: 'I ordered a lamp, where is it?' },
     ]
     for (const row of sentences) {
       expect(isNonProductChatQuestion(row.message), row.message).toBe(true)

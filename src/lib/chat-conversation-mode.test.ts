@@ -97,15 +97,57 @@ describe('crisis helpline country rule', () => {
   it('ismeretlen országnál nem következtet a nyelvből magyar számot', () => {
     const unknown = resolveCrisisHelpline(null)
     expect(unknown.supportNumber).toBeNull()
-    expect(unknown.emergencyNumber).toBe('112')
+    expect(unknown.countryCode).toBeNull()
     const reply = buildSupportFallbackReply({
       kind: 'crisis',
       message: 'Úgy érzem, kárt tennék magamban.',
       locale: 'hu',
       countryCode: null,
     })
-    expect(reply).toContain('112')
+    expect(reply).toMatch(/helyi segélyhívót/)
+    expect(reply).toMatch(/melyik országban/)
     expect(reply).not.toContain('116-123')
     expect(reply).not.toContain('116 123')
+    expect(reply).not.toContain('112')
+  })
+
+  it('ismert Magyarországnál a válságválasz megtartja a 116 123 és a 112 számot', () => {
+    const reply = buildSupportFallbackReply({
+      kind: 'crisis',
+      message: 'Úgy érzem, kárt tennék magamban.',
+      locale: 'hu',
+      countryCode: 'HU',
+    })
+    expect(reply).toContain('116-123')
+    expect(reply).toContain('112')
+  })
+})
+
+describe('conversation fallback tone', () => {
+  it('nem ismétli vissza a vásárló mondatát, és nem ugyanazt a sablont adja', () => {
+    const hard = buildSupportFallbackReply({
+      kind: 'conversation',
+      message: 'Nehéz napom volt',
+      locale: 'hu',
+      countryCode: null,
+    })
+    const lonely = buildSupportFallbackReply({
+      kind: 'conversation',
+      message: 'Egyedül vagyok az ünnepekben',
+      locale: 'hu',
+      countryCode: null,
+    })
+    const joy = buildSupportFallbackReply({
+      kind: 'conversation',
+      message: 'Képzeld, megszületett az unokám!',
+      locale: 'hu',
+      countryCode: null,
+    })
+    expect(hard).not.toContain('Nehéz napom volt')
+    expect(lonely).not.toContain('Egyedül vagyok az ünnepekben')
+    expect(joy).not.toContain('megszületett az unokám')
+    expect(hard).not.toBe(lonely)
+    expect(hard).not.toMatch(/Hallom, amit írtál/)
+    expect(hard?.toLowerCase()).not.toMatch(/lámpa|kosár|termék/)
   })
 })

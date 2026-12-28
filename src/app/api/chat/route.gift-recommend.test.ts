@@ -319,6 +319,8 @@ describe('chat ajándékajánlás AI kulcs nélkül', () => {
       { locale: 'hu', message: 'Szeretnék kártyával fizetni' },
       { locale: 'en', message: 'I want to cancel my order' },
       { locale: 'en', message: 'I need help with my order' },
+      { locale: 'en', message: 'When will my lamp order arrive?' },
+      { locale: 'en', message: 'I ordered a lamp, where is it?' },
     ]
     for (const row of sentences) {
       const reply = await postChat(row.message, row.locale)

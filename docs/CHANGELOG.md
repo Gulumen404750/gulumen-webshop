@@ -2,6 +2,12 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-28 (Empatikus webshop chat – maradék javítás)
+
+- A saját angol rendelés („my lamp order”, „I ordered”) nem kap termékkártyát. Az „I would like to order a lamp” továbbra is vásárlási szándék.
+- Ismeretlen országnál a válságválasz nem a nyelvből választ számot: helyi segélyhívót javasol, és megkérdezi az országot. Ismert Magyarországnál megmarad a 116-123 és a 112.
+- A beszélgetési tartalékválasz nem ismétli vissza a vásárló mondatát; a minták hangnemi iránytűk. Merge és deploy nincs.
+
 ## 2026-12-28 (Empatikus webshop chat)
 
 - Új kézikönyvszakasz: **Beszélgetés**. Ha a vásárló csak beszélgetni akar, a chat először arra válaszol, amit mondott, nem ajánl terméket, és nem mutat termékkártyát. Termék- vagy rendeléskérésre visszavált.
