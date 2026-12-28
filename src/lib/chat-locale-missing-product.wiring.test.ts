@@ -34,7 +34,19 @@ describe('chat locale + missing-product wiring', () => {
     expect(search).toContain('missingExactMatch')
     expect(search).toContain('attachableChatProducts')
     expect(search).toContain('verifyChatCatalogProducts')
+    expect(search).toContain("matchKind: 'alternatives'")
     expect(search).not.toMatch(/searchProductsInDb\(\[\]/)
+  })
+
+  it('does not return the canned missing-product sentence before the AI can answer', () => {
+    expect(chatRoute).not.toMatch(
+      /if \(search\.missingExactMatch && recommendedProducts\.length === 0\)/
+    )
+    expect(chatRoute).toContain('priorUserMessages')
+    expect(chatRoute).toContain('ai.missingProductWithAlternatives')
+    expect(chatRoute).toContain('ai.giftRecommendQuestion')
+    expect(chatRoute).toContain("search.matchKind === 'alternatives'")
+    expect(chatRoute).toContain('isPriorRecommendationCartRequest')
   })
 
   it('logs missing catalog matches and shows an admin badge/filter', () => {

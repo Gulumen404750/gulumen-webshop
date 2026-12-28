@@ -2,6 +2,28 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-27 (Chat ajándékajánlás – saját rendelés tiltás)
+
+- A saját rendelésre utaló szavak (rendelésem, my order, lemond, módosít, számla, cancel, invoice) mindig tiltják a termékajánlást. A puszta „szeretnék / I want / I need / I would like” nem oldja fel a rendelés- vagy fizetéstiltást.
+- Az „order a / an / some” vásárlási szándék marad, ezért az „I would like to order a lamp” és a „Szeretnék rendelni egy lámpát” továbbra is ajánlást kap. Merge és deploy nincs.
+
+## 2026-12-27 (Chat ajándékajánlás – rendelés / karácsony szándék)
+
+- A panaszszavak (törött, hibás, sérült, visszatérítés) továbbra is mindig tiltják a termékajánlást. A rendelés és fizetés szavak csak akkor tiltanak, ha a mondatban nincs vásárlási vagy ajándékszándék.
+- Az „I would like to order a lamp”, a „Can I order a gift for my wife?” és az „Ajándékot keresek, lehet kártyával fizetni?” újra ajánlást kap. A „Mikor jön meg a karácsonyi rendelésem?” és az „Utánvét helyett fizethetek kártyával?” továbbra sem.
+- A „mit vegyek”, a „kellene” és a „mit adjak” ajándék- vagy vásárlási szándék: a „Mit vegyek karácsonyra anyának?” és a „Karácsonyra kellene valami” újra ajándékkérés. Merge és deploy nincs.
+
+## 2026-12-27 (Chat ajándékajánlás – panasz / helyette pontosítás)
+
+- A „helyette / instead” önmagában csak akkor ajánlás, ha az előző vásárlói üzenet ajándékról vagy termékről szólt. Panasz, fizetés, szállítás, ajándékpont és rendelés kérdése nem kap termékkártyát.
+- Az ajándékfelismerés nem kezeli ajánlásnak az „ajánlott küldemény”, „ajándékpont” és „karácsonyi rendelés” mondatokat. A „helyette” elírás nem fogja meg a „mellette / felette / helyezte” szavakat.
+- Az „ezt kérem” visszautalás a korábban ajánlott terméket tartja meg akkor is, ha a keresés közben alternatívákat hozna. Merge és deploy nincs.
+
+## 2026-12-27 (Chat ajándékajánlás)
+
+- A „Gulumen – Segítség” chat ajándék- és ajánláskérésre valódi, aktív termékeket ajánl, nem a kész „nincs a kínálatunkban” mondatot. Elírás, ékezet nélküli szöveg és a „mit tudsz adni / helyette” folytatás az előző 1–2 vásárlói üzenetet is figyelembe veszi.
+- Konkrét, hiányzó termék esetén a válasz őszinte, és megjelölt alternatívákat ad. Szállítás / fizetés / panasz kérdésre továbbra sincs termékajánlás. Az AI kulcs nélküli tartalék válasz is ajánlást és egy rövid kérdést ad (kinek, milyen keret). Merge és deploy nincs.
+
 ## 2026-12-27 (Batch 2 – pénz és pont)
 
 - Ajándékpont: a 30 napos lejárat után a maradék levonódik a tárcából (`gift-expire:{grantId}`), tárcaolvasáskor és napi cronnal. Az érvényes grantok érintetlenek.

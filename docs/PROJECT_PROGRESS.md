@@ -12,6 +12,14 @@
 
 **Dátum:** 2026-12-27
 
+**2026-12-27:** Chat ajándékajánlás: a saját rendelés / számla / lemondás mindig tilt; a „szeretnék / I want / I need” önmagában nem oldja fel a tiltást; az „order a” vásárlási szándék marad. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.
+
+**2026-12-27:** Chat ajándékajánlás: a rendelés/fizetés csak vásárlási szándék nélkül tilt; a panasz mindig tilt; a karácsonyi „mit vegyek / kellene / mit adjak” újra ajándékkérés. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.
+
+**2026-12-27:** Chat ajándékajánlás pontosítás: panasz/fizetés/szállítás/pont/rendelés nem kap ajánlást; a puszta „helyette” csak előző ajándék- vagy terméküzenet után ajánl; az „ezt kérem” a korábbi terméket tartja meg. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.
+
+**2026-12-27:** Chat ajándékajánlás: a segítség-chat nem zárja le azonnal a kész elutasító mondattal az ajándék- és ajánláskérést; valódi katalógustermékeket ajánl, a folytató kérdést az előző üzenetekkel együtt értelmezi. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.
+
 **2026-12-27:** Batch 2 (pénz és pont): ajándékpont-lejárat levonás, sikertelen sourcing pont/kupon vissza + e-mail, vegyes kosár tiltás, HUF refund egység charge.amount alapján + partial státusz + pontadósság, checkout hold egy tranzakcióban, szállítási díj a célország szerint. Ingyenes küszöb 25 000 Ft. Ág: `cursor/batch2-money-points-b0ad`. Merge és deploy nincs.
 
 **2026-12-26:** Batch 1 (jogi oldalak és bizalom): visszaküldési szöveg 3D termékekhez, főoldali nem ellenőrzött vélemények elrejtése, terméknév-fordítás megjelenítési út, canonical/hreflang `https://www.gulumen.com`, megosztás vágólap hibaüzenet. ÁSZF cím: `NEXT_PUBLIC_LEGAL_ADDRESS` (példa `.env.example`); Railway nincs állítva. Ág: `cursor/batch1-legal-trust-5594`. Merge és deploy nincs.

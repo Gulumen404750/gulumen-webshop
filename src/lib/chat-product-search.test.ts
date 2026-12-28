@@ -20,6 +20,27 @@ describe('isProductSearchQuery', () => {
   it('ignores pure shipping / payment questions', () => {
     expect(isProductSearchQuery('Mikor érkezik a csomagom?')).toBe(false)
     expect(isProductSearchQuery('Hogyan tudok fizetni?')).toBe(false)
+    expect(isProductSearchQuery('Utánvét helyett fizethetek kártyával?')).toBe(false)
+    expect(isProductSearchQuery('Mikor jön meg a karácsonyi rendelésem?')).toBe(false)
+  })
+
+  it('keeps purchase intent when order or payment words appear with shopping', () => {
+    expect(isProductSearchQuery('I would like to order a lamp')).toBe(true)
+    expect(isProductSearchQuery('Can I order a gift for my wife?')).toBe(true)
+    expect(isProductSearchQuery('Ajándékot keresek, lehet kártyával fizetni?')).toBe(true)
+    expect(isProductSearchQuery('Mit vegyek karácsonyra anyának?')).toBe(true)
+    expect(isProductSearchQuery('Karácsonyra kellene valami')).toBe(true)
+    expect(isProductSearchQuery('I would like to order a vase')).toBe(true)
+    expect(isProductSearchQuery('Szeretnék rendelni egy lámpát')).toBe(true)
+  })
+
+  it('blocks own-order and payment-service sentences even with szeretnék / I want', () => {
+    expect(isProductSearchQuery('Szeretném lemondani a rendelésemet')).toBe(false)
+    expect(isProductSearchQuery('Szeretnék számlát kérni a rendelésemről')).toBe(false)
+    expect(isProductSearchQuery('Karácsonyra szeretném megkapni a rendelésemet')).toBe(false)
+    expect(isProductSearchQuery('Szeretnék kártyával fizetni')).toBe(false)
+    expect(isProductSearchQuery('I want to cancel my order')).toBe(false)
+    expect(isProductSearchQuery('I need help with my order')).toBe(false)
   })
 
   it('ignores greetings and thanks', () => {
@@ -43,6 +64,11 @@ describe('resolveChatProductSearchIntent', () => {
     expect(resolveChatProductSearchIntent('Recommend something please').recommendOnly).toBe(true)
     expect(resolveChatProductSearchIntent('Ajándékot keresek').recommendOnly).toBe(true)
     expect(resolveChatProductSearchIntent('Mit vegyek ajándékba?').recommendOnly).toBe(true)
+    expect(
+      resolveChatProductSearchIntent('Kéne egy ajándék az aszon szulinapjara').recommendOnly
+    ).toBe(true)
+    expect(resolveChatProductSearchIntent('ajándék a feleségemnek').recommendOnly).toBe(true)
+    expect(resolveChatProductSearchIntent('Mit tudsz adni ehljettte').recommendOnly).toBe(true)
   })
 })
 
@@ -258,13 +284,22 @@ describe('attachableChatProducts', async () => {
     },
   ]
 
-  it('returns nothing when exact match was missing', () => {
+  it('returns nothing when exact match was missing and there are no alternatives', () => {
     expect(
       attachableChatProducts(
         { products: sample, matchKind: 'none', missingExactMatch: true },
         sample
       )
     ).toEqual([])
+  })
+
+  it('returns labeled alternatives when the exact product is missing', () => {
+    expect(
+      attachableChatProducts(
+        { products: sample, matchKind: 'alternatives', missingExactMatch: true },
+        sample
+      )
+    ).toEqual(sample)
   })
 
   it('returns verified hits for keyword search', () => {

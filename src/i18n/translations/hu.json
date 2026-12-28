@@ -1299,6 +1299,9 @@
     "viewProduct": "Megnézem",
     "addedToCart": "Hozzáadva a kosárhoz",
     "missingProduct": "Sajnos pontosan ilyen termék most nincs a kínálatunkban.",
+    "missingProductFollowUp": "Értem. Mondd meg, kinek keresel ajándékot vagy milyen jellegű tárgyat néznél, és mutatok a mostani kínálatból néhány valódi terméket.",
+    "giftRecommend": "Íme néhány ötlet a jelenlegi kínálatunkból:",
+    "giftRecommendQuestion": "Kinek szánod, és nagyjából milyen keretben gondolkodsz?",
     "missingProductWithAlternatives": "Sajnos pontosan ilyen terméket most nem találtam a kínálatunkban. Íme néhány hozzá illő alternatíva – ezek nem a kért árucikk, de hasonló célt szolgálhatnak.",
     "alternativeBadge": "Alternatíva",
     "alternativesNote": "Ezek hozzá illő ajánlások – nem a keresett termék."
