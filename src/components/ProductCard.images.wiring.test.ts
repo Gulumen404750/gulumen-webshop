@@ -18,6 +18,8 @@ describe('product card image loading', () => {
     expect(card).not.toContain('optimize')
     expect(image).toContain('srcSet={displaySrcSet}')
     expect(image).toContain('fallbackSrc')
+    expect(image).toContain('nativeImageAlreadyBroken')
+    expect(image).toContain('recoverIfBroken')
   })
 
   it('preloads 360 frames before the 80 ms spin starts', () => {

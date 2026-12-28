@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { PLACEHOLDER_IMAGE, resolveImageUrl } from '@/lib/cdn'
+import { nativeImageAlreadyBroken } from '@/lib/native-image-broken'
 
 type Props = {
   src: string | null | undefined
@@ -102,6 +103,8 @@ export function SafeProductImage({
     preferNative ||
     (!optimize && (shouldUseNativeImg(displaySrc, optimize) || failed))
 
+  const imgRef = useRef<HTMLImageElement | null>(null)
+
   const handleError = () => {
     if (!usedFallback && resolvedFallback && resolvedFallback !== displaySrc) {
       setUsedFallback(true)
@@ -115,6 +118,18 @@ export function SafeProductImage({
     }
     if (!failed) setFailed(true)
   }
+
+  // A böngésző a hidratálás előtt is hibázhat, ilyenkor az onError nem fut le.
+  // Ha a kép már kész és üres, ugyanazt a tartalékot kell választani.
+  useEffect(() => {
+    if (!useNative || failed) return
+    const recoverIfBroken = () => {
+      if (nativeImageAlreadyBroken(imgRef.current)) handleError()
+    }
+    recoverIfBroken()
+    const timer = window.setTimeout(recoverIfBroken, 0)
+    return () => window.clearTimeout(timer)
+  }, [useNative, resolved, srcSet, resolvedFallback, usedFallback, failed, displaySrc, displaySrcSet])
 
   const placeholderNode =
     placeholder && !loaded && !failed ? (
@@ -133,6 +148,7 @@ export function SafeProductImage({
           {placeholderNode}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            ref={imgRef}
             src={displaySrc}
             srcSet={displaySrcSet}
             sizes={displaySrcSet ? sizes : undefined}
@@ -153,6 +169,7 @@ export function SafeProductImage({
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
+        ref={imgRef}
         src={displaySrc}
         srcSet={displaySrcSet}
         sizes={displaySrcSet ? sizes : undefined}
