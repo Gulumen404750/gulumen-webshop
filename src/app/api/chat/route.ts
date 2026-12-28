@@ -246,6 +246,21 @@ export async function POST(request: Request) {
       })
     }
 
+    if (supportTurnKind === 'material' && suppressCards) {
+      const supportText = buildSupportFallbackReply({
+        kind: 'material',
+        message,
+        locale,
+        countryCode,
+      })
+      return chatJsonResponse({
+        text: supportText ?? '',
+        escalate: false,
+        matchKind: 'none',
+        missingExactMatch: false,
+      })
+    }
+
     if (process.env.OPENAI_API_KEY?.trim()) {
       const nowContext = await getAiVisitorDateTimeContext(visitorTime)
       const fx = await fetchEuroToHufRate()
@@ -517,17 +532,34 @@ async function fallbackResponse(
   const empathyLead = buildEmpathyLeadIn(userMessage, locale)
   const withEmpathy = (text: string) => (empathyLead ? `${empathyLead}\n\n${text}` : text)
 
-  if (
+  const recommendationRequest =
     recommendedProducts.length > 0 &&
-    (matchKind === 'catalog_browse' || isGiftOrRecommendationQuery(userMessage)) &&
-    !missingExactMatch
-  ) {
+    isChatRecommendationTurn({
+      matchKind,
+      missingExactMatch,
+      giftOrRecommendationQuery: isGiftOrRecommendationQuery(userMessage),
+    })
+  if (recommendationRequest) {
+    const shippingRate = (await fetchEuroToHufRate()).rate
+    const shippingText = applyPointsCopyPlaceholders(
+      t(dict, 'ai.shipping'),
+      locale,
+      shippingRate
+    )
     return chatJsonResponse({
-      text: withEmpathy(`${t(dict, 'ai.giftRecommend')}\n${names}\n\n${t(dict, 'ai.giftRecommendQuestion')}`),
+      text: enforceChatReplyProductNames({
+        text: `${t(dict, 'ai.giftRecommend')}\n${names}\n\n${t(dict, 'ai.giftRecommendQuestion')}`,
+        allowedProducts: recommendedProducts,
+        locale,
+        missingExactMatch,
+        recommendationRequest: true,
+        userMessage,
+        shippingText,
+      }),
       escalate: false,
       products: recommendedProducts,
       matchKind: matchKind === 'none' ? 'catalog_browse' : matchKind,
-      missingExactMatch: false,
+      missingExactMatch,
     })
   }
 

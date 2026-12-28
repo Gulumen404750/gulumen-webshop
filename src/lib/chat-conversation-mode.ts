@@ -46,13 +46,15 @@ const CANCELLATION_PATTERNS: RegExp[] = [
 
 const COMPLAINT_PATTERNS: RegExp[] = [
   /\b(amit küldtetek|amit kuldtetek|amit kaptam|szar amit|rossz amit|tönkrement|tonkrement)\b/i,
-  /\b(what you sent|what you shipped|terrible (product|order|package)|awful (product|order))\b/i,
-  /\b(was ihr geschickt|was ich bekommen)\b/i,
+  /\b(törötten|torotten|sérülten|serulten|sérült|serult|hibás termék\w*|hibas termek\w*|hibás terméket|hibas termeket)\b/i,
+  /\b(reklamál\w*|reklamal\w*|reklamáció\w*|reklamacio\w*|panasz\w*)\b/i,
+  /\b(what you sent|what you shipped|terrible (product|order|package)|awful (product|order)|damaged|broken|defective)\b/i,
+  /\b(was ihr geschickt|was ich bekommen|beschwerde)\b/i,
   /\b(ce ati trimis|ce am primit)\b/i,
 ]
 
 const MATERIAL_PATTERNS: RegExp[] = [
-  /\b(miből készült|mibol keszult|hogyan készítitek|hogyan keszititek|miből van|mibol van|milyen anyag)\b/i,
+  /\b(miből készült|mibol keszult|hogyan készítitek|hogyan keszititek|miből van|mibol van|milyen anyag\w*|anyagból|anyagbol)\b/i,
   /\b(what('?s| is) it made (of|from)|how do you make|what material)\b/i,
   /\b(woraus (ist|besteht)|wie stellt ihr|welches material)\b/i,
   /\b(din ce e facut|cum il faceti|ce material)\b/i,

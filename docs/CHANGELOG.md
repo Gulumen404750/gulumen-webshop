@@ -2,6 +2,13 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-28 (Empatikus webshop chat – együttérző keresés, szállításos ajándék, panasz)
+
+- Az „Elegem van, nem találok semmit az asszonynak” és közeli változatok együttérző ajánlást kapnak valódi kártyákkal.
+- Ajándékkérés és „szállítás” egy mondatban: kártyalista, utána külön bekezdésben a bolti szállítási szöveg (25 000 Ft). A puszta szállítási kérdés kártya nélkül marad.
+- A #17 ágon a törött / sérült / hibás / reklamáció panaszok zárolt választ kapnak: előbb mi a baj, aztán e-mailben azonosító és fotó.
+- A „Milyen anyagból készülnek a termékeitek?” név nélküli anyagkérdés, nem hiányzó termék. Merge és deploy nincs.
+
 ## 2026-12-28 (Empatikus webshop chat – Claude review: szerveres ajánlás, rendelés, panasz)
 
 - Ajánláskérésnél a szerver írja a bevezetőt, a listát és a kérdést; a szavas névszűrés kikerült. A „helyette” a korábbi kártyákat kihagyja, ha a `priorProductIds` megvan.

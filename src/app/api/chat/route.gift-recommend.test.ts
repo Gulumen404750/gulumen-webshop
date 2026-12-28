@@ -330,6 +330,37 @@ describe('chat ajándékajánlás AI kulcs nélkül', () => {
     expectRealCatalogCards(giftPay.products)
   })
 
+  it('az együttérző keresés kártyát és együttérző bevezetőt kap', async () => {
+    const reply = await postChat('Elegem van, nem találok semmit az asszonynak', 'hu')
+    expect(reply.missingExactMatch).toBe(false)
+    expect(reply.text).not.toContain(hu.ai.missingProductWithAlternatives)
+    expect(reply.text).toMatch(/Sajnálom, hogy nehéz volt választani|eleged van a keresésből/i)
+    expectRealCatalogCards(reply.products)
+  })
+
+  it('ajándék és szállítás együtt kártyát és külön szállítási bekezdést kap', async () => {
+    for (const message of [
+      'Ajándékot keresek, és mennyi a szállítás?',
+      'Ajándékot szeretnék, mennyibe kerül a szállítás?',
+    ]) {
+      const reply = await postChat(message, 'hu')
+      expect(reply.missingExactMatch, message).toBe(false)
+      expectRealCatalogCards(reply.products)
+      expect(reply.products?.length, message).toBe(3)
+      expect(reply.text, message).toContain(hu.ai.giftRecommendQuestion)
+      expect(reply.text, message).toMatch(/25[\s.]?000/)
+      const listAt = reply.text.search(/\n1\. /)
+      const shippingAt = reply.text.search(/Ingyenes szállítás/)
+      expect(listAt, message).toBeGreaterThanOrEqual(0)
+      expect(shippingAt, message).toBeGreaterThan(listAt)
+    }
+
+    const shippingOnly = await postChat('Mennyi a szállítás?', 'hu')
+    expect(shippingOnly.productIds ?? []).toEqual([])
+    expect(shippingOnly.products ?? []).toEqual([])
+    expect(shippingOnly.text).toMatch(/25[\s.]?000/)
+  })
+
   it('karácsonyi ajándékkérés termékkártyát kap', async () => {
     for (const message of ['Mit vegyek karácsonyra anyának?', 'Karácsonyra kellene valami']) {
       const reply = await postChat(message, 'hu')

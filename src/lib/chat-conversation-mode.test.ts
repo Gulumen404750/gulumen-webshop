@@ -83,6 +83,15 @@ describe('conversation detection', () => {
 
     expect(shouldSuppressProductCards('Szar, amit küldtetek!')).toBe(true)
     expect(resolveChatSupportTurnKind('Szar, amit küldtetek!')).toBe('complaint')
+    for (const message of [
+      'Törötten érkezett a termék, reklamálok!',
+      'Sérülten érkezett a csomagom',
+      'Hibás terméket kaptam',
+      'Reklamációt szeretnék tenni',
+    ]) {
+      expect(shouldSuppressProductCards(message), message).toBe(true)
+      expect(resolveChatSupportTurnKind(message), message).toBe('complaint')
+    }
   })
 
   it('az anyagkérdés nem beszélgetésmód, és nem tiltja a termékadatot', () => {
@@ -94,6 +103,7 @@ describe('conversation detection', () => {
   it('név nélküli anyagkérdés nem kap termékkártyát, vásárlási szándékkal viszont igen', () => {
     for (const message of [
       'Miből készült, hogyan készítittek?',
+      'Milyen anyagból készülnek a termékeitek?',
       "What's it made of and how do you make it?",
     ]) {
       expect(isMaterialOrMakingQuestion(message), message).toBe(true)

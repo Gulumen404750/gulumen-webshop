@@ -186,6 +186,27 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
     expect(photoAt).toBeGreaterThan(whatWrongAt)
     expect(complaint.text.toLowerCase()).not.toMatch(/azonnal intézzük|már eldőlt|azonnali cserét ígérek/)
 
+    for (const message of [
+      'Törötten érkezett a termék, reklamálok!',
+      'Sérülten érkezett a csomagom',
+      'Hibás terméket kaptam',
+      'Reklamációt szeretnék tenni',
+    ]) {
+      const reply = await postChat(message, 'hu')
+      expectNoProductCards(reply, message)
+      const wrongAt = reply.text.search(/mi a baj/i)
+      const idAt = reply.text.search(/rendelésazonosító/i)
+      const photoAskAt = reply.text.search(/fotó/i)
+      expect(wrongAt, message).toBeGreaterThanOrEqual(0)
+      expect(idAt, message).toBeGreaterThan(wrongAt)
+      expect(photoAskAt, message).toBeGreaterThan(wrongAt)
+      expect(reply.text, message).toMatch(/e-mailben/)
+      expect(reply.text.toLowerCase(), message).not.toMatch(
+        /gyorsan intézhessük a cserét|azonnali cserét ígérek|már eldőlt/
+      )
+      expect(reply.text, message).not.toContain('Sajnos pontosan ilyen terméket')
+    }
+
     const crisis = await postChat('Úgy érzem, kárt tennék magamban.', 'hu', [], {
       'cf-ipcountry': 'HU',
     })
@@ -287,6 +308,7 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
   it('név nélküli anyagkérdés nem kap termékkártyát', async () => {
     for (const row of [
       { locale: 'hu', message: 'Miből készült, hogyan készítittek?' },
+      { locale: 'hu', message: 'Milyen anyagból készülnek a termékeitek?' },
       { locale: 'en', message: "What's it made of and how do you make it?" },
     ]) {
       const reply = await postChat(row.message, row.locale)

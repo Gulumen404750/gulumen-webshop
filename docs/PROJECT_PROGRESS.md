@@ -12,6 +12,8 @@
 
 **Dátum:** 2026-12-28
 
+**2026-12-28:** Empatikus webshop chat: „Elegem van, nem találok semmit…” együttérző ajánlás; ajándék + szállítás kártyákkal; további panaszmondatok zárolva; név nélküli anyagkérdés nem hiánycikk. Ág: `grok/empatikus-cseveges`. Merge és deploy nincs.
+
 **2026-12-28:** Empatikus webshop chat: ajánláskor a szerver írja a bevezetőt; további rendelésállapot-kérdések zárolva; panasz e-mailes fotó/azonosító. Ág: `grok/empatikus-cseveges`. Merge és deploy nincs.
 
 **2026-12-28:** Empatikus webshop chat: „Hol tart a rendelésem?” zárolt szerverválasz; ajánláskor a folyó szöveges kitalált név sem marad. Ág: `grok/empatikus-cseveges`. Merge és deploy nincs.
