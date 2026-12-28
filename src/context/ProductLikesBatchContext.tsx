@@ -10,14 +10,20 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { likeFetchOpts } from '@/hooks/useProductLikeToggle'
+import { likeFetchOpts } from '@/lib/like-fetch-opts'
 import { MAX_LIKE_BATCH } from '@/lib/product-like-ids'
+import { mergeLikesResponse, recordLike, type LikesState } from '@/lib/product-likes-merge'
 
 type BatchValue = {
   counts: Record<string, number>
   liked: Record<string, boolean>
   pointLimitReached: boolean
   ensure: (id: string) => void
+  /** Sikeres kedvelés után a szerver válasza. */
+  record: (
+    id: string,
+    result: { likesCount?: number; liked?: boolean; pointLimitReached?: boolean }
+  ) => void
 }
 
 const ProductLikesBatchContext = createContext<BatchValue | null>(null)
@@ -27,18 +33,20 @@ const ProductLikesBatchContext = createContext<BatchValue | null>(null)
  * A shop első kártyái így egy GET /api/products/likes hívást indítanak.
  */
 export function ProductLikesBatchProvider({ children }: { children: ReactNode }) {
-  const [counts, setCounts] = useState<Record<string, number>>({})
-  const [liked, setLiked] = useState<Record<string, boolean>>({})
+  const [{ counts, liked }, setLikes] = useState<LikesState>({ counts: {}, liked: {} })
   const [pointLimitReached, setPointLimitReached] = useState(false)
   const queueRef = useRef<string[]>([])
   const seenRef = useRef<Set<string>>(new Set())
   const scheduledRef = useRef(false)
+  const inFlightChangesRef = useRef<Set<Set<string>>>(new Set())
 
   const flush = useCallback(() => {
     scheduledRef.current = false
     const ids = queueRef.current.splice(0, MAX_LIKE_BATCH)
     if (ids.length === 0) return
     for (const id of ids) seenRef.current.add(id)
+    const changedIds = new Set<string>()
+    inFlightChangesRef.current.add(changedIds)
     const params = ids.map((id) => encodeURIComponent(id)).join(',')
     fetch(`/api/products/likes?ids=${params}`, likeFetchOpts)
       .then((r) => (r.ok ? r.json() : null))
@@ -47,25 +55,7 @@ export function ProductLikesBatchProvider({ children }: { children: ReactNode })
           for (const id of ids) seenRef.current.delete(id)
           return
         }
-        const likedIds = new Set<string>(
-          Array.isArray(data.likedIds)
-            ? data.likedIds.filter((id: unknown): id is string => typeof id === 'string')
-            : []
-        )
-        const incoming = data.counts as Record<string, unknown>
-        setCounts((prev) => {
-          const next = { ...prev }
-          for (const id of ids) {
-            const raw = incoming[id]
-            next[id] = typeof raw === 'number' && Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0
-          }
-          return next
-        })
-        setLiked((prev) => {
-          const next = { ...prev }
-          for (const id of ids) next[id] = likedIds.has(id)
-          return next
-        })
+        setLikes((prev) => mergeLikesResponse(prev, ids, data, changedIds))
         if (typeof data.pointLimitReached === 'boolean') {
           setPointLimitReached(data.pointLimitReached)
         }
@@ -77,6 +67,17 @@ export function ProductLikesBatchProvider({ children }: { children: ReactNode })
       .catch(() => {
         for (const id of ids) seenRef.current.delete(id)
       })
+      .finally(() => {
+        inFlightChangesRef.current.delete(changedIds)
+      })
+  }, [])
+
+  const record = useCallback<BatchValue['record']>((id, result) => {
+    for (const changed of inFlightChangesRef.current) changed.add(id)
+    setLikes((prev) => recordLike(prev, id, result))
+    if (typeof result.pointLimitReached === 'boolean') {
+      setPointLimitReached(result.pointLimitReached)
+    }
   }, [])
 
   const ensure = useCallback(
@@ -98,8 +99,8 @@ export function ProductLikesBatchProvider({ children }: { children: ReactNode })
   }, [])
 
   const value = useMemo(
-    () => ({ counts, liked, pointLimitReached, ensure }),
-    [counts, liked, pointLimitReached, ensure]
+    () => ({ counts, liked, pointLimitReached, ensure, record }),
+    [counts, liked, pointLimitReached, ensure, record]
   )
 
   return <ProductLikesBatchContext.Provider value={value}>{children}</ProductLikesBatchContext.Provider>
