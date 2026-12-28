@@ -14,6 +14,11 @@ import {
   shouldSuppressProductCards,
 } from '@/lib/chat-conversation-mode'
 import {
+  isEmpathicGiftAsk,
+  mentionsReturnOrRefund,
+  mentionsShipping,
+} from '@/lib/chat-message-intent'
+import {
   formatCustomerPrice,
   usesEuroCopy,
   type CustomerMoneyDisplay,
@@ -137,6 +142,11 @@ const STOP_WORDS = new Set(
     'fizethetek',
     'payment',
     'segítesz',
+    'elegem',
+    'találok',
+    'semmit',
+    'semmi',
+    'között',
     'segítség',
     'csinálj',
     'adj',
@@ -361,6 +371,9 @@ export function stemSearchToken(token: string): string[] {
 /** Panasz, szállítás, pont, biztonság: mindig tilt, vásárlási szándék mellett is. */
 const ALWAYS_NON_PRODUCT_PATTERNS =
   /\b(szállítás|feladás|mikor érkezik|mikor jön|csomag\w*|küldemény\w*|kuldemeny\w*|tracking|shipping|delivery|versand|lieferung|visszaküld|visszatérít|refund|return|rückgabe|panasz|reklamáció|complaint|beschwerde|törött|torott|hibás\w*|hibas\w*|sérült|serult|damaged|broken|defective|ajándékpont\w*|ajandekpont\w*|gift points?|hűségpont\w*|husegpont\w*|kártyaszám|cvv|jelszó|password|ügyvéd|lawyer|chargeback|hányadika|hány óra|what time|what date)\b/i
+
+const GIFT_COMPATIBLE_WORDS =
+  /\b(szállítás|shipping|delivery|versand|lieferung|törött|torott|sérült|serult|damaged|broken|defective)\b/gi
 
 /** Saját rendelés / ügyintézés: mindig tilt, vásárlási szándék mellett is. */
 const OWN_ORDER_SERVICE_PATTERNS =
@@ -786,22 +799,10 @@ function hasPurchaseOrGiftIntent(message: string): boolean {
   )
 }
 
-function isEmpathicGiftSearchAsk(message: string): boolean {
-  const ascii = asciiMessage(message)
-  return /(elegem van|nem talalok semmit|nem talalok semmi|can't find anything|cannot find anything)/.test(
-    ascii
-  )
-}
-
-function isShippingChatQuestion(message: string): boolean {
-  const ascii = asciiMessage(message)
-  return /\b(szallitas\w*|shipping|delivery|versand|lieferung|livrare)\b/.test(ascii)
-}
-
 function hasGiftOrRecommendationIntent(message: string): boolean {
   const ascii = asciiMessage(message)
   if (/(ajandekpont|gift points?|husegpont|ajanlott kuldemeny)/.test(ascii)) return false
-  if (isEmpathicGiftSearchAsk(message)) return true
+  if (isEmpathicGiftAsk(message)) return true
   const purchaseOrGiftIntent =
     hasPurchaseOrGiftIntent(message) ||
     /(keres|kellene|\bkene\b|mit vegyek|mit adjak|looking for|order (?:a|an|some))/.test(ascii)
@@ -823,10 +824,10 @@ export function isOwnOrderServiceQuestion(message: string): boolean {
 }
 
 const OWN_ORDER_STATUS_PATTERNS =
-  /\b(arrive|arrival|where is it|where is my|where'?s (?:my|it)|when will|where does|order status|status of (?:my |the )?order|has it arrived|did you ship|mikor (?:erkezik|jön|jon)|hol van|hol tart\w*|hol jar\w*|megjott mar|mi van a rendeles\w*|tracking|shipment status|feladt\w*)\b/i
+  /\b(arrive|arrival|where is it|where is my|where'?s (?:my|it)|when will|where does|order status|status of (?:my |the )?order|has it arrived|did you ship|mikor (?:erkezik|jön|jon)|hol van|hol tart(?:otok)?|hol jar\w*|megjott mar|mi van a rendeles\w*|tracking|shipment status|feladt\w*)\b/i
 
 const IMPLICIT_OWN_ORDER_STATUS_PATTERNS =
-  /\b(hol tart\w*|hol jar\w*|megjott mar|feladtatok mar|feladt\w* mar|mi van a rendeles\w*)\b/i
+  /\b(hol tart(?:otok)?|hol jar\w*|megjott mar|feladtatok mar|feladt\w* mar|mi van a rendeles\w*)\b/i
 
 const POSSESSIVE_OWN_ITEM_PATTERNS =
   /\b(lámpám\w*|lampam\w*|csomagom\w*|küldeményem\w*|kuldemenyem\w*|termékem\w*|termekem\w*|my lamp|my package|my item|my parcel)\b/i
@@ -895,7 +896,7 @@ function editDistance(a: string, b: string): number {
 export function isFollowUpRecommendationQuery(message: string): boolean {
   const ascii = asciiMessage(message)
   if (
-    /\b(helyette|helyett|instead|stattdessen|something else|what else|was anderes|altceva)\b/.test(
+    /\b(helyette|helyett|instead|stattdessen|something else|what else|was anderes|altceva|in loc)\b/.test(
       ascii
     )
   ) {
@@ -913,10 +914,12 @@ export function isFollowUpRecommendationQuery(message: string): boolean {
 export function isNonProductChatQuestion(message: string): boolean {
   const msg = message.trim()
   if (!msg) return false
-  if (ALWAYS_NON_PRODUCT_PATTERNS.test(msg)) {
-    if (!(isShippingChatQuestion(msg) && hasGiftOrRecommendationIntent(msg))) return true
-  }
-  if (isShippingChatQuestion(msg) && !hasGiftOrRecommendationIntent(msg)) return true
+  if (mentionsReturnOrRefund(msg)) return true
+  const giftIntent = hasGiftOrRecommendationIntent(msg)
+  // Ajándékkérésnél a szállítás és a puszta „törött” szó nem tilt; a valódi panaszt lent szűrjük.
+  const checked = giftIntent ? msg.replace(GIFT_COMPATIBLE_WORDS, ' ') : msg
+  if (ALWAYS_NON_PRODUCT_PATTERNS.test(checked)) return true
+  if (mentionsShipping(msg) && !giftIntent) return true
   if (isOwnOrderServiceQuestion(msg)) return true
   if (ORDER_OR_PAYMENT_PATTERNS.test(msg) && !hasPurchaseOrGiftIntent(msg)) return true
   if (shouldSuppressProductCards(msg)) return true
@@ -999,7 +1002,7 @@ export function resolveChatProductSearchIntent(message: string): {
 function isGiftShippingLeftoverKeyword(token: string, message: string): boolean {
   const ascii = stripDiacritics(token.toLowerCase())
   if (
-    /^(szallitas\w*|shipping|delivery|versand|lieferung|livrare|mennyibe|kerul)$/.test(ascii)
+    /^((?:ki|haz|hazhoz)?szallitas\w*|futar\w*|shipping|delivery|versand|lieferung|livrare|mennyibe|kerul)$/.test(ascii)
   ) {
     return true
   }

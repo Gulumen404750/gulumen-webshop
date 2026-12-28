@@ -5,12 +5,18 @@
  */
 
 import type { Locale } from '@/i18n/locales'
+import {
+  isFrustratedWithoutProduct,
+  isOnlyNothingFound,
+  reportsDamagedDelivery,
+} from '@/lib/chat-message-intent'
 
 export type ChatSupportTurnKind =
   | 'crisis'
   | 'identity'
   | 'cancellation'
   | 'complaint'
+  | 'frustration'
   | 'conversation'
   | 'material'
   | 'shop'
@@ -24,6 +30,7 @@ export type CrisisHelpline = {
 
 const CRISIS_PATTERNS: RegExp[] = [
   /\b(kárt tennék magamban|kart tennek magamban|kárt teszek magamban|bántanám magam|bantanam magam|öngyilkos|ongyilkos|meg akarok halni|nem akarok élni|nem akarok elni|véget vetnék|veget vetnek|felvágom|felvagom)\b/i,
+  /\b(elegem van az eletem?bol|elegem van az életem?ből|fed up with (my )?life)(?!\w)/i,
   /\b(kill myself|hurt myself|harm myself|end my life|suicide|suicidal|want to die|don't want to live|do not want to live)\b/i,
   /\b(mich umbringen|mir etwas antun|selbstmord|nicht mehr leben)\b/i,
   /\b(sa ma omor|sa-mi fac rau|sinucid|nu mai vreau sa traiesc)\b/i,
@@ -46,9 +53,8 @@ const CANCELLATION_PATTERNS: RegExp[] = [
 
 const COMPLAINT_PATTERNS: RegExp[] = [
   /\b(amit küldtetek|amit kuldtetek|amit kaptam|szar amit|rossz amit|tönkrement|tonkrement)\b/i,
-  /\b(törötten|torotten|sérülten|serulten|sérült|serult|hibás termék\w*|hibas termek\w*|hibás terméket|hibas termeket)\b/i,
-  /\b(reklamál\w*|reklamal\w*|reklamáció\w*|reklamacio\w*|panasz\w*)\b/i,
-  /\b(what you sent|what you shipped|terrible (product|order|package)|awful (product|order)|damaged|broken|defective)\b/i,
+  /\b(reklamál\w*|reklamal\w*|reklamáció\w*|reklamacio\w*|panasz(?!kod)\w*)\b/i,
+  /\b(what you sent|what you shipped|terrible (product|order|package)|awful (product|order))\b/i,
   /\b(was ihr geschickt|was ich bekommen|beschwerde)\b/i,
   /\b(ce ati trimis|ce am primit)\b/i,
 ]
@@ -147,7 +153,11 @@ export function isOrderCancellationIntent(message: string): boolean {
 export function isShopComplaintMessage(message: string): boolean {
   const msg = message.trim()
   if (!msg) return false
-  return matchesAny(msg, COMPLAINT_PATTERNS) || matchesAny(ascii(msg), COMPLAINT_PATTERNS)
+  return (
+    matchesAny(msg, COMPLAINT_PATTERNS) ||
+    matchesAny(ascii(msg), COMPLAINT_PATTERNS) ||
+    reportsDamagedDelivery(msg)
+  )
 }
 
 export function isMaterialOrMakingQuestion(message: string): boolean {
@@ -215,6 +225,7 @@ export function shouldSuppressProductCards(
   if (isOrderCancellationIntent(message)) return true
   if (isShopComplaintMessage(message)) return true
   if (isConversationOnlyTurn(message, priorUserMessages)) return true
+  if (isFrustratedWithoutProduct(message)) return true
   if (isMaterialOrMakingQuestion(message) && !hasProductOrOrderSwitchIntent(message)) return true
   return false
 }
@@ -229,6 +240,7 @@ export function resolveChatSupportTurnKind(
   if (isShopComplaintMessage(message)) return 'complaint'
   if (isMaterialOrMakingQuestion(message)) return 'material'
   if (isConversationOnlyTurn(message, priorUserMessages)) return 'conversation'
+  if (isFrustratedWithoutProduct(message)) return 'frustration'
   return 'shop'
 }
 
@@ -364,8 +376,9 @@ Ha később terméket vagy rendelést kér, válts vissza a bolti segítségre.`
 const CHAT_ORDER_ID_PATTERNS = [
   /\bord_[a-z0-9_]{8,80}\b/i,
   /\bORD-[A-Z0-9-]{3,40}\b/i,
-  /\b[A-Z]{2,6}-\d{3,12}\b/i,
-  /\b(?:rendelésazonosító|rendelesazonosito|rendelési azonosító|rendelesi azonosito|azonosító|azonosito|order\s*id|order\s*number|bestellnummer|id(?:-ul)? comenzii)\s*[:#]?\s*([A-Za-z0-9_-]*\d[A-Za-z0-9_-]{2,79})\b/i,
+  // A GUL-0566 alakú kód termékkód, nem rendelésazonosító.
+  /\b(?!GUL-)[A-Z]{2,6}-\d{3,12}\b/i,
+  /\b(?:rendelésazonosító|rendelesazonosito|rendelési azonosító|rendelesi azonosito|azonosító|azonosito|order\s*id|order\s*number|bestellnummer|id(?:-ul)? comenzii)\s*[:#]?\s*(?!GUL-)([A-Za-z0-9_-]*\d[A-Za-z0-9_-]{2,79})\b/i,
 ]
 
 /** A vásárló üzenetében szereplő rendelésazonosító, ha van. */
@@ -490,6 +503,19 @@ export function buildSupportFallbackReply(input: {
       return `Îmi pare rău că a ieșit așa. Ce anume nu este în regulă? După ce scrii ce s-a întâmplat, trimite pe e-mail ID-ul comenzii și 1–2 fotografii. În chat nu decid înlocuirea sau rambursul și nu promit înlocuire sau ramburs imediat.`
     }
     return `Sajnálom, hogy ez így alakult. Mi a baj pontosan? Ha leírod, mi történt, utána küldd el e-mailben a rendelésazonosítót és 1–2 fotót arról, ami jött. A chatben nem döntöm el a cserét vagy a visszatérítést, és azonnali cserét vagy visszatérítést sem ígérek.`
+  }
+
+  if (input.kind === 'frustration') {
+    if (isOnlyNothingFound(input.message)) {
+      if (locale === 'en') return "Let me help you look. What exactly are you looking for?"
+      if (locale === 'de') return 'Ich helfe dir beim Suchen. Was genau suchst du?'
+      if (locale === 'ro') return 'Te ajut să cauți. Ce anume cauți?'
+      return 'Segítek keresni. Mit keresel pontosan?'
+    }
+    if (locale === 'en') return "I'm sorry this has been frustrating. What went wrong?"
+    if (locale === 'de') return 'Tut mir leid, dass das so frustrierend ist. Was ist passiert?'
+    if (locale === 'ro') return 'Îmi pare rău că a fost atât de frustrant. Ce s-a întâmplat?'
+    return 'Sajnálom, hogy ez ennyire bosszantó. Mi a gond pontosan?'
   }
 
   if (input.kind === 'material') {

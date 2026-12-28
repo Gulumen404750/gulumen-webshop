@@ -7,6 +7,7 @@
 
 import { getTranslations, t } from '@/i18n/translations'
 import type { Locale } from '@/i18n/locales'
+import { isEmpathicGiftAsk, mentionsShipping } from '@/lib/chat-message-intent'
 import type { ChatRecommendedProduct } from '@/lib/chat-product-search'
 
 const MIN_CATALOG_NAME_LENGTH = 4
@@ -60,21 +61,8 @@ function pickVariant(seed: string, variants: string[]): string {
   return variants[hash % variants.length] ?? variants[0]
 }
 
-function isEmpathicRecommendationAsk(message: string): boolean {
-  const ascii = asciiMessage(message)
-  return /(elegem van|nem talalok semmit|nem talalok semmi|frustrated|can't find anything|cannot find anything)/.test(
-    ascii
-  )
-}
-
 function isInsteadRecommendationAsk(message: string): boolean {
   return /\b(helyette|helyett|instead|stattdessen|in loc|something else)\b/.test(asciiMessage(message))
-}
-
-export function customerAskedAboutShipping(message: string): boolean {
-  return /\b(szallitas\w*|szallitasi|shipping|delivery|versand|livrare|futar\w*|mennyi a szallitas)\b/.test(
-    asciiMessage(message)
-  )
 }
 
 function recommendationIntro(
@@ -84,7 +72,7 @@ function recommendationIntro(
 ): string {
   const dict = getTranslations(locale)
   if (missingExactMatch) return t(dict, 'ai.missingProductWithAlternatives')
-  if (isEmpathicRecommendationAsk(userMessage)) {
+  if (isEmpathicGiftAsk(userMessage)) {
     if (locale === 'en') {
       return pickVariant(userMessage, [
         "I'm sorry it's been hard to find something. Here are a few ideas from our current range:",
@@ -212,7 +200,7 @@ function buildServerRecommendationReply(input: {
   const intro = recommendationIntro(input.locale, input.userMessage, input.missingExactMatch)
   const question = recommendationQuestion(input.locale, input.userMessage, input.missingExactMatch)
   const body = `${intro}\n${names}\n\n${question}`
-  if (input.shippingText?.trim() && customerAskedAboutShipping(input.userMessage)) {
+  if (input.shippingText?.trim() && mentionsShipping(input.userMessage)) {
     return `${body}\n\n${input.shippingText.trim()}`
   }
   return body
