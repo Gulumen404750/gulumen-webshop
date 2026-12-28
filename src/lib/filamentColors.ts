@@ -26,6 +26,9 @@ export type ColorVariant = {
   isBase?: boolean
 }
 
+/** A bolt közös filamentszíneinek azonosító-előtagja (lásd shop-colors.ts). Ezekhez nincs külön termékfotó. */
+export const SHOP_COLOR_PREFIX = 'bolt-'
+
 /** Színenkénti termékfotók: color id → kép URL-ek (legacy + belső map). */
 export type ColorImagesMap = Record<string, string[]>
 
@@ -255,6 +258,25 @@ export function getAvailableFilamentColors(
   }))
 }
 
+/** A bolt közös színei a listából, „Alap” jelölés nélkül. */
+function getShopColorVariants(variants: ColorVariant[]): ColorVariant[] {
+  return variants
+    .filter((v) => v.id.startsWith(SHOP_COLOR_PREFIX))
+    .map(({ isBase: _drop, ...rest }) => rest)
+}
+
+/**
+ * Szín a kosárhoz, ha a terméket színválasztás nélkül teszik be (gyors hozzáadás, chat).
+ * Így a vevő a kosárban látja, milyen színt kap. Csak a bolt közös színeinél él.
+ */
+export function defaultShopColorOptions(
+  product: { colorImages?: ColorImagesMap | ColorVariant[] | null }
+): { colorName: string; colorHex: string } | undefined {
+  const first = getAvailableColorVariants(product.colorImages, false)[0]
+  if (!first || !first.id.startsWith(SHOP_COLOR_PREFIX)) return undefined
+  return { colorName: first.name, colorHex: first.hex }
+}
+
 /** Shop színválasztó: ColorVariant listával (képekkel együtt). Alaptermék elöl. */
 export function getAvailableColorVariants(
   colorImages: ColorImagesMap | ColorVariant[] | null | undefined,
@@ -267,6 +289,8 @@ export function getAvailableColorVariants(
     if (!base) return withImages
     return [base, ...withImages.filter((v) => v.id !== base.id)]
   }
+  const shopColors = getShopColorVariants(variants)
+  if (shopColors.length > 0) return shopColors
   if (isColorable) {
     return FILAMENT_COLORS.map((c, i) => filamentToVariant(c, [], i === 0))
   }
