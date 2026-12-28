@@ -55,6 +55,9 @@ import {
   buildChatVisitorNameBlock,
   resolveChatVisitorDisplayName,
 } from '@/lib/chat-visitor-name'
+import { isProductListAsk, isShippingFeeQuestion, mentionsShipping } from '@/lib/chat-message-intent'
+import { buildShippingFeeReply, hasUnknownShippingAmount } from '@/lib/chat-shipping-answer'
+import { getFreeShippingRulesFromDb } from '@/lib/shipping/free-shipping-settings-db'
 import { checkVoiceSessionToken } from '@/lib/chat-voice-session'
 import {
   buildConversationSystemBlock,
@@ -265,6 +268,23 @@ export async function POST(request: Request) {
       })
     }
 
+    const shippingFeeReply = mentionsShipping(message) || isShippingFeeQuestion(message)
+      ? buildShippingFeeReply({
+          locale,
+          rate: (await fetchEuroToHufRate()).rate,
+          rules: await getFreeShippingRulesFromDb(),
+          countryCode,
+        })
+      : ''
+    if (recommendedProducts.length === 0 && isShippingFeeQuestion(message)) {
+      return chatJsonResponse({
+        text: shippingFeeReply,
+        escalate: false,
+        matchKind: 'none',
+        missingExactMatch: false,
+      })
+    }
+
     if (process.env.OPENAI_API_KEY?.trim()) {
       const nowContext = await getAiVisitorDateTimeContext(visitorTime)
       const fx = await fetchEuroToHufRate()
@@ -393,7 +413,7 @@ export async function POST(request: Request) {
           locale,
           shippingRate
         )
-        const guarded = suppressCards
+        const guardedNames = suppressCards
           ? withLeadIn
           : enforceChatReplyProductNames({
               text: withLeadIn,
@@ -402,9 +422,17 @@ export async function POST(request: Request) {
               locale,
               missingExactMatch: search.missingExactMatch,
               recommendationRequest,
+              productListRequest: search.matchKind === 'keyword' && isProductListAsk(message),
               userMessage: message,
               shippingText,
             })
+        // Kártya nélküli szállítási kérdésnél a modell nem írhat a bolt szabályain kívüli összeget.
+        const guarded =
+          shippingFeeReply &&
+          recommendedProducts.length === 0 &&
+          hasUnknownShippingAmount(guardedNames, shippingFeeReply)
+            ? shippingFeeReply
+            : guardedNames
         const escalate = /emberi ügyintéző|továbbítom|chargeback|jogi ügy/i.test(guarded)
         return chatJsonResponse({
           text: guarded,

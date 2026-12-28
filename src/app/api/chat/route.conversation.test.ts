@@ -444,4 +444,30 @@ describe('chat beszélgetésmód AI válasszal', () => {
     expect(reply.text.toLowerCase()).not.toMatch(/igazi ember vagyok/)
     expectNoProductCards(reply, reply.text)
   })
+
+  it('szállítási díjra a szerver válaszol, a modell nem írhat kitalált összeget', async () => {
+    runGulumenAssistantChat.mockResolvedValue({
+      ok: true,
+      text: 'Igen, oda is szállítunk, általában 1 000 Ft körüli díjjal.',
+      model: 'gpt-test',
+    })
+    const fee = await postChat('Mennyi a szállítás?', 'hu')
+    expect(runGulumenAssistantChat).not.toHaveBeenCalled()
+    expect(fee.text.replace(/\s/g, '')).toContain('1990Ft')
+    expectNoProductCards(fee, fee.text)
+    const abroad = await postChat('Jó a szállítás Ausztriába is?', 'hu')
+    expect(abroad.text.replace(/\s/g, '')).not.toContain('1000Ft')
+  })
+
+  it('lámpakeresésnél a kitalált lámpanevek helyett a kártya neve jön', async () => {
+    runGulumenAssistantChat.mockResolvedValue({
+      ok: true,
+      text: '1. Fali lámpa\n2. LED lámpa szett',
+      model: 'gpt-test',
+    })
+    const reply = await postChat('Nem találok semmit a lámpák között', 'hu')
+    expect(reply.products?.map((p) => p.id)).toEqual(['p-lamp'])
+    expect(reply.text).toContain('Asztali lámpa')
+    expect(reply.text).not.toMatch(/Fali|LED/)
+  })
 })
