@@ -39,6 +39,7 @@ export type ChatRecommendedProduct = {
   category: string
 }
 
+/** Ékezet nélkül is szűr: a „kozott” ne legyen „koz” kulcsszó, ami az eszközökre illik. */
 const STOP_WORDS = new Set(
   [
     // HU
@@ -294,7 +295,7 @@ const STOP_WORDS = new Set(
     'poti',
     'produs',
     'produse',
-  ].map((w) => w.toLowerCase())
+  ].flatMap((w) => [w.toLowerCase(), stripDiacritics(w.toLowerCase())])
 )
 
 function stripDiacritics(value: string): string {

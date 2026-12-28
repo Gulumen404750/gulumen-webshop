@@ -114,6 +114,41 @@ export function mentionsShipping(message: string): boolean {
   )
 }
 
+/** „Mennyi a szállítás?”: a díjat kérdezi, erre a szerver válaszol. */
+export function isShippingFeeQuestion(message: string): boolean {
+  if (mentionsReturnOrRefund(message)) return false
+  const text = normalize(message)
+  if (/\b(postakoltseg\w*|(?:ki)?szallitasi (?:dij|koltseg)\w*|versandkosten|shipping (?:cost|fee|price)s?|delivery (?:cost|fee|price)s?)\b/.test(text)) {
+    return true
+  }
+  return (
+    mentionsShipping(message) &&
+    !/\b(mennyi ido\w*|hany nap\w*|meddig|mikor|how long|how many days|wie lange|cat dureaza)\b/.test(text) &&
+    /\b(mennyi|mennyibe|mennyiert|dij\w*|koltseg\w*|ara|how much|costs?|price|fee|was kostet|kostet|kosten|wie viel|cat costa|costa|cost|pretul)\b/.test(text)
+  )
+}
+
+/** Terméket keres vagy listát kér, nem egy termék részleteire kíváncsi. */
+export function isProductListAsk(message: string): boolean {
+  const text = normalize(message)
+  if (
+    /\b(mibol|anyag\w*|mekkora|meret\w*|milyen (?:magas|szeles|nehez|hosszu)|hany (?:cm|mm|gramm)|mennyibe|mennyi az? ara|mikor|hogyan|mire jo|material|made (?:of|from)|size|how (?:big|tall|wide|much|do|does)|price|woraus|wie (?:gross|hoch|viel)|din ce|cat costa)\b/.test(
+      text
+    )
+  ) {
+    return false
+  }
+  if (NOTHING_FOUND.test(text)) return true
+  if (
+    /\b(keres\w*|kellene|kene|kerek|kernek|mutas\w*|szeretnek|vennek|van|vannak|kaphato\w*|looking for|show me|i want|i need|do you have|ich suche|suche|zeig\w*|habt ihr|gibt es|caut|vreau|aveti)\b/.test(
+      text
+    )
+  ) {
+    return true
+  }
+  return !text.includes('?') && text.split(/\s+/).length <= 4
+}
+
 /** Visszaküldés, visszatérítés: ajándék szó mellett sem ajánlunk terméket. */
 export function mentionsReturnOrRefund(message: string): boolean {
   return /\b(visszakuld\w*|visszaterit\w*|visszakap\w*|visszavalt\w*|vissza\s+(?:\w+\s+){0,2}(?:kuld\w*|adni|valtani)|refund\w*|return(?:s|ed|ing)?|money back|ruckgabe|ruckerstattung|zuruckschick\w*|zuruckgeb\w*|retoure\w*|retur\w*|ramburs\w*)\b/.test(

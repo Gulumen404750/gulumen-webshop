@@ -127,6 +127,15 @@ function recommendationIntro(
   ])
 }
 
+/** Kulcsszavas találat: a lista valódi találat, nem ajándékötlet. */
+function buildFoundProductsReply(products: ChatRecommendedProduct[], locale: Locale): string {
+  const names = formatChatRecommendedProductNames(products)
+  if (locale === 'en') return `Here is what I found in our range:\n${names}\n\nIs this what you had in mind?`
+  if (locale === 'de') return `Das habe ich in unserem Sortiment gefunden:\n${names}\n\nMeinst du so etwas?`
+  if (locale === 'ro') return `Iată ce am găsit în oferta noastră:\n${names}\n\nLa așa ceva te gândeai?`
+  return `Ezt találtam a kínálatunkban:\n${names}\n\nErre gondoltál?`
+}
+
 function recommendationQuestion(locale: Locale, userMessage: string, missingExactMatch: boolean): string {
   const dict = getTranslations(locale)
   if (missingExactMatch) {
@@ -217,6 +226,8 @@ export function enforceChatReplyProductNames(input: {
   locale: Locale
   missingExactMatch?: boolean
   recommendationRequest?: boolean
+  /** Kulcsszavas termékkeresés: a felsorolást itt is a szerver írja. */
+  productListRequest?: boolean
   userMessage?: string
   shippingText?: string
 }): string {
@@ -234,6 +245,8 @@ export function enforceChatReplyProductNames(input: {
       shippingText: input.shippingText,
     })
   }
+
+  if (input.productListRequest) return buildFoundProductsReply(allowed, input.locale)
 
   if (!chatReplyNamesDisallowedProduct(input.text, allowed, input.catalogNames ?? [])) {
     return input.text

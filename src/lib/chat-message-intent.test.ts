@@ -3,6 +3,8 @@ import {
   isEmpathicGiftAsk,
   isFrustratedWithoutProduct,
   isOnlyNothingFound,
+  isProductListAsk,
+  isShippingFeeQuestion,
   mentionsReturnOrRefund,
   mentionsShipping,
 } from './chat-message-intent'
@@ -15,10 +17,14 @@ import {
   shouldSuppressProductCards,
 } from './chat-conversation-mode'
 import {
+  extractSearchKeywords,
   isGiftOrRecommendationQuery,
   isNonProductChatQuestion,
   isOwnOrderStatusQuestion,
 } from './chat-product-search'
+import { enforceChatReplyProductNames } from './chat-reply-product-guard'
+import { buildShippingFeeReply, hasUnknownShippingAmount } from './chat-shipping-answer'
+import { mergeFreeShippingRules } from './shipping/free-shipping-settings'
 
 describe('chat üzenetfelismerők (#17, 2026-12-28 átnézés)', () => {
   it('együttérző ajándékajánlás csak megajándékozottal', () => {
@@ -106,5 +112,54 @@ describe('chat üzenetfelismerők (#17, 2026-12-28 átnézés)', () => {
       expect(isNonProductChatQuestion(message), message).toBe(true)
     }
     expect(isNonProductChatQuestion('Mennyi a kiszállítás?')).toBe(true)
+  })
+
+  it('a töltelékszavak ékezet nélkül sem lesznek kulcsszavak', () => {
+    for (const message of [
+      'Nem találok semmit a lámpák között',
+      'nem talalok semmit a lampak kozott',
+      'Kérek egy lámpát',
+      'kerek egy lampat',
+    ]) {
+      const keywords = extractSearchKeywords(message)
+      expect(keywords.length, message).toBeGreaterThan(0)
+      expect(keywords.every((k) => /^l[aá]mp/.test(k)), `${message}: ${keywords}`).toBe(true)
+    }
+  })
+
+  it('termékkeresésnél a szerver írja a listát, részletkérdésnél a modell válasza marad', () => {
+    for (const message of ['Nem találok semmit a lámpák között', 'Kérek egy lámpát', 'lampat keresek', 'asztali lámpa']) {
+      expect(isProductListAsk(message), message).toBe(true)
+    }
+    for (const message of ['Miből készül ez a lámpa?', 'Mekkora a lámpa?', 'Mennyibe kerül a lámpa?']) {
+      expect(isProductListAsk(message), message).toBe(false)
+    }
+    const allowedProducts = [{ name: 'Asztali lámpa' }] as Parameters<
+      typeof enforceChatReplyProductNames
+    >[0]['allowedProducts']
+    const text = '1. Fali lámpa\n2. LED lámpa szett'
+    const listed = enforceChatReplyProductNames({ text, allowedProducts, locale: 'hu', productListRequest: true })
+    expect(listed).toContain('1. Asztali lámpa')
+    expect(listed).not.toMatch(/Fali|LED/)
+    const detail = 'PLA anyagból készül.'
+    expect(enforceChatReplyProductNames({ text: detail, allowedProducts, locale: 'hu' })).toBe(detail)
+  })
+
+  it('a szállítási díj a pénztár szabályaiból jön', () => {
+    for (const message of ['Mennyi a szállítás?', 'mennyi a szallitas', 'Mennyibe kerül a kiszállítás?', 'szállítási költség', 'How much is shipping?', 'Was kostet der Versand?']) {
+      expect(isShippingFeeQuestion(message), message).toBe(true)
+    }
+    for (const message of ['Mennyi idő a szállítás?', 'Szállítotok Ausztriába?', 'Mennyi a lámpa ára?', 'Az ajándékot visszaküldeném, mennyi a szállítás?']) {
+      expect(isShippingFeeQuestion(message), message).toBe(false)
+    }
+    const rules = mergeFreeShippingRules({
+      shop: { baseShippingFeeHuf: 1490, byCountry: { HU: { thresholdHuf: 25000 } } },
+    })
+    const reply = buildShippingFeeReply({ locale: 'hu', rate: 400, rules, countryCode: 'HU' })
+    expect(reply.replace(/\s/g, '')).toContain('1490Ft')
+    expect(reply.replace(/\s/g, '')).toContain('25000Ft')
+    expect(hasUnknownShippingAmount('25 000 Ft alatt általában 1 000 Ft körüli.', reply)).toBe(true)
+    expect(hasUnknownShippingAmount('25 000 Ft felett ingyenes, alatta 1490 Ft.', reply)).toBe(false)
+    expect(hasUnknownShippingAmount('Igen, 24–48 órán belül feladjuk.', reply)).toBe(false)
   })
 })
