@@ -3,6 +3,57 @@ import type { Product } from '@/lib/data'
 
 const CATALOG: Product[] = [
   {
+    id: 'p-hook',
+    name: 'Asztalra akasztható kulcskampó-készlet',
+    nameEn: 'Table hook set',
+    slug: 'kulcskampo-keszlet',
+    priceHuf: 2490,
+    priceEur: 6,
+    condition: 'Új',
+    category: '3d-otthon',
+    image: '/img/hook.jpg',
+    images: ['/img/hook.jpg'],
+    stock: 7,
+    description: 'Kulcskampó.',
+    active: true,
+    archived: false,
+    likesCount: 20,
+  },
+  {
+    id: 'p-tissue',
+    name: 'Voronoj-mintás zsebkendőtartó',
+    nameEn: 'Voronoi tissue holder',
+    slug: 'voronoj-zsebkendotarto',
+    priceHuf: 1990,
+    priceEur: 5,
+    condition: 'Új',
+    category: '3d-lakasdekor',
+    image: '/img/tissue.jpg',
+    images: ['/img/tissue.jpg'],
+    stock: 5,
+    description: 'Zsebkendőtartó.',
+    active: true,
+    archived: false,
+    likesCount: 18,
+  },
+  {
+    id: 'p-plant',
+    name: 'Akváriumi növénytartó peremre',
+    nameEn: 'Aquarium plant holder',
+    slug: 'akvariumi-novenytarto',
+    priceHuf: 1590,
+    priceEur: 4,
+    condition: 'Új',
+    category: '3d-otthon',
+    image: '/img/plant.jpg',
+    images: ['/img/plant.jpg'],
+    stock: 6,
+    description: 'Növénytartó.',
+    active: true,
+    archived: false,
+    likesCount: 16,
+  },
+  {
     id: 'p-lamp',
     name: 'Asztali lámpa',
     nameEn: 'Desk lamp',
@@ -370,6 +421,23 @@ describe('ajándék és ajánlás keresés', () => {
     })
     expect(afterGift.matchKind).toBe('catalog_browse')
     expect(afterGift.products.length).toBeGreaterThan(0)
+
+    const first = await searchProductsForChat('Kéne egy ajándék az aszon szulinapjara', {
+      locale: 'hu',
+    })
+    const instead = await searchProductsForChat('Mit tudsz adni helyette', {
+      locale: 'hu',
+      priorUserMessages: ['Kéne egy ajándék az aszon szulinapjara'],
+      priorProductIds: first.products.map((p) => p.id),
+    })
+    expect(instead.matchKind).toBe('catalog_browse')
+    expect(instead.products.length).toBeGreaterThan(0)
+    expect(instead.products.map((p) => p.id).sort()).not.toEqual(
+      first.products.map((p) => p.id).sort()
+    )
+    expect(instead.products.every((p) => !first.products.some((prev) => prev.id === p.id))).toBe(
+      true
+    )
     const afterComplaint = await searchProductsForChat('helyette', {
       locale: 'hu',
       priorUserMessages: ['Törött a csomag, kérek helyette másikat'],

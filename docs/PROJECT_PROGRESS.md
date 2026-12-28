@@ -10,7 +10,9 @@
 
 **Utolsó éles SHA:** `a680a13713e30a969780a459429dbcb63e1ac6e0` (Railway `gulumen-webshop`, `main` – megegyezik a build-infóval)
 
-**Dátum:** 2026-12-27
+**Dátum:** 2026-12-28
+
+**2026-12-28:** Chat: a válasz csak a keresés által visszaadott termékeket nevezheti meg, pontos névvel; ha a modell más nevet ír, a szerver a kártyák neveiből épít rövid választ. A „helyette” más termékeket ad, nem ugyanazt a hármat. Ág: `cursor/chat-reply-product-names-3bf3`. Merge és deploy nincs.
 
 **2026-12-27:** Chat ajándékajánlás: a saját rendelés / számla / lemondás mindig tilt; a „szeretnék / I want / I need” önmagában nem oldja fel a tiltást; az „order a” vásárlási szándék marad. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.
 

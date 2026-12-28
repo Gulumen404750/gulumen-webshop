@@ -1,7 +1,7 @@
 # Funkcióállapot – Gulumen Shop & Auction
 
 Státuszok: **COMPLETE** | **PARTIAL** | **MISSING** | **BROKEN** | **UNVERIFIED**  
-Utolsó frissítés: 2026-12-27
+Utolsó frissítés: 2026-12-28
 
 ## SHOP
 
@@ -62,6 +62,6 @@ Részletes gap lista: `docs/SZALLITAS_INGYENES_ES_INTEGRACIO_HU.md`, `docs/SHIPP
 | i18n hu/en/de/ro | COMPLETE | `i18n/translations` |
 | i18n sk | MISSING | spec 9. szakasz |
 | `/account` | MISSING | `/profil` él |
-| AI chat | PARTIAL | `api/chat`; ajándék/ajánlás valódi termékkártyákkal; panasz és saját rendelés mindig tilt, rendelés/fizetés csak szándék nélkül; hiányzó konkrét terméknél megjelölt alternatíva; költség limit admin |
+| AI chat | PARTIAL | `api/chat`; ajándék/ajánlás valódi termékkártyákkal; a válasz csak a keresett termékek pontos nevét írhatja, eltérő modellnév esetén szerveroldali csere; „helyette” új termékeket ad; panasz és saját rendelés mindig tilt, rendelés/fizetés csak szándék nélkül; hiányzó konkrét terméknél megjelölt alternatíva; költség limit admin |
 | Értesítések (auction) | MISSING | — |
 | Next.js keretrendszer | COMPLETE | `next@15.5.31` Maintenance LTS; React 18; Next 16 nyitott (Sentry 8 / middleware) |

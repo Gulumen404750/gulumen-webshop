@@ -839,7 +839,7 @@ function editDistance(a: string, b: string): number {
 export function isFollowUpRecommendationQuery(message: string): boolean {
   const ascii = asciiMessage(message)
   if (
-    /\b(helyette|helyett|instead|stattdessen|something else|what else|was anderes|altceva)\b/.test(
+    /\b(helyette|helyett|instead|stattdessen|something else|what else|was anderes|altceva|in loc)\b/.test(
       ascii
     )
   ) {
@@ -970,6 +970,25 @@ async function loadChatSearchHits(
  * ha nincs kulcsszavas találat, a találat hiánycikk, a népszerű darabok csak
  * külön jelölt ALTERNATÍVÁK lehetnek.
  */
+function uniqueProductIds(ids: string[]): string[] {
+  return [...new Set(ids.map((id) => id.trim()).filter(Boolean))]
+}
+
+/** „helyette / instead”: a korábban ajánlott kártyák ne jöjjenek vissza. */
+export function shouldExcludePriorChatRecommendations(
+  message: string,
+  priorUserMessages: string[] = [],
+  priorProductIds: string[] = []
+): boolean {
+  if (uniqueProductIds(priorProductIds).length === 0) return false
+  if (isNonProductChatQuestion(message)) return false
+  if (isPriorRecommendationCartRequest(message) || isReferringToPriorProductRecommendation(message)) {
+    return false
+  }
+  if (!priorLooksLikeGiftOrProduct(priorUserMessages)) return false
+  return isFollowUpRecommendationQuery(message) || isBareInsteadFollowUp(message)
+}
+
 export async function searchProductsForChat(
   message: string,
   options: {
@@ -977,15 +996,25 @@ export async function searchProductsForChat(
     excludeProductIds?: string[]
     locale?: Locale
     priorUserMessages?: string[]
+    priorProductIds?: string[]
   } = {}
 ): Promise<ChatProductSearchResult> {
   const take = Math.min(
     Math.max(options.limit ?? CHAT_PRODUCT_RECOMMENDATION_LIMIT, 1),
     CHAT_PRODUCT_RECOMMENDATION_LIMIT
   )
-  const excludeProductIds = options.excludeProductIds ?? []
-  const locale = options.locale ?? DEFAULT_LOCALE
   const priorUserMessages = (options.priorUserMessages ?? []).map((m) => m.trim()).filter(Boolean).slice(-2)
+  const priorProductIds = uniqueProductIds(options.priorProductIds ?? []).slice(
+    0,
+    CHAT_PRODUCT_RECOMMENDATION_LIMIT
+  )
+  const excludeProductIds = uniqueProductIds([
+    ...(options.excludeProductIds ?? []),
+    ...(shouldExcludePriorChatRecommendations(message, priorUserMessages, priorProductIds)
+      ? priorProductIds
+      : []),
+  ])
+  const locale = options.locale ?? DEFAULT_LOCALE
 
   if (isNonProductChatQuestion(message)) return emptySearchResult()
 
@@ -1036,6 +1065,33 @@ export async function searchProductsForChat(
 
   const browse = await loadChatSearchHits([], take, excludeProductIds, locale)
   return resultFromHits(browse, true)
+}
+
+/** Aktív katalógusnevek a válaszellenőrzéshez (más termék kiszűrése). */
+export async function loadActiveChatCatalogNames(
+  locale: Locale = DEFAULT_LOCALE
+): Promise<string[]> {
+  if (isDbConfigured()) {
+    try {
+      const rows = await prisma.product.findMany({
+        where: { active: true, archived: false },
+        select: { name: true, nameEn: true, nameDe: true, nameRo: true, slug: true, id: true },
+      })
+      return [...new Set(rows.map((row) => localizedCatalogName(row, locale)).filter(Boolean))]
+    } catch {
+      // memória / mock katalógus
+    }
+  }
+
+  const all = await getAllProductsAsync()
+  return [
+    ...new Set(
+      all
+        .filter((p) => p.active !== false && p.archived !== true)
+        .map((p) => localizedCatalogName(p, locale))
+        .filter(Boolean)
+    ),
+  ]
 }
 
 /** Nyilvános katalógusban ellenőrzött, aktív termékek (chat válaszhoz). */

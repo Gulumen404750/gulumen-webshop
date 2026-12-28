@@ -7,6 +7,63 @@ import ro from '@/i18n/translations/ro.json'
 
 const CATALOG: Product[] = [
   {
+    id: 'p-hook',
+    name: 'Asztalra akasztható kulcskampó-készlet',
+    nameEn: 'Table hook set',
+    nameDe: 'Tischhaken-Set',
+    nameRo: 'Set carlige de masa',
+    slug: 'kulcskampo-keszlet',
+    priceHuf: 2490,
+    priceEur: 6,
+    condition: 'Új',
+    category: '3d-otthon',
+    image: '/img/hook.jpg',
+    images: ['/img/hook.jpg'],
+    stock: 7,
+    description: 'Kulcskampó.',
+    active: true,
+    archived: false,
+    likesCount: 20,
+  },
+  {
+    id: 'p-tissue',
+    name: 'Voronoj-mintás zsebkendőtartó',
+    nameEn: 'Voronoi tissue holder',
+    nameDe: 'Voronoi-Taschentuchhalter',
+    nameRo: 'Suport servetele Voronoi',
+    slug: 'voronoj-zsebkendotarto',
+    priceHuf: 1990,
+    priceEur: 5,
+    condition: 'Új',
+    category: '3d-lakasdekor',
+    image: '/img/tissue.jpg',
+    images: ['/img/tissue.jpg'],
+    stock: 5,
+    description: 'Zsebkendőtartó.',
+    active: true,
+    archived: false,
+    likesCount: 18,
+  },
+  {
+    id: 'p-plant',
+    name: 'Akváriumi növénytartó peremre',
+    nameEn: 'Aquarium plant holder',
+    nameDe: 'Aquarium-Pflanzenhalter',
+    nameRo: 'Suport plante acvariu',
+    slug: 'akvariumi-novenytarto',
+    priceHuf: 1590,
+    priceEur: 4,
+    condition: 'Új',
+    category: '3d-otthon',
+    image: '/img/plant.jpg',
+    images: ['/img/plant.jpg'],
+    stock: 6,
+    description: 'Növénytartó.',
+    active: true,
+    archived: false,
+    likesCount: 16,
+  },
+  {
     id: 'p-lamp',
     name: 'Asztali lámpa',
     nameEn: 'Desk lamp',
@@ -197,26 +254,42 @@ describe('chat ajándékajánlás AI kulcs nélkül', () => {
     expectRealCatalogCards(first.products)
     expect(first.missingExactMatch).toBe(false)
 
-    const second = await postChat('Mit tudsz adni ehljettte', 'hu', [
-      { role: 'user', text: 'Kéne egy ajándék az aszon szulinapjara' },
-      { role: 'assistant', text: first.text },
-    ])
+    const second = await postChat(
+      'Mit tudsz adni ehljettte',
+      'hu',
+      [
+        { role: 'user', text: 'Kéne egy ajándék az aszon szulinapjara' },
+        { role: 'assistant', text: first.text },
+      ],
+      first.productIds ?? []
+    )
     expect(second.status).toBe(200)
     expect(second.text).not.toBe(hu.ai.missingProduct)
     expectRealCatalogCards(second.products)
     expect(second.text).toMatch(/kinek|keret/i)
+    expect(second.productIds).not.toEqual(first.productIds)
+    expect(second.products?.every((p) => !(first.productIds ?? []).includes(p.id))).toBe(true)
+    for (const product of second.products ?? []) {
+      expect(second.text).toContain(product.name)
+    }
   })
 
   it('ékezet nélküli bejelentett üzenetek is ajánlást adnak', async () => {
     const first = await postChat('Kene egy ajandek az aszon szulinapjara', 'hu')
     expect(first.text).not.toBe(hu.ai.missingProduct)
     expectRealCatalogCards(first.products)
-    const second = await postChat('Mit tudsz adni ehljettte', 'hu', [
-      { role: 'user', text: 'Kene egy ajandek az aszon szulinapjara' },
-      { role: 'assistant', text: first.text },
-    ])
+    const second = await postChat(
+      'Mit tudsz adni ehljettte',
+      'hu',
+      [
+        { role: 'user', text: 'Kene egy ajandek az aszon szulinapjara' },
+        { role: 'assistant', text: first.text },
+      ],
+      first.productIds ?? []
+    )
     expect(second.text).not.toBe(hu.ai.missingProduct)
     expectRealCatalogCards(second.products)
+    expect(second.productIds).not.toEqual(first.productIds)
   })
 
   it('ajándék a feleségemnek ajánlást és rövid kérdést ad', async () => {
@@ -278,12 +351,18 @@ describe('chat ajándékajánlás AI kulcs nélkül', () => {
       expect(first.text, row.locale).not.toBe(row.missing)
       expect(first.text, row.locale).toContain(row.question)
       expectRealCatalogCards(first.products, row.locale as 'en' | 'de' | 'ro')
-      const second = await postChat(row.second, row.locale, [
-        { role: 'user', text: row.first },
-        { role: 'assistant', text: first.text },
-      ])
+      const second = await postChat(
+        row.second,
+        row.locale,
+        [
+          { role: 'user', text: row.first },
+          { role: 'assistant', text: first.text },
+        ],
+        first.productIds ?? []
+      )
       expect(second.text, row.locale).not.toBe(row.missing)
       expectRealCatalogCards(second.products, row.locale as 'en' | 'de' | 'ro')
+      expect(second.productIds, row.locale).not.toEqual(first.productIds)
     }
   })
 
@@ -400,5 +479,55 @@ describe('chat ajándékajánlás AI válasszal', () => {
     expect(reply.text).toContain('Szívesen segítek ajándékot választani')
     expect(reply.text).not.toBe(hu.ai.missingProduct)
     expectRealCatalogCards(reply.products)
+  })
+
+  it('ha az AI a kártyáktól eltérő termékeket nevez meg, a szerver a valódi neveket adja vissza', async () => {
+    runGulumenAssistantChat.mockResolvedValue({
+      ok: true,
+      text: [
+        'Helyette ezeket ajánlom:',
+        '1. Dekoratív falikép',
+        '2. Személyre szabható bögre',
+        '3. Kényelmes pléd',
+      ].join('\n'),
+      model: 'gpt-test',
+    })
+    const first = await postChat('Kéne egy ajándék az aszon szulinapjara', 'hu')
+    expectRealCatalogCards(first.products)
+    const reply = await postChat(
+      'Mit tudsz adni helyette',
+      'hu',
+      [
+        { role: 'user', text: 'Kéne egy ajándék az aszon szulinapjara' },
+        { role: 'assistant', text: first.text },
+      ],
+      first.productIds ?? []
+    )
+    expect(reply.status).toBe(200)
+    expectRealCatalogCards(reply.products)
+    expect(reply.productIds).not.toEqual(first.productIds)
+    expect(reply.text).not.toContain('Dekoratív falikép')
+    expect(reply.text).not.toContain('Személyre szabható bögre')
+    expect(reply.text).not.toContain('Kényelmes pléd')
+    for (const product of reply.products ?? []) {
+      expect(reply.text).toContain(product.name)
+    }
+    expect(reply.text).toContain(hu.ai.giftRecommend)
+  })
+
+  it('ha az AI a kártyák pontos neveit írja, a válasz megmarad', async () => {
+    const first = await postChat('Kéne egy ajándék az aszon szulinapjara', 'hu')
+    const names = (first.products ?? []).map((p) => p.name)
+    runGulumenAssistantChat.mockResolvedValue({
+      ok: true,
+      text: `Ajánlom:\n1. ${names[0]}\n2. ${names[1]}\n3. ${names[2]}\nKinek szánod?`,
+      model: 'gpt-test',
+    })
+    const reply = await postChat('Kéne egy ajándék az aszon szulinapjara', 'hu')
+    expect(reply.text).toContain(names[0])
+    expect(reply.text).toContain('Kinek szánod?')
+    expect(reply.text).not.toBe(
+      `${hu.ai.giftRecommend}\n1. ${names[0]}\n2. ${names[1]}\n3. ${names[2]}\n\n${hu.ai.giftRecommendQuestion}`
+    )
   })
 })

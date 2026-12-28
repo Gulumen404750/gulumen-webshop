@@ -47,6 +47,9 @@ describe('chat locale + missing-product wiring', () => {
     expect(chatRoute).toContain('ai.giftRecommendQuestion')
     expect(chatRoute).toContain("search.matchKind === 'alternatives'")
     expect(chatRoute).toContain('isPriorRecommendationCartRequest')
+    expect(chatRoute).toContain('enforceChatReplyProductNames')
+    expect(chatRoute).toContain('priorProductIds')
+    expect(search).toContain('shouldExcludePriorChatRecommendations')
   })
 
   it('logs missing catalog matches and shows an admin badge/filter', () => {

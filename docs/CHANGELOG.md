@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-28 (Chat: válasz csak a keresett termékneveket írhatja)
+
+- A segítség-chat válasza csak azokat a termékeket nevezheti meg, amelyeket a keresés visszaadott, és csak a katalógusbeli pontos névvel. Ha a modell más terméket listáz, a szerver a termékkártyák valódi neveiből épített rövid választ adja.
+- A „helyette / instead / stattdessen / in loc” folytatás a korábban ajánlott termékeket kihagyja, ezért nem ugyanaz a három kártya jön vissza. A lemondás és a törött csomag továbbra sem kap termékkártyát. Merge és deploy nincs.
+
 ## 2026-12-27 (Chat ajándékajánlás – saját rendelés tiltás)
 
 - A saját rendelésre utaló szavak (rendelésem, my order, lemond, módosít, számla, cancel, invoice) mindig tiltják a termékajánlást. A puszta „szeretnék / I want / I need / I would like” nem oldja fel a rendelés- vagy fizetéstiltást.

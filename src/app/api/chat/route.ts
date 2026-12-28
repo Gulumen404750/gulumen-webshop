@@ -29,8 +29,14 @@ import {
   verifyChatCatalogProductIds,
   verifyChatCatalogProducts,
   isGiftOrRecommendationQuery,
+  loadActiveChatCatalogNames,
   type ChatRecommendedProduct,
 } from '@/lib/chat-product-search'
+import {
+  buildChatReplyFromRecommendedProductNames,
+  enforceChatReplyProductNames,
+  formatChatRecommendedProductNames,
+} from '@/lib/chat-reply-product-guard'
 import {
   buildChatLanguageLock,
   resolveChatLocale,
@@ -146,6 +152,7 @@ export async function POST(request: Request) {
       excludeProductIds,
       locale,
       priorUserMessages,
+      priorProductIds,
     })
 
     if (
@@ -216,7 +223,7 @@ export async function POST(request: Request) {
           productContext,
           recommendationsContext,
           search.matchKind === 'catalog_browse' || isGiftOrRecommendationQuery(message)
-            ? 'Ha a vásárló ajándékot vagy általános ajánlást kért, ajánlj a megadott katalógustermékekből, és tegyél fel egy rövid kérdést: kinek szánja, és nagyjából milyen keretben gondolkodik. Soha ne találj ki terméket, árat vagy készletet.'
+            ? 'Ha a vásárló ajándékot vagy általános ajánlást kért, ajánlj a megadott katalógustermékekből, és tegyél fel egy rövid kérdést: kinek szánja, és nagyjából milyen keretben gondolkodik. Soha ne találj ki terméket, árat vagy készletet. Csak a listában szereplő termékeket nevezheted meg, pontos katalógusnévvel.'
             : '',
           'Az árakat a kontextusban megadott megjelenítési formában írd (HU: Ft, egyéb: €). Ha az ár euróban van, ne írj HUF-ot vagy Ft-ot.',
           languageLock,
@@ -235,7 +242,11 @@ export async function POST(request: Request) {
         ) {
           formatted =
             recommendedProducts.length > 0
-              ? `${t(getTranslations(locale), search.missingExactMatch ? 'ai.missingProductWithAlternatives' : 'ai.giftRecommend')}\n${formatFallbackProductNames(recommendedProducts)}\n\n${t(getTranslations(locale), 'ai.giftRecommendQuestion')}`
+              ? buildChatReplyFromRecommendedProductNames(
+                  recommendedProducts,
+                  locale,
+                  search.missingExactMatch
+                )
               : t(getTranslations(locale), 'ai.missingProductFollowUp')
         }
         if (assistantReplyIgnoresLocale(formatted, locale)) {
@@ -250,15 +261,25 @@ export async function POST(request: Request) {
             lastAssistantText
           )
         }
-        const escalate = /emberi ügyintéző|továbbítom|chargeback|jogi ügy/i.test(formatted)
+        const withLeadIn = withMissingProductLeadIn(
+          formatted,
+          locale,
+          search,
+          recommendedProducts,
+          lastAssistantText
+        )
+        const catalogNames =
+          recommendedProducts.length > 0 ? await loadActiveChatCatalogNames(locale) : []
+        const guarded = enforceChatReplyProductNames({
+          text: withLeadIn,
+          allowedProducts: recommendedProducts,
+          catalogNames,
+          locale,
+          missingExactMatch: search.missingExactMatch,
+        })
+        const escalate = /emberi ügyintéző|továbbítom|chargeback|jogi ügy/i.test(guarded)
         return chatJsonResponse({
-          text: withMissingProductLeadIn(
-            formatted,
-            locale,
-            search,
-            recommendedProducts,
-            lastAssistantText
-          ),
+          text: guarded,
           escalate,
           products: recommendedProducts,
           matchKind: search.matchKind,
@@ -318,10 +339,7 @@ function withMissingProductLeadIn(
 }
 
 function formatFallbackProductNames(products: ChatRecommendedProduct[]): string {
-  return products
-    .slice(0, 3)
-    .map((p, i) => `${i + 1}. ${p.name}`)
-    .join('\n')
+  return formatChatRecommendedProductNames(products)
 }
 
 function assistantAlreadyUsedMissingProduct(lastAssistantText: string, locale: Locale): boolean {
