@@ -59,26 +59,77 @@ export async function uploadBytesToBunny(
   return cleanCdnUrl(`${getCdnBaseUrl()}/${storagePath}`)
 }
 
+/** Teljes storage path a zone-on belül (pl. 3d-termekek/iroda/foto-w800.webp). */
+export async function uploadBytesToBunnyStoragePath(
+  storagePath: string,
+  body: Buffer,
+  contentType: string
+): Promise<string> {
+  const zone = process.env.BUNNY_STORAGE_ZONE!.trim()
+  const apiKey = process.env.BUNNY_STORAGE_API_KEY!.trim()
+  const region = (process.env.BUNNY_STORAGE_REGION || '').trim()
+  const storageHost = region
+    ? `${region.replace(/\.$/, '')}.storage.bunnycdn.com`
+    : 'storage.bunnycdn.com'
+  const cleanedPath = storagePath.replace(/^\/+|\/+$/g, '')
+  if (!cleanedPath || cleanedPath.includes('..')) {
+    throw new Error('Érvénytelen Bunny storage path')
+  }
+  const putUrl = `https://${storageHost}/${zone}/${cleanedPath}`
+
+  const res = await fetch(putUrl, {
+    method: 'PUT',
+    headers: {
+      AccessKey: apiKey,
+      'Content-Type': contentType,
+    },
+    body: new Uint8Array(body),
+  })
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => '')
+    throw new Error(`Bunny feltöltés sikertelen (${res.status}): ${text || res.statusText}`)
+  }
+
+  return cleanCdnUrl(`${getCdnBaseUrl()}/${cleanedPath}`)
+}
+
 export async function persistOptimizedWebp(
   filename: string,
   body: Buffer,
-  options: { allowLocalFallback?: boolean } = {}
+  options: { allowLocalFallback?: boolean; withDisplayVariants?: boolean } = {}
 ): Promise<{ url: string; storage: 'bunny' | 'local' }> {
+  const withDisplayVariants = options.withDisplayVariants !== false
+  let stored: { url: string; storage: 'bunny' | 'local' }
+
   if (isBunnyUploadConfigured()) {
     const url = await uploadWebpToBunny(filename, body)
-    return { url, storage: 'bunny' }
+    stored = { url, storage: 'bunny' }
+  } else {
+    const allowLocal = options.allowLocalFallback ?? process.env.NODE_ENV !== 'production'
+    if (!allowLocal) {
+      throw new Error(
+        'A külső kép CDN-re mentéséhez a Bunny Storage nincs beállítva (BUNNY_STORAGE_ZONE / BUNNY_STORAGE_API_KEY).'
+      )
+    }
+
+    const dir = path.join(process.cwd(), UPLOAD_DIR)
+    const filepath = path.join(dir, filename)
+    await mkdir(dir, { recursive: true })
+    await writeFile(filepath, body)
+    stored = { url: cleanCdnUrl(`/uploads/${filename}`), storage: 'local' }
   }
 
-  const allowLocal = options.allowLocalFallback ?? process.env.NODE_ENV !== 'production'
-  if (!allowLocal) {
-    throw new Error(
-      'A külső kép CDN-re mentéséhez a Bunny Storage nincs beállítva (BUNNY_STORAGE_ZONE / BUNNY_STORAGE_API_KEY).'
-    )
+  if (withDisplayVariants) {
+    try {
+      const { persistProductImageVariants } = await import('@/lib/product-image-variant-store')
+      await persistProductImageVariants(filename, body, {
+        allowLocalFallback: options.allowLocalFallback,
+      })
+    } catch (err) {
+      console.error('Product image variant persist failed; original kept:', err)
+    }
   }
 
-  const dir = path.join(process.cwd(), UPLOAD_DIR)
-  const filepath = path.join(dir, filename)
-  await mkdir(dir, { recursive: true })
-  await writeFile(filepath, body)
-  return { url: cleanCdnUrl(`/uploads/${filename}`), storage: 'local' }
+  return stored
 }

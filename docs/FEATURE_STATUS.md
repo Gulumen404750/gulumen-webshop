@@ -8,7 +8,8 @@ Utolsó frissítés: 2026-12-27
 | Funkció | Státusz | Hivatkozás |
 |---------|---------|------------|
 | Termékkatalógus | COMPLETE | `GET /api/products`, `/termekek` |
-| Termékoldal / galéria / 3D | PARTIAL | `/termek/[slug]`, `ProductPageContent.tsx`; név: `getProductName` (`nameEn`/`nameDe`/`nameRo`) |
+| Shop kártyakép srcset / méretváltozat | PARTIAL | `product-image-variants.ts`; változatok feltöltéskor; backfill dry-run; éles Bunny pótlás nincs |
+| Termékoldal / galéria / 3D | PARTIAL | `/termek/[slug]`, `ProductPageContent.tsx`; 360 előtöltés után indul; név: `getProductName` (`nameEn`/`nameDe`/`nameRo`) |
 | Visszaküldés / főoldali bizalom | PARTIAL | `/visszakuldes` 3D szöveg; főoldali nem ellenőrzött vélemények rejtve |
 | 3D anyag + szín kosár | UNVERIFIED E2E | `cart-line.ts`, `AHOL_TARTUNK_2026_02.md` |
 | Kosár | COMPLETE | `CartContext`, `gulumen-cart` |

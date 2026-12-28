@@ -9,7 +9,7 @@ describe('ProductGlbSpin wiring', () => {
 
   it('cards stay static cover; product page loads unified 360° media', () => {
     expect(card).toContain('aspect-[3/4]')
-    expect(card).toContain('cdnCardUrl')
+    expect(card).toContain('buildProductCardImageSources')
     expect(card).not.toContain('ProductInteractiveMedia')
     expect(card).not.toContain('ProductSpinVideo')
     expect(page).toContain('ProductInteractiveMedia')

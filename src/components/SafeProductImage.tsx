@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { PLACEHOLDER_IMAGE, resolveImageUrl } from '@/lib/cdn'
 
@@ -15,6 +15,9 @@ type Props = {
   width?: number
   height?: number
   sizes?: string
+  srcSet?: string
+  /** Ha a src / srcset 404, erre vált (általában az eredeti Bunny fájl). */
+  fallbackSrc?: string
   priority?: boolean
   /** Ha true, mindig natív <img> (külső CDN / uploads). */
   preferNative?: boolean
@@ -23,6 +26,8 @@ type Props = {
    * CDN URL-eknél is engedélyezi az optimalizálást.
    */
   optimize?: boolean
+  /** Halvány háttér, amíg a kép be nem tölt. */
+  placeholder?: boolean
 }
 
 function isRemoteCdnUrl(url: string): boolean {
@@ -66,43 +71,91 @@ export function SafeProductImage({
   width,
   height,
   sizes,
+  srcSet,
+  fallbackSrc,
   priority,
   preferNative,
   optimize,
+  placeholder,
 }: Props) {
   const resolved = resolveImageUrl(src)
+  const resolvedFallback = fallbackSrc ? resolveImageUrl(fallbackSrc) : ''
   const [failed, setFailed] = useState(false)
-  const displaySrc = failed ? PLACEHOLDER_IMAGE : resolved
+  const [usedFallback, setUsedFallback] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+
+  useEffect(() => {
+    setFailed(false)
+    setUsedFallback(false)
+    setLoaded(false)
+  }, [resolved, srcSet, resolvedFallback])
+
+  const displaySrc = failed
+    ? PLACEHOLDER_IMAGE
+    : usedFallback && resolvedFallback
+      ? resolvedFallback
+      : resolved
+  const displaySrcSet = !failed && !usedFallback ? srcSet : undefined
   const fitClass = fit === 'contain' ? 'object-contain' : 'object-cover'
   const useNative =
-    !optimize && (preferNative || shouldUseNativeImg(displaySrc, optimize) || failed)
+    Boolean(displaySrcSet) ||
+    preferNative ||
+    (!optimize && (shouldUseNativeImg(displaySrc, optimize) || failed))
+
+  const handleError = () => {
+    if (!usedFallback && resolvedFallback && resolvedFallback !== displaySrc) {
+      setUsedFallback(true)
+      setLoaded(false)
+      return
+    }
+    if (!usedFallback && displaySrcSet && resolvedFallback) {
+      setUsedFallback(true)
+      setLoaded(false)
+      return
+    }
+    if (!failed) setFailed(true)
+  }
+
+  const placeholderNode =
+    placeholder && !loaded && !failed ? (
+      <span
+        aria-hidden
+        className="absolute inset-0 bg-[var(--border)]/70 animate-pulse pointer-events-none"
+      />
+    ) : null
 
   if (useNative) {
     const nativeLoading = priority ? 'eager' : 'lazy'
     const nativeFetchPriority = priority ? 'high' : 'auto'
     if (fill) {
       return (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={displaySrc}
-          alt={alt}
-          width={width ?? 800}
-          height={height ?? 800}
-          className={`absolute inset-0 w-full h-full max-w-full ${fitClass} ${className}`}
-          referrerPolicy="no-referrer"
-          loading={nativeLoading}
-          fetchPriority={nativeFetchPriority}
-          decoding={priority ? 'sync' : 'async'}
-          onError={() => {
-            if (!failed) setFailed(true)
-          }}
-        />
+        <>
+          {placeholderNode}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={displaySrc}
+            srcSet={displaySrcSet}
+            sizes={displaySrcSet ? sizes : undefined}
+            alt={alt}
+            width={width ?? 800}
+            height={height ?? 800}
+            className={`absolute inset-0 w-full h-full max-w-full ${fitClass} ${className}`}
+            referrerPolicy="no-referrer"
+            loading={nativeLoading}
+            fetchPriority={nativeFetchPriority}
+            decoding={priority ? 'sync' : 'async'}
+            onLoad={() => setLoaded(true)}
+            onError={handleError}
+          />
+        </>
       )
     }
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={displaySrc}
+        srcSet={displaySrcSet}
+        sizes={displaySrcSet ? sizes : undefined}
         alt={alt}
         width={width}
         height={height}
@@ -111,9 +164,8 @@ export function SafeProductImage({
         loading={nativeLoading}
         fetchPriority={nativeFetchPriority}
         decoding={priority ? 'sync' : 'async'}
-        onError={() => {
-          if (!failed) setFailed(true)
-        }}
+        onLoad={() => setLoaded(true)}
+        onError={handleError}
       />
     )
   }

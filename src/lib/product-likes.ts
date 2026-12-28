@@ -109,6 +109,8 @@ function fileToggleLike(
 }
 
 
+const LIKEABLE_TYPES = new Set(['stock', 'sourcing_deal'])
+
 /** Nyilvános: termékre vonatkozó like-ok száma. */
 export async function getLikesCount(productId: string): Promise<number> {
   if (isDbConfigured()) {
@@ -119,6 +121,58 @@ export async function getLikesCount(productId: string): Promise<number> {
     return product?.likesCount ?? 0
   }
   return fileGetLikesCount(productId)
+}
+
+/** Lista: az összes kért termék like-száma egy lekérdezésben. Ismeretlen id → 0. */
+export async function getLikesCounts(productIds: string[]): Promise<Record<string, number>> {
+  const ids = [...new Set(productIds)]
+  const counts: Record<string, number> = {}
+  for (const id of ids) counts[id] = 0
+  if (ids.length === 0) return counts
+
+  if (isDbConfigured()) {
+    const rows = await prisma.product.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, likesCount: true, type: true },
+    })
+    for (const row of rows) {
+      counts[row.id] = LIKEABLE_TYPES.has(row.type) ? row.likesCount : 0
+    }
+    return counts
+  }
+
+  const records = loadRecords()
+  for (const id of ids) {
+    counts[id] = records.filter((r) => r.productId === id).length
+  }
+  return counts
+}
+
+/** A megadott termékek közül melyeket kedveli a user. Dismisselt ID kimarad. */
+export async function getLikedIdsAmong(
+  productIds: string[],
+  userId: string,
+  email?: string
+): Promise<string[]> {
+  if (productIds.length === 0) return []
+  const wanted = new Set(productIds)
+  if (isDbConfigured()) {
+    const [rows, dismissed] = await Promise.all([
+      prisma.productLike.findMany({
+        where: { userId, productId: { in: productIds } },
+        select: { productId: true },
+      }),
+      prisma.productDismiss.findMany({
+        where: { userId, productId: { in: productIds } },
+        select: { productId: true },
+      }),
+    ])
+    const blocked = new Set(dismissed.map((d) => d.productId))
+    return rows.map((r) => r.productId).filter((id) => wanted.has(id) && !blocked.has(id))
+  }
+  const { getDismissedProductIdsByUser } = await import('@/lib/product-dismiss')
+  const blocked = new Set(await getDismissedProductIdsByUser(userId))
+  return fileGetLikedProductIdsByUser(userId, email).filter((id) => wanted.has(id) && !blocked.has(id))
 }
 
 /** User ezt a terméket kedveli-e (privát állapot). */

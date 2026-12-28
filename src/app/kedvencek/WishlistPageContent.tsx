@@ -81,7 +81,7 @@ export function WishlistPageContent() {
                   <ProductStaggerItem key={id} index={i}>
                     <ProductCard
                       product={product}
-                      priority={i < 4}
+                      priority={i < 2}
                       wishlistAvailability={avail === 'unavailable' ? 'unavailable' : undefined}
                     />
                   </ProductStaggerItem>

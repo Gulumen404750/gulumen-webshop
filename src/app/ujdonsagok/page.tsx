@@ -30,7 +30,7 @@ export default async function NewPage() {
       <div className="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {newProducts.map((p, i) => (
           <ProductStaggerItem key={p.id} index={i}>
-            <ProductCard product={p} priority={i < 4} />
+            <ProductCard product={p} priority={i < 2} />
           </ProductStaggerItem>
         ))}
       </div>

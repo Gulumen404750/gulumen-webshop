@@ -988,8 +988,14 @@
 }
 
 .product-stagger-item {
-  animation: product-stagger-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--stagger-i, 0) * 55ms);
+  animation: product-stagger-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--stagger-i, 0) * 18ms);
+}
+
+.product-stagger-item--instant {
+  animation: none;
+  opacity: 1;
+  transform: none;
 }
 
 /*
