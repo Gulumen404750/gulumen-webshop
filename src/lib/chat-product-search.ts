@@ -1224,11 +1224,10 @@ A válaszod ALATT a chat felületen AUTOMATIKUSAN megjelennek a termékkártyák
 
 KÖTELEZŐ a vásárló nyelvén (lásd LANGUAGE LOCK):
 - Először mondd ki: sajnos pontosan ilyen terméket most nem találtál a kínálatunkban.
-- Csak ezután ajánld a listát, és KÖTELEZŐEN jelezd, hogy ezek ALTERNATÍVÁK / hozzá illő termékek, mert a keresett árucikk jelenleg nem elérhető.
+- KÖTELEZŐEN jelezd, hogy a kártyákon látható darabok ALTERNATÍVÁK / hozzá illő termékek, mert a keresett árucikk jelenleg nem elérhető.
 - NE állítsd be úgy, mintha ezek lennének, amit a vásárló eredetileg kért.
-- Pontosan ezt a ${products.length} terméket említsd, a KATALÓGUSBELI PONTOS NÉVVEL.
+- Csak egy rövid bevezetőt és legfeljebb egy kérdést írj. Terméknevet, listát, félkövér vagy idézett nevet NE írj: a listát a szerver írja a kártyákból.
 - Ne találj ki más nevet (pl. „kényelmes párna”, „otthoni dekoráció” tilos, ha nincs ilyen a listában).
-- A számozott listád hossza = ${products.length}. Minden tétel ÚJ SORON, 2–4 barátságos emojival.
 
 ${lines}
 `.trim()
@@ -1257,6 +1256,21 @@ export function buildRecommendedProductsChatBlock(
       ? 'Ezek népszerű / általános ötletek (nem egy konkrét cikkszám keresése). Ha a vásárló ajándékot vagy ajánlást kért, tegyél fel EGY rövid kérdést: kinek szánja, és nagyjából milyen keretben gondolkodik.'
       : `A katalógusból ezek a releváns termékek jöttek ki (${products.length} db).`
 
+  if (matchKind === 'catalog_browse') {
+    return `
+[AJÁNLOTT TERMÉKEK A VÁSÁRLÓ KERESÉSÉHEZ]
+${browseNote} A válaszod ALATT a chat felületen AUTOMATIKUSAN megjelennek az interaktív termékkártyák MINDEN lentebb listázott termékhez.
+SOHA ne mondd, hogy „nem tudok termékeket mutatni”.
+KÖTELEZŐ:
+- Csak egy rövid bevezető mondatot és egy kérdést írj.
+- Terméknevet, számozott listát, félkövér szöveget vagy idézett nevet NE írj: a terméklistát a szerver írja a kártyákból.
+- Ne találj ki terméket, árat vagy készletet.
+- Árat csak akkor említs, ha a vásárló rákérdez; akkor a fenti megjelenítési formát használd.${euroOnly ? ' NE írj HUF-ot vagy Ft-ot.' : ''}
+
+${lines}
+`.trim()
+  }
+
   return `
 [AJÁNLOTT TERMÉKEK A VÁSÁRLÓ KERESÉSÉHEZ]
 ${browseNote} A válaszod ALATT a chat felületen AUTOMATIKUSAN megjelennek az interaktív termékkártyák MINDEN lentebb listázott termékhez.
@@ -1264,6 +1278,7 @@ SOHA ne mondd, hogy „nem tudok termékeket mutatni”.
 KÖTELEZŐ:
 - Pontosan ezt a ${products.length} terméket említsd meg, a KATALÓGUSBELI PONTOS NÉVVEL (ahogy alább szerepel).
 - Ne találj ki más nevet (pl. „kényelmes párna”, „otthoni dekoráció” tilos, ha nincs ilyen a listában).
+- A listán kívüli katalógustermék pontos nevét ne írd a válaszba.
 - A számozott listád hossza = ${products.length} (minden ajánlott termékhez egy tétel és egy kártya).
 - Minden tétel ÚJ SORON, üres sorral elválasztva, 2–4 barátságos emojival (🎁 ✨ 🏠 💚).
 - Árat a fenti megjelenítési formában írd a vásárlónak.${euroOnly ? ' NE írj HUF-ot vagy Ft-ot.' : ''}

@@ -139,6 +139,25 @@ const CATALOG: Product[] = [
     archived: false,
     likesCount: 2,
   },
+  {
+    id: 'p-wallart',
+    name: 'Dekoratív falikép',
+    nameEn: 'Decorative wall art',
+    nameDe: 'Dekoratives Wandbild',
+    nameRo: 'Tablou decorativ',
+    slug: 'dekorativ-falikep',
+    priceHuf: 2190,
+    priceEur: 6,
+    condition: 'Új',
+    category: '3d-lakasdekor',
+    image: '/img/wallart.jpg',
+    images: ['/img/wallart.jpg'],
+    stock: 3,
+    description: 'Fali dekor.',
+    active: true,
+    archived: false,
+    likesCount: 1,
+  },
 ]
 
 const runGulumenAssistantChat = vi.fn()
@@ -512,10 +531,11 @@ describe('chat ajándékajánlás AI válasszal', () => {
     for (const product of reply.products ?? []) {
       expect(reply.text).toContain(product.name)
     }
-    expect(reply.text).toContain(hu.ai.giftRecommend)
+    expect(reply.text).toContain('Helyette ezeket ajánlom:')
+    expect(reply.text).toContain(hu.ai.giftRecommendQuestion)
   })
 
-  it('ha az AI a kártyák pontos neveit írja, a válasz megmarad', async () => {
+  it('ajándékkérésnél a szerver írja a kártyák listáját, a tiszta kérdés megmaradhat', async () => {
     const first = await postChat('Kéne egy ajándék az aszon szulinapjara', 'hu')
     const names = (first.products ?? []).map((p) => p.name)
     runGulumenAssistantChat.mockResolvedValue({
@@ -524,10 +544,70 @@ describe('chat ajándékajánlás AI válasszal', () => {
       model: 'gpt-test',
     })
     const reply = await postChat('Kéne egy ajándék az aszon szulinapjara', 'hu')
-    expect(reply.text).toContain(names[0])
+    expect(reply.text).toContain('Ajánlom:')
     expect(reply.text).toContain('Kinek szánod?')
-    expect(reply.text).not.toBe(
-      `${hu.ai.giftRecommend}\n1. ${names[0]}\n2. ${names[1]}\n3. ${names[2]}\n\n${hu.ai.giftRecommendQuestion}`
-    )
+    for (const name of names) {
+      expect(reply.text).toContain(name)
+    }
+    expect(reply.text).toContain(`1. ${names[0]}`)
+  })
+
+  it('ajándékkérésnél a folyó szövegben kitalált név nem marad meg', async () => {
+    runGulumenAssistantChat.mockResolvedValue({
+      ok: true,
+      text: 'Ajánlom a Dekoratív faliképet, mert jól mutat a nappaliban.',
+      model: 'gpt-test',
+    })
+    const reply = await postChat('Kéne egy ajándék az aszon szulinapjara', 'hu')
+    expectRealCatalogCards(reply.products)
+    expect(reply.text).not.toContain('Dekoratív falikép')
+    for (const product of reply.products ?? []) {
+      expect(reply.text).toContain(product.name)
+    }
+  })
+
+  it('lámpakeresésnél a szállítási listás válasz megmarad', async () => {
+    const text = [
+      'Az Asztali lámpa jó választás olvasáshoz.',
+      'Szállítási lehetőségek:',
+      '- FOXPOST',
+      '- GLS',
+      '- MPL',
+    ].join('\n')
+    runGulumenAssistantChat.mockResolvedValue({
+      ok: true,
+      text,
+      model: 'gpt-test',
+    })
+    const reply = await postChat('lámpát keresek', 'hu')
+    expect(reply.products?.some((p) => p.id === 'p-lamp')).toBe(true)
+    expect(reply.text).toContain('Az Asztali lámpa jó választás olvasáshoz.')
+    expect(reply.text).toContain('FOXPOST')
+    expect(reply.text).toContain('GLS')
+  })
+
+  it('a Kosárba teszem gombra utaló válasz megmarad', async () => {
+    const text = 'Ha szeretnéd, kattints a „Kosárba teszem” gombra.'
+    runGulumenAssistantChat.mockResolvedValue({
+      ok: true,
+      text,
+      model: 'gpt-test',
+    })
+    const reply = await postChat('lámpát keresek', 'hu')
+    expect(reply.text).toContain('kattints a „Kosárba teszem” gombra')
+  })
+
+  it('az angol lámpás válasz megmarad', async () => {
+    const text =
+      "If you're looking for a lamp, the Desk lamp is a simple choice for a desk. You can open the card below for details."
+    runGulumenAssistantChat.mockResolvedValue({
+      ok: true,
+      text,
+      model: 'gpt-test',
+    })
+    const reply = await postChat('I would like to order a lamp', 'en')
+    expect(reply.text.startsWith("If you're looking for a lamp")).toBe(true)
+    expect(reply.text).toContain('Desk lamp')
+    expect(reply.text).not.toBe(en.ai.giftRecommend)
   })
 })

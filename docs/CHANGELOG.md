@@ -4,7 +4,8 @@ Formátum: dátum – rövid leírás.
 
 ## 2026-12-28 (Chat: válasz csak a keresett termékneveket írhatja)
 
-- A segítség-chat válasza csak azokat a termékeket nevezheti meg, amelyeket a keresés visszaadott, és csak a katalógusbeli pontos névvel. Ha a modell más terméket listáz, a szerver a termékkártyák valódi neveiből épített rövid választ adja.
+- Ajándék, „helyette”, böngészés és hiányzó pontos találat esetén a szerver írja a termékkártyák listáját. A modell csak tiszta bevezetőt és kérdést adhat; lista, félkövér vagy idézett név esetén rögzített bevezető megy.
+- Egyéb kérdésnél a válasz megmarad. Csere csak akkor történik, ha a szöveg egy csatolt kártyán kívüli katalógustermék pontos nevét tartalmazza. A kötőjeles név (pl. „Szalvéta tartó – körök”), a szállítási lista és a „Kosárba teszem” gomb nem számít idegen terméknek.
 - A „helyette / instead / stattdessen / in loc” folytatás a korábban ajánlott termékeket kihagyja, ezért nem ugyanaz a három kártya jön vissza. A lemondás és a törött csomag továbbra sem kap termékkártyát. Merge és deploy nincs.
 
 ## 2026-12-27 (Chat ajándékajánlás – saját rendelés tiltás)

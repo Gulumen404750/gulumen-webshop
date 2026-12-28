@@ -12,7 +12,7 @@
 
 **Dátum:** 2026-12-28
 
-**2026-12-28:** Chat: a válasz csak a keresés által visszaadott termékeket nevezheti meg, pontos névvel; ha a modell más nevet ír, a szerver a kártyák neveiből épít rövid választ. A „helyette” más termékeket ad, nem ugyanazt a hármat. Ág: `cursor/chat-reply-product-names-3bf3`. Merge és deploy nincs.
+**2026-12-28:** Chat: ajánláskérésnél a szerver írja a kártyák terméklistáját; egyéb kérdésnél a válasz megmarad, kivéve ha idegen katalógustermék pontos neve szerepel. A „helyette” más termékeket ad, nem ugyanazt a hármat. Ág: `cursor/chat-reply-product-names-3bf3`. Merge és deploy nincs.
 
 **2026-12-27:** Chat ajándékajánlás: a saját rendelés / számla / lemondás mindig tilt; a „szeretnék / I want / I need” önmagában nem oldja fel a tiltást; az „order a” vásárlási szándék marad. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.
 

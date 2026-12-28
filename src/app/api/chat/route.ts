@@ -36,6 +36,7 @@ import {
   buildChatReplyFromRecommendedProductNames,
   enforceChatReplyProductNames,
   formatChatRecommendedProductNames,
+  isChatRecommendationTurn,
 } from '@/lib/chat-reply-product-guard'
 import {
   buildChatLanguageLock,
@@ -222,8 +223,12 @@ export async function POST(request: Request) {
           visitorNameContext,
           productContext,
           recommendationsContext,
-          search.matchKind === 'catalog_browse' || isGiftOrRecommendationQuery(message)
-            ? 'Ha a vásárló ajándékot vagy általános ajánlást kért, ajánlj a megadott katalógustermékekből, és tegyél fel egy rövid kérdést: kinek szánja, és nagyjából milyen keretben gondolkodik. Soha ne találj ki terméket, árat vagy készletet. Csak a listában szereplő termékeket nevezheted meg, pontos katalógusnévvel.'
+          isChatRecommendationTurn({
+            matchKind: search.matchKind,
+            missingExactMatch: search.missingExactMatch,
+            giftOrRecommendationQuery: isGiftOrRecommendationQuery(message),
+          })
+            ? 'Ha a vásárló ajándékot, helyette-folytatást vagy általános ajánlást kért, vagy nincs pontos találat: csak egy rövid bevezető mondatot és egy kérdést írj. Ne nevezz meg terméket, ne írj listát, félkövér szöveget vagy idézett nevet. A terméklistát a szerver írja a csatolt kártyákból. Soha ne találj ki terméket, árat vagy készletet.'
             : '',
           'Az árakat a kontextusban megadott megjelenítési formában írd (HU: Ft, egyéb: €). Ha az ár euróban van, ne írj HUF-ot vagy Ft-ot.',
           languageLock,
@@ -270,12 +275,18 @@ export async function POST(request: Request) {
         )
         const catalogNames =
           recommendedProducts.length > 0 ? await loadActiveChatCatalogNames(locale) : []
+        const recommendationRequest = isChatRecommendationTurn({
+          matchKind: search.matchKind,
+          missingExactMatch: search.missingExactMatch,
+          giftOrRecommendationQuery: isGiftOrRecommendationQuery(message),
+        })
         const guarded = enforceChatReplyProductNames({
           text: withLeadIn,
           allowedProducts: recommendedProducts,
           catalogNames,
           locale,
           missingExactMatch: search.missingExactMatch,
+          recommendationRequest,
         })
         const escalate = /emberi ügyintéző|továbbítom|chargeback|jogi ügy/i.test(guarded)
         return chatJsonResponse({

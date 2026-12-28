@@ -1,7 +1,8 @@
 /**
- * A chatválasz csak a keresés által visszaadott termékeket nevezheti meg,
- * és csak a katalógusbeli pontos névvel. Ha a modell más terméket listáz,
- * a szerver a kártyák valódi neveiből épített rövid választ adja vissza.
+ * Ajánláskérésnél a szerver írja a termékkártyák listáját.
+ * A modell csak bevezetőt és kérdést adhat, terméknév nélkül.
+ * Egyéb kérdésnél a válasz megmarad; csere csak akkor kell,
+ * ha a szöveg egy csatolt kártyán kívüli katalógustermék pontos nevét tartalmazza.
  */
 
 import { getTranslations, t } from '@/i18n/translations'
@@ -10,26 +11,15 @@ import type { ChatRecommendedProduct } from '@/lib/chat-product-search'
 
 const MIN_CATALOG_NAME_LENGTH = 4
 
-function stripListDecorations(value: string): string {
-  return value
-    .replace(/\*\*/g, '')
-    .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ' ')
-    .replace(/[\u2600-\u27BF]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
 function isNameChar(ch: string): boolean {
   return /[0-9A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüűÄÖÜäöüßȘȚĂÂÎșțăâî-]/.test(ch)
 }
 
-function listedProductHead(value: string): string {
-  const cleaned = stripListDecorations(value)
-  const withoutPrice = cleaned.replace(/\s+\d[\d\s.,]*\s*(Ft|HUF|€|EUR)\b.*$/i, '')
-  return withoutPrice.split(/\s+[–—-]\s+/)[0]?.trim() ?? withoutPrice.trim()
+function allowedNameList(products: Array<{ name: string }>): string[] {
+  return [...new Set(products.map((p) => p.name.trim()).filter(Boolean))]
 }
 
-function findNameSpans(text: string, name: string): Array<{ start: number; end: number }> {
+function findExactNameSpans(text: string, name: string): Array<{ start: number; end: number }> {
   const trimmed = name.trim()
   if (trimmed.length < MIN_CATALOG_NAME_LENGTH) return []
   const hay = text.toLowerCase()
@@ -56,68 +46,108 @@ function spanCoveredByAllowed(
   return allowedSpans.some((allowed) => span.start >= allowed.start && span.end <= allowed.end)
 }
 
-function allowedNameList(products: Array<{ name: string }>): string[] {
-  return [...new Set(products.map((p) => p.name.trim()).filter(Boolean))]
+function catalogNameList(catalogNames: string[], allowedNames: string[]): string[] {
+  return [...new Set([...catalogNames, ...allowedNames].map((n) => n.trim()).filter(Boolean))]
 }
 
-function candidateContainsExactAllowedName(candidate: string, allowedNames: string[]): boolean {
-  return allowedNames.some((name) => findNameSpans(candidate, name).length > 0)
+function textContainsCatalogNameSubstring(text: string, names: string[]): boolean {
+  const hay = text.toLowerCase()
+  return names.some((name) => {
+    const needle = name.trim().toLowerCase()
+    return needle.length >= MIN_CATALOG_NAME_LENGTH && hay.includes(needle)
+  })
 }
 
-/** Számozott / felsorolásos tételek és idézett terméknevek a válaszból. */
-export function extractChatReplyProductCandidates(text: string): string[] {
-  const candidates: string[] = []
-  for (const line of text.split('\n')) {
-    const listed = line.match(/^\s*(?:\d+[.)]|[-*•])\s+(.+)$/)
-    if (listed?.[1]) {
-      const head = listedProductHead(listed[1])
-      if (head) candidates.push(head)
+function isUnsafeRecommendationSnippet(text: string, names: string[]): boolean {
+  const trimmed = text.trim()
+  if (!trimmed) return false
+  if (hasListMarkup(trimmed) || hasBoldText(trimmed) || hasQuotedSpan(trimmed)) return true
+  return textContainsCatalogNameSubstring(trimmed, names)
+}
+
+function hasListMarkup(text: string): boolean {
+  return text.split('\n').some((line) => /^\s*(?:\d+[.)]|[-*•])\s+\S/.test(line))
+}
+
+function hasBoldText(text: string): boolean {
+  return /\*\*[^*]+\*\*/.test(text) || /__[^_]+__/.test(text)
+}
+
+function hasQuotedSpan(text: string): boolean {
+  return /[„"«][^”"»]{2,}[”"»]/.test(text)
+}
+
+function isListLine(line: string): boolean {
+  return /^\s*(?:\d+[.)]|[-*•])\s+\S/.test(line)
+}
+
+function splitRecommendationText(text: string): { intro: string; question: string } {
+  const lines = text.replace(/\r\n/g, '\n').split('\n')
+  const introLines: string[] = []
+  const afterLines: string[] = []
+  let seenList = false
+  for (const line of lines) {
+    if (isListLine(line)) {
+      seenList = true
+      continue
     }
+    if (!seenList) introLines.push(line)
+    else afterLines.push(line)
   }
 
-  const quoteRe = /[„"«]([^”"»]{4,80})[”"»]/g
-  let quote: RegExpExecArray | null
-  while ((quote = quoteRe.exec(text)) !== null) {
-    const head = listedProductHead(quote[1] ?? '')
-    if (head) candidates.push(head)
+  let intro = (seenList ? introLines.join('\n') : text).trim()
+  let trailing = (seenList ? afterLines.join('\n') : '').trim()
+
+  const takeQuestion = (value: string): { rest: string; question: string } => {
+    const match = value.match(/(?:^|\n)([^\n]*\?)\s*$/)
+    if (!match?.[1]) return { rest: value.trim(), question: '' }
+    const question = match[1].trim()
+    const idx = value.lastIndexOf(question)
+    return { rest: value.slice(0, idx).trim(), question }
   }
 
-  return candidates
+  if (trailing) {
+    const split = takeQuestion(trailing)
+    trailing = split.rest
+    if (split.question) return { intro, question: split.question }
+  }
+
+  const introSplit = takeQuestion(intro)
+  return { intro: introSplit.rest, question: introSplit.question }
 }
 
+export function isChatRecommendationTurn(input: {
+  matchKind?: string | null
+  missingExactMatch?: boolean
+  giftOrRecommendationQuery?: boolean
+}): boolean {
+  if (input.missingExactMatch) return true
+  if (input.matchKind === 'catalog_browse' || input.matchKind === 'alternatives') return true
+  return !!input.giftOrRecommendationQuery
+}
+
+/** Igaz, ha a válasz egy csatolt kártyán kívüli katalógustermék pontos nevét tartalmazza. */
 export function chatReplyNamesDisallowedProduct(
   text: string,
   allowedProducts: Array<{ name: string }>,
   catalogNames: string[] = []
 ): boolean {
   const allowedNames = allowedNameList(allowedProducts)
-  const allowedSpans = allowedNames.flatMap((name) => findNameSpans(text, name))
-
+  const allowedSpans = allowedNames.flatMap((name) => findExactNameSpans(text, name))
   const otherCatalogNames = [...new Set(catalogNames.map((n) => n.trim()).filter(Boolean))]
     .filter((name) => !allowedNames.some((allowed) => allowed.toLowerCase() === name.toLowerCase()))
     .sort((a, b) => b.length - a.length)
 
   for (const name of otherCatalogNames) {
-    const spans = findNameSpans(text, name)
+    const spans = findExactNameSpans(text, name)
     if (spans.some((span) => !spanCoveredByAllowed(span, allowedSpans))) {
       return true
     }
   }
-
-  if (allowedNames.length === 0) return false
-
-  for (const candidate of extractChatReplyProductCandidates(text)) {
-    if (!candidateContainsExactAllowedName(candidate, allowedNames)) {
-      return true
-    }
-  }
-
   return false
 }
 
-export function formatChatRecommendedProductNames(
-  products: Array<{ name: string }>
-): string {
+export function formatChatRecommendedProductNames(products: Array<{ name: string }>): string {
   return products
     .slice(0, 3)
     .map((p, i) => `${i + 1}. ${p.name}`)
@@ -137,9 +167,41 @@ export function buildChatReplyFromRecommendedProductNames(
   return `${t(dict, 'ai.giftRecommend')}\n${names}\n\n${t(dict, 'ai.giftRecommendQuestion')}`
 }
 
+function buildRecommendationReplyFromModelText(input: {
+  text: string
+  products: ChatRecommendedProduct[]
+  catalogNames: string[]
+  locale: Locale
+  missingExactMatch: boolean
+}): string {
+  const dict = getTranslations(input.locale)
+  const names = formatChatRecommendedProductNames(input.products)
+  const allowedNames = allowedNameList(input.products)
+  const knownNames = catalogNameList(input.catalogNames, allowedNames)
+  const { intro, question } = splitRecommendationText(input.text)
+
+  const introUnsafe = isUnsafeRecommendationSnippet(intro, knownNames)
+  const questionUnsafe = isUnsafeRecommendationSnippet(question, knownNames)
+  const safeIntro = introUnsafe ? '' : intro.trim()
+  const safeQuestion = questionUnsafe ? '' : question.trim()
+
+  const finalIntro =
+    safeIntro ||
+    (input.missingExactMatch
+      ? t(dict, 'ai.missingProductWithAlternatives')
+      : t(dict, 'ai.giftRecommend'))
+
+  if (input.missingExactMatch) {
+    return safeQuestion ? `${finalIntro}\n${names}\n\n${safeQuestion}` : `${finalIntro}\n${names}`
+  }
+
+  const finalQuestion = safeQuestion || t(dict, 'ai.giftRecommendQuestion')
+  return `${finalIntro}\n${names}\n\n${finalQuestion}`
+}
+
 /**
- * Ha a modell más terméket nevez meg, mint amit a keresés visszaadott,
- * a kártyák pontos neveiből épített rövid válasz lép a helyére.
+ * Ajánláskérésnél a kártyákból ír listát.
+ * Egyéb kérdésnél csak idegen, pontos katalógusnév esetén cserél.
  */
 export function enforceChatReplyProductNames(input: {
   text: string
@@ -147,9 +209,24 @@ export function enforceChatReplyProductNames(input: {
   catalogNames?: string[]
   locale: Locale
   missingExactMatch?: boolean
+  recommendationRequest?: boolean
 }): string {
   const allowed = input.allowedProducts.slice(0, 3)
   if (allowed.length === 0) return input.text
+
+  const recommendationRequest =
+    !!input.recommendationRequest || !!input.missingExactMatch
+
+  if (recommendationRequest) {
+    return buildRecommendationReplyFromModelText({
+      text: input.text,
+      products: allowed,
+      catalogNames: input.catalogNames ?? [],
+      locale: input.locale,
+      missingExactMatch: !!input.missingExactMatch,
+    })
+  }
+
   if (!chatReplyNamesDisallowedProduct(input.text, allowed, input.catalogNames ?? [])) {
     return input.text
   }
