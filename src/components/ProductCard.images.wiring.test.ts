@@ -23,7 +23,7 @@ describe('product card image loading', () => {
   })
 
   it('preloads 360 frames before the 80 ms spin starts', () => {
-    expect(spin).toContain('Promise.all(frames.map')
+    expect(spin).toMatch(/Promise\.all\(\s*frames\.map/)
     expect(spin).toContain('framesReady')
     expect(spin).toContain('FRAME_MS')
     expect(spin).toMatch(/if \(mode !== 'page' \|\| paused \|\| reduced \|\| !framesReady/)
