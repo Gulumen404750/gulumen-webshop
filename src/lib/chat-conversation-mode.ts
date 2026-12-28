@@ -439,15 +439,15 @@ export function buildSupportFallbackReply(input: {
 
   if (input.kind === 'complaint') {
     if (locale === 'en') {
-      return `I hear you: "${quote}". I'm sorry this landed badly. Tell me the order ID and what arrived, and we'll look for a solution.`
+      return `I hear you: "${quote}". I'm sorry this landed badly. Please email the order ID and 1–2 photos of what arrived. I cannot arrange a replacement or refund immediately in this chat.`
     }
     if (locale === 'de') {
-      return `Ich höre dich: „${quote}“. Tut mir leid, dass das so angekommen ist. Schreib die Bestellnummer und was angekommen ist, dann suchen wir eine Lösung.`
+      return `Ich höre dich: „${quote}“. Tut mir leid, dass das so angekommen ist. Schreib bitte per E-Mail die Bestellnummer und 1–2 Fotos. Einen sofortigen Umtausch oder eine Erstattung kann ich im Chat nicht zusagen.`
     }
     if (locale === 'ro') {
-      return `Te aud: „${quote}”. Îmi pare rău că a ajuns așa. Spune ID-ul comenzii și ce a sosit, și căutăm o soluție.`
+      return `Te aud: „${quote}”. Îmi pare rău că a ajuns așa. Trimite pe e-mail ID-ul comenzii și 1–2 fotografii. Nu pot promite în chat înlocuire sau ramburs imediat.`
     }
-    return `Hallak: „${quote}”. Sajnálom, hogy ez így érkezett meg. Írd meg a rendelésazonosítót és hogy mi jött, és keresünk megoldást.`
+    return `Hallak: „${quote}”. Sajnálom, hogy ez így érkezett meg. Írd meg e-mailben a rendelésazonosítót és küldj 1–2 fotót arról, ami jött. A chatben nem tudom azonnal intézni a cserét vagy a visszatérítést.`
   }
 
   if (input.kind === 'material') {

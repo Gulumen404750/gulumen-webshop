@@ -49,6 +49,7 @@ describe('isProductSearchQuery', () => {
     const { isOwnOrderStatusQuestion } = await import('./chat-product-search')
     expect(isOwnOrderStatusQuestion('When will my lamp order arrive?')).toBe(true)
     expect(isOwnOrderStatusQuestion('I ordered a lamp, where is it?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Mikor érkezik a lámpám?')).toBe(true)
     expect(isOwnOrderStatusQuestion('I would like to order a lamp')).toBe(false)
     expect(isOwnOrderStatusQuestion('Szeretném lemondani a rendelésemet')).toBe(false)
     expect(isOwnOrderStatusQuestion('Már feladtátok, de le szeretném mondani.')).toBe(false)

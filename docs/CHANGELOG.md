@@ -2,6 +2,12 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-28 (Empatikus webshop chat – birtokos érkezés, lemondás, panasz)
+
+- A „Mikor érkezik a lámpám?” saját rendelésállapot: rendelésazonosítót kér, kitalált érkezési ablak nélkül. Az „I would like to order a lamp” továbbra is termékút.
+- Feladott rendelés lemondásánál a szerver a 14 napos elállási szabályt adja, és nem állítja, hogy a lemondás már nem lehetséges vagy már megtörtént.
+- Panasznál empátia, rendelésazonosító és fotó e-mailben; nincs azonnali csere- vagy visszatérítés-ígéret. Merge és deploy nincs.
+
 ## 2026-12-28 (Empatikus webshop chat – kártyanév és rendelésállapot)
 
 - Ha a modell a visszaadott kártyáktól eltérő terméknevet ír, a szerver a kártyák pontos neveiből épít rövid választ. A kötőjeles név (pl. „Szalvéta tartó – körök”) egyben marad.

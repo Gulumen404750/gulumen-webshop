@@ -224,6 +224,21 @@ export async function POST(request: Request) {
       })
     }
 
+    if (supportTurnKind === 'cancellation' || supportTurnKind === 'complaint') {
+      const supportText = buildSupportFallbackReply({
+        kind: supportTurnKind,
+        message,
+        locale,
+        countryCode,
+      })
+      return chatJsonResponse({
+        text: supportText ?? '',
+        escalate: false,
+        matchKind: 'none',
+        missingExactMatch: false,
+      })
+    }
+
     if (process.env.OPENAI_API_KEY?.trim()) {
       const nowContext = await getAiVisitorDateTimeContext(visitorTime)
       const fx = await fetchEuroToHufRate()
