@@ -3,6 +3,8 @@
 import { useCallback, useRef, useState } from 'react'
 import type { Product } from '@/lib/data'
 import { useWishlist } from '@/context/WishlistContext'
+import { useProductLikesBatch } from '@/context/ProductLikesBatchContext'
+import { likeFetchOpts } from '@/lib/like-fetch-opts'
 
 export type ProductLikeToggleResult = {
   liked?: boolean
@@ -20,12 +22,6 @@ type UseProductLikeToggleArgs = {
   onPointLimit?: (reached: boolean) => void
 }
 
-const likeFetchOpts: RequestInit = {
-  credentials: 'include',
-  cache: 'no-store',
-  headers: { Accept: 'application/json' },
-}
-
 /**
  * Robusztus kedvelés toggle: egyidejű touch/click nem indít párhuzamos POST-ot,
  * a számláló mindig a szerver `likesCount` értékére áll be a válasz után.
@@ -41,6 +37,7 @@ export function useProductLikeToggle({
 }: UseProductLikeToggleArgs) {
   const { applyOptimisticToggle, beginPendingToggle, endPendingToggle, syncFromServer, isDismissed } =
     useWishlist()
+  const recordLike = useProductLikesBatch()?.record
   const inFlightRef = useRef(false)
   const requestSeqRef = useRef(0)
   const [isToggling, setIsToggling] = useState(false)
@@ -126,6 +123,9 @@ export function useProductLikeToggle({
             setLikesCount(prevCount)
           }
 
+          // A lista közös tárolója is a friss számot kapja: visszalépéskor a kártya azt mutatja.
+          recordLike?.(prod.id, data)
+
           if (typeof data.liked === 'boolean') {
             applyOptimisticToggle(prod, data.liked)
             endPendingToggle(prod.id)
@@ -161,6 +161,7 @@ export function useProductLikeToggle({
       endPendingToggle,
       onPointLimit,
       onUnauthorized,
+      recordLike,
       setLikesCount,
       syncFromServer,
     ]
