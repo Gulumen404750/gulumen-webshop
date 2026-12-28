@@ -17,17 +17,38 @@ import { uploadBytesToBunnyStoragePath } from '@/lib/image-optimize'
 import { encodeProductImageVariants } from '@/lib/product-image-variant-encode'
 import {
   canApplyVariantBackfill,
-  collectProductImageRefs,
   parseBackfillArgs,
-  planProductImageVariantBackfill,
+  runVariantBackfill,
+  type BackfillPlanItem,
+  type RemoteFile,
 } from '@/lib/product-image-variant-backfill'
+import type { ProductImageVariantWidth } from '@/lib/product-image-variants'
 
 async function downloadOriginal(url: string): Promise<Buffer> {
-  const res = await fetch(url)
+  const res = await fetch(url, { cache: 'no-store' })
   if (!res.ok) {
     throw new Error(`Eredeti letöltés sikertelen (${res.status}): ${url}`)
   }
   return Buffer.from(await res.arrayBuffer())
+}
+
+/** Csak olvas. A 404 hiányzó fájl; más hibakódnál nem találgatunk. */
+async function probe(url: string): Promise<RemoteFile> {
+  const res = await fetch(url, { method: 'HEAD', cache: 'no-store' })
+  if (res.status === 404) return { exists: false, modified: null }
+  if (!res.ok) throw new Error(`Ellenőrzés sikertelen (${res.status}): ${url}`)
+  const modified = Date.parse(res.headers.get('last-modified') ?? '')
+  return { exists: true, modified: Number.isFinite(modified) ? modified : null }
+}
+
+async function make(item: BackfillPlanItem, widths: ProductImageVariantWidth[]): Promise<void> {
+  const encoded = await encodeProductImageVariants(await downloadOriginal(item.originalUrl))
+  for (const variant of encoded) {
+    const target = item.variants.find((v) => v.width === variant.width)
+    if (!target || !widths.includes(variant.width)) continue
+    await uploadBytesToBunnyStoragePath(target.storagePath, variant.buffer, 'image/webp')
+    console.log(`feltöltve ${target.storagePath} (${variant.buffer.length} B, q=${variant.quality})`)
+  }
 }
 
 async function main() {
@@ -44,54 +65,39 @@ async function main() {
     return
   }
 
-  const products = await prisma.product.findMany({
-    select: { id: true, image: true, images: true },
-    orderBy: { id: 'asc' },
-  })
-  const plan = planProductImageVariantBackfill(collectProductImageRefs(products), {
-    dryRun: args.dryRun,
-    afterId: args.afterId,
-    limit: args.limit,
-  })
-
-  console.log(`Tervezett képek: ${plan.items.length}, kihagyva: ${plan.skipped.length}`)
-  for (const item of plan.items) {
-    console.log(`  ${item.productId}  ${item.originalUrl}`)
-    for (const variant of item.variants) {
-      console.log(`    → ${variant.storagePath}`)
-    }
-  }
-
-  if (args.dryRun) {
-    console.log('\nDry-run kész. Apply: ALLOW_PRODUCT_IMAGE_VARIANT_BACKFILL=1 ... --apply --limit=N')
-    return
-  }
-
-  if (!canApplyVariantBackfill()) {
+  if (!args.dryRun && !canApplyVariantBackfill()) {
     console.error('Apply blokkolva. Állítsd: ALLOW_PRODUCT_IMAGE_VARIANT_BACKFILL=1')
     process.exitCode = 1
     return
   }
-  if (!isBunnyUploadConfigured()) {
+  if (!args.dryRun && !isBunnyUploadConfigured()) {
     console.error('Bunny Storage nincs konfigurálva – apply megszakítva.')
     process.exitCode = 1
     return
   }
 
-  let lastId: string | null = args.afterId
-  for (const item of plan.items) {
-    const original = await downloadOriginal(item.originalUrl)
-    const encoded = await encodeProductImageVariants(original)
-    for (const variant of encoded) {
-      const target = item.variants.find((v) => v.width === variant.width)
-      if (!target) continue
-      await uploadBytesToBunnyStoragePath(target.storagePath, variant.buffer, 'image/webp')
-      console.log(`feltöltve ${target.storagePath} (${variant.buffer.length} B, q=${variant.quality})`)
-    }
-    lastId = item.productId
+  const products = await prisma.product.findMany({
+    select: { id: true, image: true, images: true, images360: true },
+    orderBy: { id: 'asc' },
+  })
+  const result = await runVariantBackfill(products, args, { probe, make })
+
+  console.log(`Változatot igénylő kép: ${result.todo.length}, kihagyva: ${result.skipped.length}`)
+  for (const item of result.todo) {
+    console.log(`  ${item.productId}  ${item.originalUrl}`)
+    for (const path of item.storagePaths) console.log(`    → ${path}`)
   }
-  if (lastId) {
-    console.log(`Kész. Következő restart: --after-id=${lastId}`)
+  for (const item of result.failed) {
+    console.error(`  HIBA ${item.productId}  ${item.url}: ${item.error}`)
+  }
+  if (result.failed.length > 0) process.exitCode = 1
+  if (result.nextAfterId) {
+    console.log(`Folytatás: --after-id=${result.nextAfterId}`)
+  } else {
+    console.log('Minden termék sorra került.')
+  }
+  if (args.dryRun) {
+    console.log('Dry-run kész. Apply: ALLOW_PRODUCT_IMAGE_VARIANT_BACKFILL=1 ... --apply --limit=N')
   }
 }
 
