@@ -22,6 +22,9 @@ describe('Gulumen CX handbook / chat settings', () => {
     expect(p).toMatch(/PLA/)
     expect(p).toContain('A te otthonod, a mi szívügyünk')
     expect(p).toContain('24 órán belül')
+    expect(p).toContain('BESZÉLGETÉS')
+    expect(p).toContain('116-123')
+    expect(p).toContain('igazi ember')
   })
 
   it('instructs the model about interactive product cards', () => {

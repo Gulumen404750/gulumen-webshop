@@ -10,7 +10,9 @@
 
 **Utolsó éles SHA:** `a680a13713e30a969780a459429dbcb63e1ac6e0` (Railway `gulumen-webshop`, `main` – megegyezik a build-infóval)
 
-**Dátum:** 2026-12-27
+**Dátum:** 2026-12-28
+
+**2026-12-28:** Empatikus webshop chat: beszélgetésmód termékkártya nélkül, AI-azonosság, válságsegély ország szerint, lemondási tájékoztatás. Ág: `grok/empatikus-cseveges`. Szülő: `cursor/chat-gift-recommendations-8fe9` @ `07eb185`. Merge és deploy nincs.
 
 **2026-12-27:** Chat ajándékajánlás: a saját rendelés / számla / lemondás mindig tilt; a „szeretnék / I want / I need” önmagában nem oldja fel a tiltást; az „order a” vásárlási szándék marad. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.
 

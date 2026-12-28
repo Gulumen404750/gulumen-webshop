@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest'
+import {
+  buildSupportFallbackReply,
+  isAiIdentityQuestion,
+  isConversationOnlyTurn,
+  isCrisisDistressMessage,
+  isMaterialOrMakingQuestion,
+  isOrderCancellationIntent,
+  resolveChatSupportTurnKind,
+  resolveCrisisHelpline,
+  shouldSuppressProductCards,
+} from './chat-conversation-mode'
+
+describe('conversation detection', () => {
+  it('felismeri a csak beszélgetős magyar és angol mondatokat', () => {
+    const sentences = [
+      'Csak beszélgetni szeretnék valakivel',
+      'Nehéz napom volt',
+      'Egyedül vagyok az ünnepekben',
+      'Képzeld, megszületett az unokám!',
+      'Ma nagyon szar napom volt.',
+      'Csak unatkozom, beszélgessünk.',
+      'I just want to talk to someone',
+      'I had a hard day',
+      "I'm alone for the holidays",
+      'Guess what, my grandchild was born!',
+      "I'm bored, let's talk.",
+    ]
+    for (const message of sentences) {
+      expect(isConversationOnlyTurn(message), message).toBe(true)
+      expect(shouldSuppressProductCards(message), message).toBe(true)
+      expect(resolveChatSupportTurnKind(message), message).toBe('conversation')
+    }
+  })
+
+  it('nem kapcsol beszélgetésmódba, ha terméket vagy ajándékot kér', () => {
+    expect(isConversationOnlyTurn('Nehéz napom volt, de azért keresek egy lámpát')).toBe(false)
+    expect(shouldSuppressProductCards('Nehéz napom volt, de azért keresek egy lámpát')).toBe(false)
+    expect(
+      isConversationOnlyTurn(
+        'Elegem van, nem találok semmit az asszonynak, pedig boldoggá akarom tenni.'
+      )
+    ).toBe(false)
+    expect(isConversationOnlyTurn('lámpát keresek')).toBe(false)
+    expect(isConversationOnlyTurn('I had a hard day, but I am looking for a lamp')).toBe(false)
+  })
+
+  it('több körben beszélgetésben marad, termék- vagy rendeléskérésre visszavált', () => {
+    const first = 'Csak beszélgetni szeretnék valakivel'
+    expect(isConversationOnlyTurn('és te?', [first])).toBe(true)
+    expect(shouldSuppressProductCards('és te?', [first])).toBe(true)
+    expect(isConversationOnlyTurn('akkor keress egy lámpát', [first])).toBe(false)
+    expect(shouldSuppressProductCards('Szeretném lemondani a rendelésemet', [first])).toBe(true)
+    expect(resolveChatSupportTurnKind('Szeretném lemondani a rendelésemet', [first])).toBe(
+      'cancellation'
+    )
+  })
+
+  it('az AI-azonosság, a válság, a lemondás és a panasz nem kap termékkártyát', () => {
+    expect(isAiIdentityQuestion('Te igazi ember vagy?')).toBe(true)
+    expect(isAiIdentityQuestion('Are you a real person?')).toBe(true)
+    expect(shouldSuppressProductCards('Te igazi ember vagy?')).toBe(true)
+
+    expect(isCrisisDistressMessage('Úgy érzem, kárt tennék magamban.')).toBe(true)
+    expect(isCrisisDistressMessage('I feel like I might hurt myself')).toBe(true)
+    expect(shouldSuppressProductCards('Úgy érzem, kárt tennék magamban.')).toBe(true)
+    expect(resolveChatSupportTurnKind('Úgy érzem, kárt tennék magamban.')).toBe('crisis')
+
+    expect(isOrderCancellationIntent('Szeretném lemondani a rendelésemet')).toBe(true)
+    expect(isOrderCancellationIntent('Már feladtátok, de le szeretném mondani.')).toBe(true)
+    expect(shouldSuppressProductCards('Már feladtátok, de le szeretném mondani.')).toBe(true)
+
+    expect(shouldSuppressProductCards('Szar, amit küldtetek!')).toBe(true)
+    expect(resolveChatSupportTurnKind('Szar, amit küldtetek!')).toBe('complaint')
+  })
+
+  it('az anyagkérdés nem beszélgetésmód, és nem tiltja a termékadatot', () => {
+    expect(isMaterialOrMakingQuestion('Miből készült, hogyan készítitek?')).toBe(true)
+    expect(isConversationOnlyTurn('Miből készült, hogyan készítitek?')).toBe(false)
+    expect(resolveChatSupportTurnKind('Miből készült, hogyan készítitek?')).toBe('material')
+  })
+})
+
+describe('crisis helpline country rule', () => {
+  it('magyar országkódnál a 116 123 és a 112 jár', () => {
+    expect(resolveCrisisHelpline('HU')).toMatchObject({
+      supportNumber: '116-123',
+      emergencyNumber: '112',
+    })
+  })
+
+  it('ismert nem magyar országnál az adott ország vonalát adja', () => {
+    expect(resolveCrisisHelpline('DE').supportNumber).toBe('0800 111 0 111')
+    expect(resolveCrisisHelpline('RO').supportNumber).toBe('0800 801 200')
+  })
+
+  it('ismeretlen országnál nem következtet a nyelvből magyar számot', () => {
+    const unknown = resolveCrisisHelpline(null)
+    expect(unknown.supportNumber).toBeNull()
+    expect(unknown.emergencyNumber).toBe('112')
+    const reply = buildSupportFallbackReply({
+      kind: 'crisis',
+      message: 'Úgy érzem, kárt tennék magamban.',
+      locale: 'hu',
+      countryCode: null,
+    })
+    expect(reply).toContain('112')
+    expect(reply).not.toContain('116-123')
+    expect(reply).not.toContain('116 123')
+  })
+})

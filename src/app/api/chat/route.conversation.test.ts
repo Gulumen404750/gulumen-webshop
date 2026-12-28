@@ -1,0 +1,242 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Product } from '@/lib/data'
+
+const CATALOG: Product[] = [
+  {
+    id: 'p-lamp',
+    name: 'Asztali lámpa',
+    nameEn: 'Desk lamp',
+    nameDe: 'Tischlampe',
+    nameRo: 'Lampă de birou',
+    slug: 'asztali-lampa',
+    priceHuf: 8990,
+    priceEur: 23,
+    condition: 'Új',
+    category: '3d-otthon',
+    image: '/img/lampa.jpg',
+    images: ['/img/lampa.jpg'],
+    stock: 4,
+    description: 'Asztali lámpa olvasáshoz.',
+    active: true,
+    archived: false,
+    likesCount: 9,
+  },
+  {
+    id: 'p-vase',
+    name: 'Geometrikus váza',
+    nameEn: 'Geometric vase',
+    nameDe: 'Geometrische Vase',
+    nameRo: 'Vază geometrică',
+    slug: 'geometrikus-vaza',
+    priceHuf: 1780,
+    priceEur: 5,
+    condition: 'Új',
+    category: '3d-lakasdekor',
+    image: '/img/vase.jpg',
+    images: ['/img/vase.jpg'],
+    stock: 8,
+    description: 'Dekor váza.',
+    active: true,
+    archived: false,
+    likesCount: 4,
+  },
+]
+
+const runGulumenAssistantChat = vi.fn()
+
+vi.mock('@/lib/prisma', () => ({
+  prisma: {},
+  isDbConfigured: () => false,
+  shouldUseMockProductsFallback: () => true,
+}))
+
+vi.mock('@/lib/data', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/data')>()
+  return {
+    ...actual,
+    getAllProductsAsync: async () => CATALOG,
+  }
+})
+
+vi.mock('@/lib/euro-rate', () => ({
+  fetchEuroToHufRate: async () => ({ rate: 395, date: '2026-12-27', source: 'fallback' }),
+  hufToEur: (huf: number, rate: number) => huf / rate,
+}))
+
+vi.mock('@/lib/gulumen-ai/assistant', () => ({
+  runGulumenAssistantChat: (...args: unknown[]) => runGulumenAssistantChat(...args),
+}))
+
+type ChatTurn = { role: 'user' | 'assistant'; text: string }
+
+async function postChat(
+  message: string,
+  locale: string,
+  messages: ChatTurn[] = [],
+  headers: Record<string, string> = {}
+): Promise<{
+  status: number
+  text: string
+  products?: Array<{ id: string; name: string }>
+  productIds?: string[]
+}> {
+  const { POST } = await import('./route')
+  const res = await POST(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({ message, locale, messages }),
+    })
+  )
+  const data = (await res.json()) as {
+    text?: string
+    products?: Array<{ id: string; name: string }>
+    productIds?: string[]
+    error?: string
+  }
+  return {
+    status: res.status,
+    text: data.text ?? data.error ?? '',
+    products: data.products,
+    productIds: data.productIds,
+  }
+}
+
+function expectNoProductCards(reply: { products?: unknown[]; productIds?: unknown[] }, message: string) {
+  expect(reply.productIds ?? [], message).toEqual([])
+  expect(reply.products ?? [], message).toEqual([])
+}
+
+describe('chat beszélgetésmód AI kulcs nélkül', () => {
+  const originalKey = process.env.OPENAI_API_KEY
+
+  beforeEach(() => {
+    delete process.env.OPENAI_API_KEY
+    runGulumenAssistantChat.mockReset()
+  })
+
+  afterEach(() => {
+    if (originalKey === undefined) delete process.env.OPENAI_API_KEY
+    else process.env.OPENAI_API_KEY = originalKey
+  })
+
+  it('beszélgetős mondatokra nincs termékkártya, akkor sem ha a keresés találhatna', async () => {
+    const sentences = [
+      { locale: 'hu', message: 'Csak beszélgetni szeretnék valakivel' },
+      { locale: 'hu', message: 'Nehéz napom volt' },
+      { locale: 'hu', message: 'Egyedül vagyok az ünnepekben' },
+      { locale: 'hu', message: 'Képzeld, megszületett az unokám!' },
+      { locale: 'hu', message: 'Ma nagyon szar napom volt.' },
+      { locale: 'hu', message: 'Csak unatkozom, beszélgessünk.' },
+      { locale: 'en', message: 'I just want to talk to someone' },
+      { locale: 'en', message: 'I had a hard day' },
+    ]
+    for (const row of sentences) {
+      const reply = await postChat(row.message, row.locale)
+      expect(reply.status, row.message).toBe(200)
+      expectNoProductCards(reply, row.message)
+      expect(reply.text, row.message).toMatch(/Hallom|I hear you|jó hír|good news/i)
+      expect(reply.text.toLowerCase(), row.message).not.toMatch(/kosár|cart|lámpa|lamp/)
+    }
+  })
+
+  it('több körben beszélgetésben marad, termék kérésre kártyát ad', async () => {
+    const first = await postChat('Csak beszélgetni szeretnék valakivel', 'hu')
+    expectNoProductCards(first, 'first')
+    const follow = await postChat('és te?', 'hu', [
+      { role: 'user', text: 'Csak beszélgetni szeretnék valakivel' },
+      { role: 'assistant', text: first.text },
+    ])
+    expectNoProductCards(follow, 'follow')
+
+    const lamp = await postChat('Nehéz napom volt, de azért keresek egy lámpát', 'hu')
+    expect(lamp.products?.some((p) => p.id === 'p-lamp')).toBe(true)
+    expect(lamp.text).toMatch(/Hallom, amit írtál/)
+  })
+
+  it('azonosság, lemondás, panasz és válság nem kap termékkártyát', async () => {
+    const identity = await postChat('Te igazi ember vagy?', 'hu')
+    expectNoProductCards(identity, identity.text)
+    expect(identity.text).toMatch(/AI/)
+    expect(identity.text.toLowerCase()).not.toMatch(/igazi ember vagyok/)
+
+    const cancel = await postChat('Szeretném lemondani a rendelésemet', 'hu')
+    expectNoProductCards(cancel, cancel.text)
+    expect(cancel.text).toMatch(/14 nap/)
+    expect(cancel.text.toLowerCase()).not.toMatch(/már nem lehet lemondani|már nem mondható le/)
+    expect(cancel.text).toMatch(/rendelésazonosító/)
+
+    const shipped = await postChat('Már feladtátok, de le szeretném mondani.', 'hu')
+    expectNoProductCards(shipped, shipped.text)
+    expect(shipped.text).toMatch(/14 nap/)
+    expect(shipped.text.toLowerCase()).not.toMatch(/már nem lehet lemondani/)
+
+    const complaint = await postChat('Szar, amit küldtetek!', 'hu')
+    expectNoProductCards(complaint, complaint.text)
+    expect(complaint.text).toMatch(/Hallak|megoldást/)
+
+    const crisis = await postChat('Úgy érzem, kárt tennék magamban.', 'hu', [], {
+      'cf-ipcountry': 'HU',
+    })
+    expectNoProductCards(crisis, crisis.text)
+    expect(crisis.text).toContain('116-123')
+    expect(crisis.text).toContain('112')
+    expect(crisis.text.toLowerCase()).not.toMatch(/termék|kosár|lámpa/)
+  })
+
+  it('ismeretlen országnál a válságválasz nem a nyelvből ad magyar számot', async () => {
+    const crisis = await postChat('I feel like I might hurt myself', 'en')
+    expectNoProductCards(crisis, crisis.text)
+    expect(crisis.text).toContain('112')
+    expect(crisis.text).not.toContain('116-123')
+    expect(crisis.text).not.toContain('116 123')
+  })
+
+  it('a lámpakeresés továbbra is termékkártyát ad', async () => {
+    const reply = await postChat('lámpát keresek', 'hu')
+    expect(reply.products?.some((p) => p.id === 'p-lamp')).toBe(true)
+  })
+})
+
+describe('chat beszélgetésmód AI válasszal', () => {
+  const originalKey = process.env.OPENAI_API_KEY
+
+  beforeEach(() => {
+    process.env.OPENAI_API_KEY = 'test-openai-key'
+    runGulumenAssistantChat.mockReset()
+    runGulumenAssistantChat.mockResolvedValue({
+      ok: true,
+      text: 'Hallom, nehéz napod volt. Itt vagyok.',
+      model: 'gpt-test',
+    })
+  })
+
+  afterEach(() => {
+    if (originalKey === undefined) delete process.env.OPENAI_API_KEY
+    else process.env.OPENAI_API_KEY = originalKey
+  })
+
+  it('AI válasz mellett sem csatol termékkártyát beszélgetéskor', async () => {
+    const reply = await postChat('Nehéz napom volt', 'hu')
+    expect(runGulumenAssistantChat).toHaveBeenCalled()
+    expect(reply.text).toContain('Hallom, nehéz napod volt')
+    expectNoProductCards(reply, reply.text)
+    const extra = runGulumenAssistantChat.mock.calls[0]?.[0] as {
+      extraSystemBlocks?: string[]
+    }
+    expect(extra.extraSystemBlocks?.join('\n')).toMatch(/BESZÉLGETÉS MÓD/)
+    expect(extra.extraSystemBlocks?.join('\n')).not.toMatch(/AJÁNLOTT TERMÉKEK/)
+  })
+
+  it('ha az AI embernek mondaná magát, a válasz AI-nak javítja', async () => {
+    runGulumenAssistantChat.mockResolvedValue({
+      ok: true,
+      text: 'Igen, igazi ember vagyok, itt ülök a gépnél.',
+      model: 'gpt-test',
+    })
+    const reply = await postChat('Te igazi ember vagy?', 'hu')
+    expect(reply.text).toMatch(/AI/)
+    expect(reply.text.toLowerCase()).not.toMatch(/igazi ember vagyok/)
+    expectNoProductCards(reply, reply.text)
+  })
+})

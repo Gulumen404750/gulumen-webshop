@@ -2,6 +2,12 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-28 (Empatikus webshop chat)
+
+- Új kézikönyvszakasz: **Beszélgetés**. Ha a vásárló csak beszélgetni akar, a chat először arra válaszol, amit mondott, nem ajánl terméket, és nem mutat termékkártyát. Termék- vagy rendeléskérésre visszavált.
+- AI-kérdésre őszinte AI-válasz. Válsághelyzetben 116-123 / ország szerinti vonal, ha az ország ismert; azonnali veszély: 112. Az ország nem a nyelvből jön.
+- Lemondásnál a chat nem mondja, hogy feladott rendelést már nem lehet lemondani; rendelésazonosítót kér, hivatalos ügyintézésre mutat. ÁSZF szöveg változatlan. Merge és deploy nincs.
+
 ## 2026-12-27 (Chat ajándékajánlás – saját rendelés tiltás)
 
 - A saját rendelésre utaló szavak (rendelésem, my order, lemond, módosít, számla, cancel, invoice) mindig tiltják a termékajánlást. A puszta „szeretnék / I want / I need / I would like” nem oldja fel a rendelés- vagy fizetéstiltást.

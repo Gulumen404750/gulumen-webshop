@@ -48,6 +48,13 @@ import {
   resolveChatVisitorDisplayName,
 } from '@/lib/chat-visitor-name'
 import { checkVoiceSessionToken } from '@/lib/chat-voice-session'
+import {
+  buildConversationSystemBlock,
+  buildEmpathyLeadIn,
+  buildSupportFallbackReply,
+  resolveChatSupportTurnKind,
+  shouldSuppressProductCards,
+} from '@/lib/chat-conversation-mode'
 
 function parsePriorProductIds(body: unknown): string[] {
   if (!body || typeof body !== 'object' || !Array.isArray((body as { priorProductIds?: unknown }).priorProductIds)) {
@@ -141,14 +148,19 @@ export async function POST(request: Request) {
         .reverse()
         .find((m: { role: 'user' | 'assistant'; content: string }) => m.role === 'assistant')
         ?.content ?? ''
+    const supportTurnKind = resolveChatSupportTurnKind(message, priorUserMessages)
+    const suppressCards = shouldSuppressProductCards(message, priorUserMessages)
 
-    let search = await searchProductsForChat(message, {
-      excludeProductIds,
-      locale,
-      priorUserMessages,
-    })
+    let search = suppressCards
+      ? { products: [], matchKind: 'none' as const, missingExactMatch: false }
+      : await searchProductsForChat(message, {
+          excludeProductIds,
+          locale,
+          priorUserMessages,
+        })
 
     if (
+      !suppressCards &&
       (search.products.length === 0 ||
         search.matchKind === 'alternatives' ||
         isPriorRecommendationCartRequest(message)) &&
@@ -165,8 +177,12 @@ export async function POST(request: Request) {
       }
     }
 
-    const verifiedProducts = await verifyChatCatalogProducts(search.products, locale)
-    const recommendedProducts = attachableChatProducts(search, verifiedProducts)
+    const verifiedProducts = suppressCards
+      ? []
+      : await verifyChatCatalogProducts(search.products, locale)
+    const recommendedProducts = suppressCards
+      ? []
+      : attachableChatProducts(search, verifiedProducts)
 
     void logChatQuestion({
       question: message,
@@ -174,6 +190,21 @@ export async function POST(request: Request) {
       ipHash,
       missingProductSearch: search.missingExactMatch,
     })
+
+    if (supportTurnKind === 'crisis') {
+      const crisisText = buildSupportFallbackReply({
+        kind: 'crisis',
+        message,
+        locale,
+        countryCode,
+      })
+      return chatJsonResponse({
+        text: crisisText ?? '',
+        escalate: false,
+        matchKind: 'none',
+        missingExactMatch: false,
+      })
+    }
 
     if (process.env.OPENAI_API_KEY?.trim()) {
       const nowContext = await getAiVisitorDateTimeContext(visitorTime)
@@ -215,9 +246,12 @@ export async function POST(request: Request) {
           visitorNameContext,
           productContext,
           recommendationsContext,
-          search.matchKind === 'catalog_browse' || isGiftOrRecommendationQuery(message)
-            ? 'Ha a vásárló ajándékot vagy általános ajánlást kért, ajánlj a megadott katalógustermékekből, és tegyél fel egy rövid kérdést: kinek szánja, és nagyjából milyen keretben gondolkodik. Soha ne találj ki terméket, árat vagy készletet.'
-            : '',
+          suppressCards
+            ? ''
+            : search.matchKind === 'catalog_browse' || isGiftOrRecommendationQuery(message)
+              ? 'Ha a vásárló ajándékot vagy általános ajánlást kért, ajánlj a megadott katalógustermékekből, és tegyél fel egy rövid kérdést: kinek szánja, és nagyjából milyen keretben gondolkodik. Soha ne találj ki terméket, árat vagy készletet.'
+              : '',
+          buildConversationSystemBlock(supportTurnKind, countryCode),
           'Az árakat a kontextusban megadott megjelenítési formában írd (HU: Ft, egyéb: €). Ha az ár euróban van, ne írj HUF-ot vagy Ft-ot.',
           languageLock,
         ],
@@ -230,6 +264,7 @@ export async function POST(request: Request) {
       if (ai.ok) {
         let formatted = formatChatAssistantText(ai.text)
         if (
+          !suppressCards &&
           assistantAlreadyUsedMissingProduct(lastAssistantText, locale) &&
           assistantAlreadyUsedMissingProduct(formatted, locale)
         ) {
@@ -237,6 +272,20 @@ export async function POST(request: Request) {
             recommendedProducts.length > 0
               ? `${t(getTranslations(locale), search.missingExactMatch ? 'ai.missingProductWithAlternatives' : 'ai.giftRecommend')}\n${formatFallbackProductNames(recommendedProducts)}\n\n${t(getTranslations(locale), 'ai.giftRecommendQuestion')}`
               : t(getTranslations(locale), 'ai.missingProductFollowUp')
+        }
+        if (
+          supportTurnKind === 'identity' &&
+          !/\b(AI|mesterséges intelligencia|assistant|asszisztens|KI-Assistent|asistent AI)\b/i.test(
+            formatted
+          )
+        ) {
+          formatted =
+            buildSupportFallbackReply({
+              kind: 'identity',
+              message,
+              locale,
+              countryCode,
+            }) ?? formatted
         }
         if (assistantReplyIgnoresLocale(formatted, locale)) {
           return fallbackResponse(
@@ -247,22 +296,25 @@ export async function POST(request: Request) {
             recommendedProducts,
             search.missingExactMatch,
             search.matchKind,
-            lastAssistantText
+            lastAssistantText,
+            priorUserMessages
           )
         }
         const escalate = /emberi ügyintéző|továbbítom|chargeback|jogi ügy/i.test(formatted)
         return chatJsonResponse({
-          text: withMissingProductLeadIn(
-            formatted,
-            locale,
-            search,
-            recommendedProducts,
-            lastAssistantText
-          ),
+          text: suppressCards
+            ? formatted
+            : withMissingProductLeadIn(
+                formatted,
+                locale,
+                search,
+                recommendedProducts,
+                lastAssistantText
+              ),
           escalate,
-          products: recommendedProducts,
-          matchKind: search.matchKind,
-          missingExactMatch: search.missingExactMatch,
+          products: suppressCards ? [] : recommendedProducts,
+          matchKind: suppressCards ? 'none' : search.matchKind,
+          missingExactMatch: suppressCards ? false : search.missingExactMatch,
         })
       }
     }
@@ -275,7 +327,8 @@ export async function POST(request: Request) {
       recommendedProducts,
       search.missingExactMatch,
       search.matchKind,
-      lastAssistantText
+      lastAssistantText,
+      priorUserMessages
     )
   } catch {
     return NextResponse.json(
@@ -356,8 +409,24 @@ async function fallbackResponse(
   recommendedProducts: ChatRecommendedProduct[] = [],
   missingExactMatch = false,
   matchKind = 'none',
-  lastAssistantText = ''
+  lastAssistantText = '',
+  priorUserMessages: string[] = []
 ) {
+  const supportKind = resolveChatSupportTurnKind(userMessage, priorUserMessages)
+  const supportText = buildSupportFallbackReply({
+    kind: supportKind,
+    message: userMessage,
+    locale,
+    countryCode: visitorTime.countryCode,
+  })
+  if (supportText) {
+    return chatJsonResponse({
+      text: supportText,
+      escalate: false,
+      matchKind: 'none',
+      missingExactMatch: false,
+    })
+  }
   if (isDateTimeQuestion(userMessage)) {
     const local = await resolveVisitorLocalTime(visitorTime)
     return chatJsonResponse({
@@ -370,6 +439,8 @@ async function fallbackResponse(
   const dict = getTranslations(locale)
   const names = formatFallbackProductNames(recommendedProducts)
   const repeatedRefusal = assistantAlreadyUsedMissingProduct(lastAssistantText, locale)
+  const empathyLead = buildEmpathyLeadIn(userMessage, locale)
+  const withEmpathy = (text: string) => (empathyLead ? `${empathyLead}\n\n${text}` : text)
 
   if (
     recommendedProducts.length > 0 &&
@@ -377,7 +448,7 @@ async function fallbackResponse(
     !missingExactMatch
   ) {
     return chatJsonResponse({
-      text: `${t(dict, 'ai.giftRecommend')}\n${names}\n\n${t(dict, 'ai.giftRecommendQuestion')}`,
+      text: withEmpathy(`${t(dict, 'ai.giftRecommend')}\n${names}\n\n${t(dict, 'ai.giftRecommendQuestion')}`),
       escalate: false,
       products: recommendedProducts,
       matchKind: matchKind === 'none' ? 'catalog_browse' : matchKind,
@@ -388,7 +459,7 @@ async function fallbackResponse(
   if (missingExactMatch) {
     if (recommendedProducts.length > 0) {
       return chatJsonResponse({
-        text: `${t(dict, 'ai.missingProductWithAlternatives')}\n${names}`,
+        text: withEmpathy(`${t(dict, 'ai.missingProductWithAlternatives')}\n${names}`),
         escalate: false,
         products: recommendedProducts,
         matchKind: 'alternatives',
@@ -396,7 +467,9 @@ async function fallbackResponse(
       })
     }
     return chatJsonResponse({
-      text: repeatedRefusal ? t(dict, 'ai.missingProductFollowUp') : t(dict, 'ai.missingProduct'),
+      text: withEmpathy(
+        repeatedRefusal ? t(dict, 'ai.missingProductFollowUp') : t(dict, 'ai.missingProduct')
+      ),
       escalate: false,
       matchKind: 'none',
       missingExactMatch: true,
@@ -412,9 +485,11 @@ async function fallbackResponse(
       rate
     )
     return chatJsonResponse({
-      text: repeatedRefusal && text.includes(t(dict, 'ai.missingProduct'))
-        ? t(dict, 'ai.missingProductFollowUp')
-        : text,
+      text: withEmpathy(
+        repeatedRefusal && text.includes(t(dict, 'ai.missingProduct'))
+          ? t(dict, 'ai.missingProductFollowUp')
+          : text
+      ),
       escalate,
       products: recommendedProducts,
       matchKind,
@@ -423,7 +498,7 @@ async function fallbackResponse(
   }
   const text = applyPointsCopyPlaceholders(t(dict, textKey), locale, rate)
   return chatJsonResponse({
-    text,
+    text: withEmpathy(text),
     escalate,
     products: recommendedProducts,
     matchKind,

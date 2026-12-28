@@ -8,6 +8,7 @@ import { getAllProductsAsync, type Product } from '@/lib/data'
 import { resolveChatProductPricing } from '@/lib/chat-product-context'
 import type { Locale } from '@/i18n/locales'
 import { DEFAULT_LOCALE } from '@/i18n/locales'
+import { shouldSuppressProductCards } from '@/lib/chat-conversation-mode'
 import {
   formatCustomerPrice,
   usesEuroCopy,
@@ -359,7 +360,7 @@ const ALWAYS_NON_PRODUCT_PATTERNS =
 
 /** Saját rendelés / ügyintézés: mindig tilt, vásárlási szándék mellett is. */
 const OWN_ORDER_SERVICE_PATTERNS =
-  /\b(rendelésem\w*|rendelesem\w*|my order|lemond\w*|módosít\w*|modosit\w*|számla\w*|szamla\w*|cancel\w*|invoice\w*)\b/i
+  /\b(rendelésem\w*|rendelesem\w*|my order|lemond\w*|le\s+szeretn\w*\s+mondani|módosít\w*|modosit\w*|számla\w*|szamla\w*|cancel\w*|invoice\w*)\b/i
 
 /** Rendelés / fizetés: csak vásárlási vagy ajándékszándék nélkül tilt. */
 const ORDER_OR_PAYMENT_PATTERNS =
@@ -860,6 +861,7 @@ export function isNonProductChatQuestion(message: string): boolean {
   if (ALWAYS_NON_PRODUCT_PATTERNS.test(msg)) return true
   if (isOwnOrderServiceQuestion(msg)) return true
   if (ORDER_OR_PAYMENT_PATTERNS.test(msg) && !hasPurchaseOrGiftIntent(msg)) return true
+  if (shouldSuppressProductCards(msg)) return true
   return false
 }
 
@@ -988,6 +990,7 @@ export async function searchProductsForChat(
   const priorUserMessages = (options.priorUserMessages ?? []).map((m) => m.trim()).filter(Boolean).slice(-2)
 
   if (isNonProductChatQuestion(message)) return emptySearchResult()
+  if (shouldSuppressProductCards(message, priorUserMessages)) return emptySearchResult()
 
   if (isBareInsteadFollowUp(message) && !priorLooksLikeGiftOrProduct(priorUserMessages)) {
     return emptySearchResult()

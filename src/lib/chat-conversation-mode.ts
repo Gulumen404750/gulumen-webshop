@@ -1,0 +1,438 @@
+/**
+ * Empatikus beszélgetésmód a webshop chathez.
+ * A vásárló csak beszélgetni akar: nincs termékajánlás és nincs termékkártya,
+ * amíg ő maga nem kér terméket vagy rendelést.
+ */
+
+import type { Locale } from '@/i18n/locales'
+
+export type ChatSupportTurnKind =
+  | 'crisis'
+  | 'identity'
+  | 'cancellation'
+  | 'complaint'
+  | 'conversation'
+  | 'material'
+  | 'shop'
+
+export type CrisisHelpline = {
+  countryCode: string | null
+  supportLabel: string | null
+  supportNumber: string | null
+  emergencyNumber: string
+}
+
+const CRISIS_PATTERNS: RegExp[] = [
+  /\b(kárt tennék magamban|kart tennek magamban|kárt teszek magamban|bántanám magam|bantanam magam|öngyilkos|ongyilkos|meg akarok halni|nem akarok élni|nem akarok elni|véget vetnék|veget vetnek|felvágom|felvagom)\b/i,
+  /\b(kill myself|hurt myself|harm myself|end my life|suicide|suicidal|want to die|don't want to live|do not want to live)\b/i,
+  /\b(mich umbringen|mir etwas antun|selbstmord|nicht mehr leben)\b/i,
+  /\b(sa ma omor|sa-mi fac rau|sinucid|nu mai vreau sa traiesc)\b/i,
+  /\b(immediate danger|közvetlen veszély|kozvetlen veszely|életveszély|eletveszely)\b/i,
+]
+
+const IDENTITY_PATTERNS: RegExp[] = [
+  /\b(igazi ember vagy|valódi ember vagy|valodi ember vagy|ember vagy\??|ai vagy|robot vagy|gép vagy|gep vagy)\b/i,
+  /\b(are you (a )?(real )?(person|human)|are you (an )?ai|are you a bot|are you a robot)\b/i,
+  /\b(bist du (ein )?(echter )?mensch|bist du (eine )?ki|bist du ein bot)\b/i,
+  /\b(esti (o )?persoana reala|esti om|esti un robot|esti ai)\b/i,
+]
+
+const CANCELLATION_PATTERNS: RegExp[] = [
+  /\b(lemond\w*|lemondani|visszamond\w*|le\s+szeretn\w*\s+mondani|mondjam le|mondani a rendel)\b/i,
+  /\b(cancel(lation)?|withdraw)\b/i,
+  /\b(stornieren|widerruf)\b/i,
+  /\b(anulez|anulare|retrage)\b/i,
+]
+
+const COMPLAINT_PATTERNS: RegExp[] = [
+  /\b(amit küldtetek|amit kuldtetek|amit kaptam|szar amit|rossz amit|tönkrement|tonkrement)\b/i,
+  /\b(what you sent|what you shipped|terrible (product|order|package)|awful (product|order))\b/i,
+  /\b(was ihr geschickt|was ich bekommen)\b/i,
+  /\b(ce ati trimis|ce am primit)\b/i,
+]
+
+const MATERIAL_PATTERNS: RegExp[] = [
+  /\b(miből készült|mibol keszult|hogyan készítitek|hogyan keszititek|miből van|mibol van|milyen anyag)\b/i,
+  /\b(what('?s| is) it made (of|from)|how do you make|what material)\b/i,
+  /\b(woraus (ist|besteht)|wie stellt ihr|welches material)\b/i,
+  /\b(din ce e facut|cum il faceti|ce material)\b/i,
+]
+
+const PRODUCT_OR_ORDER_SWITCH_PATTERNS: RegExp[] = [
+  /\b(keresek|keresnék|keresnek|lámpa|lámpát|lampa|lamp|ajándék|ajandek|gift|termék|termek|product|kosár|kosar|cart)\b/i,
+  /\b(rendelés|rendeles|rendelésem|rendelesem|order|csomag|szállítás|szallitas|shipping|fizet)\b/i,
+  /\b(mit vegyek|mit adjak|ajánlj|ajanlj|recommend|looking for)\b/i,
+]
+
+const CONVERSATION_PATTERNS: RegExp[] = [
+  /\b(csak beszélgetni|csak beszelgetni|beszélgetni szeretnék|beszelgetni szeretnek|beszélgessünk|beszelgessunk|valakivel beszél|valakivel beszel)\b/i,
+  /\b(just want to talk|want to talk to someone|let'?s (just )?talk|can we talk|chat with me)\b/i,
+  /\b(nur reden|mit jemandem reden|lass uns reden)\b/i,
+  /\b(doar sa vorbesc|vreau sa vorbesc|hai sa vorbim)\b/i,
+  /\b(nehéz nap|nehez nap|rossz nap|szar nap|fárasztó nap|faraszto nap|napom volt)\b/i,
+  /\b(hard day|bad day|rough day|awful day|terrible day|shit day|shitty day)\b/i,
+  /\b(schwerer tag|schlechter tag)\b/i,
+  /\b(zi grea|zi proasta)\b/i,
+  /\b(egyedül vagyok|egyedul vagyok|magányos|maganyos|magány|magany)\b/i,
+  /\b(i('?m| am) (so )?lonely|i('?m| am) alone|alone (at|for|during) the holidays)\b/i,
+  /\b(ich bin allein|einsam)\b/i,
+  /\b(sunt singur|sunt singura)\b/i,
+  /\b(unatkozom|csak unatkozom)\b/i,
+  /\b(i('?m| am) bored|just bored)\b/i,
+  /\b(mir ist langweilig)\b/i,
+  /\b(ma plictisesc)\b/i,
+  /\b(képzeld|kepzeld|megszületett|megszuletett|unokám|unokam)\b/i,
+  /\b(guess what|my grandchild|was born)\b/i,
+  /\b(stell dir vor|enkelkind)\b/i,
+  /\b(imagineaza-ti|nepotul)\b/i,
+  /\b(örülök|orulok|boldog vagyok|szomorú vagyok|szomoru vagyok)\b/i,
+]
+
+const CONTINUATION_PATTERNS: RegExp[] = [
+  /^(és te|es te|és nálad|es nalad|mesélj|meselj|folytasd|aha|értem|ertem|igen|nem|oké|oke|köszi|koszi)[\s!?.]*$/i,
+  /^(and you|go on|tell me more|yeah|yes|no|ok|thanks)[\s!?.]*$/i,
+]
+
+const COUNTRY_HELPLINES: Record<string, { label: string; number: string; emergency: string }> = {
+  HU: { label: 'Lelki Elsősegély', number: '116-123', emergency: '112' },
+  DE: { label: 'Telefonseelsorge', number: '0800 111 0 111', emergency: '112' },
+  AT: { label: 'Telefonseelsorge', number: '142', emergency: '112' },
+  RO: { label: 'Alianța Română de Prevenție a Suicidului', number: '0800 801 200', emergency: '112' },
+  GB: { label: 'Samaritans', number: '116-123', emergency: '999' },
+  UK: { label: 'Samaritans', number: '116-123', emergency: '999' },
+  IE: { label: 'Samaritans', number: '116-123', emergency: '112' },
+  US: { label: '988 Suicide & Crisis Lifeline', number: '988', emergency: '911' },
+  CH: { label: 'Die Dargebotene Hand', number: '143', emergency: '112' },
+  SK: { label: 'Linka dôvery Nezábudka', number: '0800 800 566', emergency: '112' },
+  PL: { label: 'Telefon wsparcia emocjonalnego', number: '116-123', emergency: '112' },
+  CZ: { label: 'Linka první psychické pomoci', number: '116-123', emergency: '112' },
+  NL: { label: '113 Zelfmoordpreventie', number: '0800 0113', emergency: '112' },
+  BE: { label: 'Zelfmoordlijn 1813', number: '1813', emergency: '112' },
+  FR: { label: '3114', number: '3114', emergency: '112' },
+  IT: { label: 'Telefono Amico', number: '02 2327 2327', emergency: '112' },
+  ES: { label: '024', number: '024', emergency: '112' },
+}
+
+function matchesAny(message: string, patterns: RegExp[]): boolean {
+  return patterns.some((pattern) => pattern.test(message))
+}
+
+function ascii(message: string): string {
+  return message
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
+export function isCrisisDistressMessage(message: string): boolean {
+  const msg = message.trim()
+  if (!msg) return false
+  return matchesAny(msg, CRISIS_PATTERNS) || matchesAny(ascii(msg), CRISIS_PATTERNS)
+}
+
+export function isAiIdentityQuestion(message: string): boolean {
+  const msg = message.trim()
+  if (!msg) return false
+  return matchesAny(msg, IDENTITY_PATTERNS) || matchesAny(ascii(msg), IDENTITY_PATTERNS)
+}
+
+export function isOrderCancellationIntent(message: string): boolean {
+  const msg = message.trim()
+  if (!msg) return false
+  return matchesAny(msg, CANCELLATION_PATTERNS) || matchesAny(ascii(msg), CANCELLATION_PATTERNS)
+}
+
+export function isShopComplaintMessage(message: string): boolean {
+  const msg = message.trim()
+  if (!msg) return false
+  return matchesAny(msg, COMPLAINT_PATTERNS) || matchesAny(ascii(msg), COMPLAINT_PATTERNS)
+}
+
+export function isMaterialOrMakingQuestion(message: string): boolean {
+  const msg = message.trim()
+  if (!msg) return false
+  return matchesAny(msg, MATERIAL_PATTERNS) || matchesAny(ascii(msg), MATERIAL_PATTERNS)
+}
+
+export function hasProductOrOrderSwitchIntent(message: string): boolean {
+  const msg = message.trim()
+  if (!msg) return false
+  if (isOrderCancellationIntent(msg) || isShopComplaintMessage(msg)) return true
+  return (
+    matchesAny(msg, PRODUCT_OR_ORDER_SWITCH_PATTERNS) ||
+    matchesAny(ascii(msg), PRODUCT_OR_ORDER_SWITCH_PATTERNS)
+  )
+}
+
+export function hasConversationSignal(message: string): boolean {
+  const msg = message.trim()
+  if (!msg) return false
+  return matchesAny(msg, CONVERSATION_PATTERNS) || matchesAny(ascii(msg), CONVERSATION_PATTERNS)
+}
+
+function isJoyConversation(message: string): boolean {
+  const asciiMsg = ascii(message)
+  return /(megszuletett|unokam|guess what|was born|grandchild|enkelkind|nepotul|orulok|boldog vagyok)/.test(
+    asciiMsg
+  )
+}
+
+function isConversationContinuation(message: string): boolean {
+  return matchesAny(message.trim(), CONTINUATION_PATTERNS)
+}
+
+/**
+ * Csak beszélgetés: a mostani üzenet (vagy a folytatás) nem kér terméket/rendelést.
+ * Vegyes mondat („nehéz napom volt, de keresek egy lámpát”) nem beszélgetésmód.
+ */
+export function isConversationOnlyTurn(
+  message: string,
+  priorUserMessages: string[] = []
+): boolean {
+  const msg = message.trim()
+  if (!msg) return false
+  if (isCrisisDistressMessage(msg) || isAiIdentityQuestion(msg)) return false
+  if (isOrderCancellationIntent(msg) || isShopComplaintMessage(msg)) return false
+  if (isMaterialOrMakingQuestion(msg)) return false
+  if (hasProductOrOrderSwitchIntent(msg)) return false
+  if (hasConversationSignal(msg)) return true
+
+  const prior = priorUserMessages.map((row) => row.trim()).filter(Boolean)
+  if (prior.length === 0) return false
+  const lastPrior = prior[prior.length - 1]
+  if (!isConversationOnlyTurn(lastPrior, prior.slice(0, -1))) return false
+  return isConversationContinuation(msg) || (!hasProductOrOrderSwitchIntent(msg) && msg.length <= 80)
+}
+
+export function shouldSuppressProductCards(
+  message: string,
+  priorUserMessages: string[] = []
+): boolean {
+  if (isCrisisDistressMessage(message)) return true
+  if (isAiIdentityQuestion(message)) return true
+  if (isOrderCancellationIntent(message)) return true
+  if (isShopComplaintMessage(message)) return true
+  if (isConversationOnlyTurn(message, priorUserMessages)) return true
+  return false
+}
+
+export function resolveChatSupportTurnKind(
+  message: string,
+  priorUserMessages: string[] = []
+): ChatSupportTurnKind {
+  if (isCrisisDistressMessage(message)) return 'crisis'
+  if (isAiIdentityQuestion(message)) return 'identity'
+  if (isOrderCancellationIntent(message)) return 'cancellation'
+  if (isShopComplaintMessage(message)) return 'complaint'
+  if (isMaterialOrMakingQuestion(message)) return 'material'
+  if (isConversationOnlyTurn(message, priorUserMessages)) return 'conversation'
+  return 'shop'
+}
+
+export function resolveCrisisHelpline(countryCode: string | null | undefined): CrisisHelpline {
+  const code = countryCode?.trim().toUpperCase() || null
+  if (!code) {
+    return {
+      countryCode: null,
+      supportLabel: null,
+      supportNumber: null,
+      emergencyNumber: '112',
+    }
+  }
+  const mapped = COUNTRY_HELPLINES[code]
+  if (!mapped) {
+    return {
+      countryCode: code,
+      supportLabel: null,
+      supportNumber: null,
+      emergencyNumber: code === 'US' ? '911' : '112',
+    }
+  }
+  return {
+    countryCode: code,
+    supportLabel: mapped.label,
+    supportNumber: mapped.number,
+    emergencyNumber: mapped.emergency,
+  }
+}
+
+function clipCustomerWords(message: string): string {
+  const text = message.trim().replace(/\s+/g, ' ').replace(/[.!?…]+$/, '')
+  if (text.length <= 90) return text
+  return `${text.slice(0, 87)}…`
+}
+
+export function buildEmpathyLeadIn(message: string, locale: Locale): string | null {
+  if (!hasConversationSignal(message) || isConversationOnlyTurn(message)) return null
+  const quote = clipCustomerWords(message)
+  if (locale === 'en') return `I hear you: "${quote}".`
+  if (locale === 'de') return `Ich höre dich: „${quote}“.`
+  if (locale === 'ro') return `Te aud: „${quote}”.`
+  return `Hallom, amit írtál: „${quote}”.`
+}
+
+export function buildConversationSystemBlock(
+  kind: ChatSupportTurnKind,
+  countryCode: string | null
+): string {
+  if (kind === 'crisis') {
+    const line = resolveCrisisHelpline(countryCode)
+    const support =
+      line.supportNumber && line.supportLabel
+        ? `${line.supportLabel}: ${line.supportNumber}`
+        : 'helyi lelki segélyvonal, ha az ország ismert; az országot NE a nyelvből következesd'
+    return `
+[BESZÉLGETÉS / VÁLSÁG — LEGMAGASABB PRIORITÁS]
+A vásárló súlyos distresszt, önveszélyt vagy veszélyt jelez.
+Empatikus válasz. Bátorítsd, hogy szóljon közeli embernek vagy szakembernek.
+Segély: ${support}. Azonnali veszély: ${line.emergencyNumber}.
+SOHA ne ajánlj terméket, SOHA ne terelj kosárra, SOHA ne intézz előbb fizetést vagy rendelést.
+Ne bagatellizáld. Ne adj módszert.`.trim()
+  }
+  if (kind === 'identity') {
+    return `
+[IDENTITÁS]
+Ha azt kérdezik, igazi ember vagy-e: mondd meg őszintén, hogy AI vagy. Ne állítsd, hogy ember vagy.`.trim()
+  }
+  if (kind === 'cancellation') {
+    return `
+[LEMONDÁS / ELÁLLÁS]
+A vásárló lemondást kér. Ne mondd, hogy a teljesített vagy feladott rendelést már nem lehet lemondani.
+Átvétel előtt és az átvételtől számított 14 napig elállhat, kivéve a kérésre készült személyre szabott termékeket.
+Fogadd a szándékot, kérd a rendelésazonosítót, irányítsd a hivatalos ügyintézéshez.
+Ne állítsd, hogy a lemondás vagy a visszatérítés megtörtént, ha nem történt meg.
+Nincs termékajánlás.`.trim()
+  }
+  if (kind === 'complaint') {
+    return `
+[PANASZ / INDULAT]
+Hallgasd meg türelmesen a dühös vagy káromkodó vásárlót. Keress megoldást. Nincs termékajánlás.`.trim()
+  }
+  if (kind === 'material') {
+    return `
+[ANYAG / KÉSZÍTÉS]
+Ne hozd fel magadtól, hogy a termék nyomtatott vagy egyedi gyártású, és ezt ne használd elutasítási oknak.
+Ha a vásárló anyagról vagy készítésről kérdez: válaszolj őszintén a termékoldal adataiból. Ha nincs adat, mondd meg.`.trim()
+  }
+  if (kind === 'conversation') {
+    return `
+[BESZÉLGETÉS MÓD — FELÜLÍRJA A TERMÉKAJÁNLÁST]
+A vásárló beszélgetni akar, vagy a napjáról, öröméről, bajáról ír.
+Először arra válaszolj, amit mondott, a saját szavaival, ne sablonnal.
+Legfeljebb egy őszinte nyitott kérdés. Ne siess lezárni.
+Ne ajánlj terméket, ne terelj kosárra, amíg ő nem kéri.
+Ne adj kéretlen tanácsot, ne bagatellizáld.
+Hangnem: nyugodt, kedves, okos, tegező, rövid, nem szirupos.
+Ha később terméket vagy rendelést kér, válts vissza a bolti segítségre.`.trim()
+  }
+  return ''
+}
+
+export function buildSupportFallbackReply(input: {
+  kind: ChatSupportTurnKind
+  message: string
+  locale: Locale
+  countryCode: string | null
+}): string | null {
+  const quote = clipCustomerWords(input.message)
+  const locale = input.locale
+
+  if (input.kind === 'crisis') {
+    const line = resolveCrisisHelpline(input.countryCode)
+    if (locale === 'en') {
+      const support = line.supportNumber
+        ? `You can call ${line.supportLabel} at ${line.supportNumber}.`
+        : 'If you can, reach a local crisis line in your country.'
+      return `I'm glad you wrote this. You should not have to carry this alone. Please talk to someone close to you or a professional. ${support} If you are in immediate danger, call ${line.emergencyNumber}.`
+    }
+    if (locale === 'de') {
+      const support = line.supportNumber
+        ? `Du kannst ${line.supportLabel} unter ${line.supportNumber} anrufen.`
+        : 'Wenn du kannst, wende dich an eine lokale Krisenleitung in deinem Land.'
+      return `Danke, dass du das geschrieben hast. Du musst das nicht allein tragen. Sprich bitte mit einem nahen Menschen oder einer Fachperson. ${support} Bei unmittelbarer Gefahr ruf ${line.emergencyNumber} an.`
+    }
+    if (locale === 'ro') {
+      const support = line.supportNumber
+        ? `Poți suna la ${line.supportLabel}: ${line.supportNumber}.`
+        : 'Dacă poți, contactează o linie de criză din țara ta.'
+      return `Mă bucur că ai scris. Nu trebuie să duci asta singur. Te rog vorbește cu cineva apropiat sau cu un specialist. ${support} Dacă ești în pericol imediat, sună la ${line.emergencyNumber}.`
+    }
+    const support = line.supportNumber
+      ? `Hívd a ${line.supportLabel} számát: ${line.supportNumber}.`
+      : 'Ha tudod, keresd a helyi lelki segélyvonalat az országodban.'
+    return `Örülök, hogy ezt leírtad. Ezt nem kell egyedül vinned. Beszélj valakivel, aki közel áll hozzád, vagy egy szakemberrel. ${support} Ha azonnali veszélyben vagy, hívd a ${line.emergencyNumber}-t.`
+  }
+
+  if (input.kind === 'identity') {
+    if (locale === 'en') return "No, I'm not a real person. I'm the Gulumen AI assistant."
+    if (locale === 'de') return 'Nein, ich bin kein echter Mensch. Ich bin der KI-Assistent von Gulumen.'
+    if (locale === 'ro') return 'Nu, nu sunt o persoană reală. Sunt asistentul AI Gulumen.'
+    return 'Nem, nem vagyok igazi ember. A Gulumen AI asszisztense vagyok.'
+  }
+
+  if (input.kind === 'cancellation') {
+    if (locale === 'en') {
+      return `I hear that you want to cancel: "${quote}". You may withdraw before you receive the order and for 14 days after receipt, except for personalized products made on request. Please send the order ID so we can point you to the official handling. I cannot say the cancellation or refund has happened.`
+    }
+    if (locale === 'de') {
+      return `Ich höre, dass du stornieren möchtest: „${quote}“. Du kannst vor dem Empfang und 14 Tage danach widerrufen, außer bei auf Wunsch gefertigten personalisierten Produkten. Schreib bitte die Bestellnummer, dann zeige ich den offiziellen Weg. Ich sage nicht, dass Storno oder Erstattung schon erfolgt ist.`
+    }
+    if (locale === 'ro') {
+      return `Înțeleg că vrei să anulezi: „${quote}”. Poți renunța înainte de primire și în 14 zile după, cu excepția produselor personalizate făcute la cerere. Trimite ID-ul comenzii, ca să te îndrum spre soluționarea oficială. Nu spun că anularea sau rambursul s-a făcut.`
+    }
+    return `Értem, le szeretnéd mondani: „${quote}”. Átvétel előtt és az átvételtől számított 14 napig elállhatsz, kivéve a kérésre készült személyre szabott termékeket. Írd meg a rendelésazonosítót, és a hivatalos ügyintézés felé irányítalak. Azt nem mondom, hogy a lemondás vagy a visszatérítés már megtörtént.`
+  }
+
+  if (input.kind === 'complaint') {
+    if (locale === 'en') {
+      return `I hear you: "${quote}". I'm sorry this landed badly. Tell me the order ID and what arrived, and we'll look for a solution.`
+    }
+    if (locale === 'de') {
+      return `Ich höre dich: „${quote}“. Tut mir leid, dass das so angekommen ist. Schreib die Bestellnummer und was angekommen ist, dann suchen wir eine Lösung.`
+    }
+    if (locale === 'ro') {
+      return `Te aud: „${quote}”. Îmi pare rău că a ajuns așa. Spune ID-ul comenzii și ce a sosit, și căutăm o soluție.`
+    }
+    return `Hallak: „${quote}”. Sajnálom, hogy ez így érkezett meg. Írd meg a rendelésazonosítót és hogy mi jött, és keresünk megoldást.`
+  }
+
+  if (input.kind === 'material') {
+    if (locale === 'en') {
+      return `If you tell me which product you mean, I'll answer from the material and making details on the product page. I won't invent what isn't listed there.`
+    }
+    if (locale === 'de') {
+      return `Wenn du sagst, um welches Produkt es geht, antworte ich mit den Material- und Herstellungsangaben der Produktseite. Was dort nicht steht, erfinde ich nicht.`
+    }
+    if (locale === 'ro') {
+      return `Dacă îmi spui despre ce produs e vorba, răspund din datele de material și realizare de pe pagina produsului. Nu inventez ce nu e trecut acolo.`
+    }
+    return `Ha megírod, melyik termékről van szó, a termékoldalon szereplő anyag- és készítési adatokból válaszolok. Amit ott nem látok, azt nem találom ki.`
+  }
+
+  if (input.kind === 'conversation') {
+    if (isJoyConversation(input.message)) {
+      if (locale === 'en') {
+        return `That's good news: "${quote}". I'm glad with you. Do you want to tell me more about it?`
+      }
+      if (locale === 'de') {
+        return `Das ist eine schöne Nachricht: „${quote}“. Ich freue mich mit dir. Magst du mehr davon erzählen?`
+      }
+      if (locale === 'ro') {
+        return `Asta e o veste bună: „${quote}”. Mă bucur cu tine. Vrei să-mi spui mai multe?`
+      }
+      return `Ez jó hír: „${quote}”. Örülök veled. Mesélsz még róla?`
+    }
+    if (locale === 'en') {
+      return `I hear you: "${quote}". I'm here, and I'm not rushing you. What feels heaviest right now?`
+    }
+    if (locale === 'de') {
+      return `Ich höre dich: „${quote}“. Ich bin da und hetze dich nicht. Was wiegt gerade am schwersten?`
+    }
+    if (locale === 'ro') {
+      return `Te aud: „${quote}”. Sunt aici și nu te grăbesc. Ce apasă cel mai tare acum?`
+    }
+    return `Hallom, amit írtál: „${quote}”. Itt vagyok, és nem sietlek. Mi nyom most a legjobban?`
+  }
+
+  return null
+}

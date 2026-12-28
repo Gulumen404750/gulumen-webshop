@@ -47,6 +47,14 @@ describe('isProductSearchQuery', () => {
     expect(isProductSearchQuery('Szia')).toBe(false)
     expect(isProductSearchQuery('Köszönöm')).toBe(false)
   })
+
+  it('beszélgetés, válság és azonosság nem termékkeresés', () => {
+    expect(isProductSearchQuery('Csak beszélgetni szeretnék valakivel')).toBe(false)
+    expect(isProductSearchQuery('Nehéz napom volt')).toBe(false)
+    expect(isProductSearchQuery('Te igazi ember vagy?')).toBe(false)
+    expect(isProductSearchQuery('Úgy érzem, kárt tennék magamban.')).toBe(false)
+    expect(isProductSearchQuery('Nehéz napom volt, de azért keresek egy lámpát')).toBe(true)
+  })
 })
 
 describe('resolveChatProductSearchIntent', () => {
