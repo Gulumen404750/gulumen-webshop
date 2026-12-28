@@ -773,6 +773,37 @@ function asciiMessage(message: string): string {
   return stripDiacritics(message.toLowerCase())
 }
 
+function isEmpathicGiftSearchAsk(message: string): boolean {
+  const ascii = asciiMessage(message)
+  return /(elegem van|nem talalok semmit|nem talalok semmi|can't find anything|cannot find anything)/.test(
+    ascii
+  )
+}
+
+function isShippingChatQuestion(message: string): boolean {
+  const ascii = asciiMessage(message)
+  return /\b(szallitas\w*|shipping|delivery|versand|lieferung|livrare)\b/.test(ascii)
+}
+
+function hasGiftOrRecommendationIntent(message: string): boolean {
+  const ascii = asciiMessage(message)
+  if (/(ajandekpont|gift points?|husegpont|ajanlott kuldemeny)/.test(ascii)) return false
+  if (isEmpathicGiftSearchAsk(message)) return true
+  const purchaseOrGiftIntent =
+    hasPurchaseOrGiftIntent(message) ||
+    /(keres|kellene|\bkene\b|mit vegyek|mit adjak|looking for|order (?:a|an|some))/.test(ascii)
+  return (
+    /(ajandek(?!pont)|gift(?!\s*points?)|geschenk|cadou|szuletesnap|szulinap|birthday|geburtstag|nevnap|nameday|ajanl(?!ott)|recommend|empfehl|javasol)/.test(
+      ascii
+    ) ||
+    (/(karacsony|christmas|weihnacht|craciun)/.test(ascii) && purchaseOrGiftIntent) ||
+    /\b(mit vegyek|mit adjak|mit tudsz adni|mit ajanlasz|mit javasolsz|what can you (give|offer|recommend)|what do you recommend|was kannst du|was empfiehlst|ce (imi )?poti (da|recomanda)|ce recomanzi)\b/.test(
+      ascii
+    ) ||
+    (/\b(kellene|kene)\b/.test(ascii) && /\b(valami|valamit|ajandek|gift)\b/.test(ascii))
+  )
+}
+
 function hasPurchaseOrGiftIntent(message: string): boolean {
   if (PURCHASE_OR_GIFT_INTENT_PATTERNS.test(message)) return true
   const ascii = asciiMessage(message)
@@ -789,21 +820,7 @@ function isOwnOrderServiceQuestion(message: string): boolean {
 /** Ajándék / általános ajánlás: alkalom, „mit tudsz adni” – ékezet nélkül is. */
 export function isGiftOrRecommendationQuery(message: string): boolean {
   if (isNonProductChatQuestion(message)) return false
-  const ascii = asciiMessage(message)
-  if (/(ajandekpont|gift points?|husegpont|ajanlott kuldemeny)/.test(ascii)) return false
-  const purchaseOrGiftIntent =
-    hasPurchaseOrGiftIntent(message) ||
-    /(keres|kellene|\bkene\b|mit vegyek|mit adjak|looking for|order (?:a|an|some))/.test(ascii)
-  return (
-    /(ajandek(?!pont)|gift(?!\s*points?)|geschenk|cadou|szuletesnap|szulinap|birthday|geburtstag|nevnap|nameday|ajanl(?!ott)|recommend|empfehl|javasol)/.test(
-      ascii
-    ) ||
-    (/(karacsony|christmas|weihnacht|craciun)/.test(ascii) && purchaseOrGiftIntent) ||
-    /\b(mit vegyek|mit adjak|mit tudsz adni|mit ajanlasz|mit javasolsz|what can you (give|offer|recommend)|what do you recommend|was kannst du|was empfiehlst|ce (imi )?poti (da|recomanda)|ce recomanzi)\b/.test(
-      ascii
-    ) ||
-    (/\b(kellene|kene)\b/.test(ascii) && /\b(valami|valamit|ajandek|gift)\b/.test(ascii))
-  )
+  return hasGiftOrRecommendationIntent(message)
 }
 
 const FOLLOW_UP_TYPO_EXCLUDE = new Set(['mellette', 'felette', 'helyezte', 'helyezett', 'helyette'])
@@ -857,7 +874,10 @@ export function isFollowUpRecommendationQuery(message: string): boolean {
 export function isNonProductChatQuestion(message: string): boolean {
   const msg = message.trim()
   if (!msg) return false
-  if (ALWAYS_NON_PRODUCT_PATTERNS.test(msg)) return true
+  if (ALWAYS_NON_PRODUCT_PATTERNS.test(msg)) {
+    if (!(isShippingChatQuestion(msg) && hasGiftOrRecommendationIntent(msg))) return true
+  }
+  if (isShippingChatQuestion(msg) && !hasGiftOrRecommendationIntent(msg)) return true
   if (isOwnOrderServiceQuestion(msg)) return true
   if (ORDER_OR_PAYMENT_PATTERNS.test(msg) && !hasPurchaseOrGiftIntent(msg)) return true
   return false
@@ -923,12 +943,27 @@ export function resolveChatProductSearchIntent(message: string): {
     return { isProductSearch: false, specificKeywords: [], recommendOnly: false }
   }
   const keywords = extractSearchKeywords(message)
-  const specificKeywords = keywords.filter((k) => !isGenericIntentKeyword(k) && !isStopWord(k))
+  const giftOrRecommend = isGiftOrRecommendationQuery(message)
+  const specificKeywords = keywords.filter((k) => {
+    if (isGenericIntentKeyword(k) || isStopWord(k)) return false
+    if (giftOrRecommend && isGiftShippingLeftoverKeyword(k, message)) return false
+    return true
+  })
   return {
     isProductSearch: true,
     specificKeywords,
     recommendOnly: specificKeywords.length === 0,
   }
+}
+
+function isGiftShippingLeftoverKeyword(token: string, message: string): boolean {
+  const ascii = stripDiacritics(token.toLowerCase())
+  if (
+    /^(szallitas\w*|shipping|delivery|versand|lieferung|livrare|mennyibe|kerul)$/.test(ascii)
+  ) {
+    return true
+  }
+  return ascii === 'ker' && /\bkerul\b/.test(asciiMessage(message))
 }
 
 function resultFromHits(

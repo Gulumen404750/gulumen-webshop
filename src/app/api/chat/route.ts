@@ -408,17 +408,34 @@ async function fallbackResponse(
   const names = formatFallbackProductNames(recommendedProducts)
   const repeatedRefusal = assistantAlreadyUsedMissingProduct(lastAssistantText, locale)
 
-  if (
+  const recommendationRequest =
     recommendedProducts.length > 0 &&
-    (matchKind === 'catalog_browse' || isGiftOrRecommendationQuery(userMessage)) &&
-    !missingExactMatch
-  ) {
+    isChatRecommendationTurn({
+      matchKind,
+      missingExactMatch,
+      giftOrRecommendationQuery: isGiftOrRecommendationQuery(userMessage),
+    })
+  if (recommendationRequest) {
+    const shippingRate = (await fetchEuroToHufRate()).rate
+    const shippingText = applyPointsCopyPlaceholders(
+      t(dict, 'ai.shipping'),
+      locale,
+      shippingRate
+    )
     return chatJsonResponse({
-      text: `${t(dict, 'ai.giftRecommend')}\n${names}\n\n${t(dict, 'ai.giftRecommendQuestion')}`,
+      text: enforceChatReplyProductNames({
+        text: `${t(dict, 'ai.giftRecommend')}\n${names}\n\n${t(dict, 'ai.giftRecommendQuestion')}`,
+        allowedProducts: recommendedProducts,
+        locale,
+        missingExactMatch,
+        recommendationRequest: true,
+        userMessage,
+        shippingText,
+      }),
       escalate: false,
       products: recommendedProducts,
       matchKind: matchKind === 'none' ? 'catalog_browse' : matchKind,
-      missingExactMatch: false,
+      missingExactMatch,
     })
   }
 

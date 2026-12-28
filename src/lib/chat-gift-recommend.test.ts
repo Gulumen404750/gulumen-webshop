@@ -301,6 +301,28 @@ describe('ajándék és ajánlás keresés', () => {
     expect(giftPay.products.length).toBeGreaterThan(0)
   })
 
+  it('az együttérző keresés és a szállításos ajándékkérés ajánlás, a puszta szállítás nem', async () => {
+    const { isGiftOrRecommendationQuery, isNonProductChatQuestion, searchProductsForChat } =
+      await import('./chat-product-search')
+    for (const message of [
+      'Elegem van, nem találok semmit az asszonynak',
+      'Nem találok semmit a feleségemnek',
+      'Ajándékot keresek, és mennyi a szállítás?',
+      'Ajándékot szeretnék, mennyibe kerül a szállítás?',
+    ]) {
+      expect(isNonProductChatQuestion(message), message).toBe(false)
+      expect(isGiftOrRecommendationQuery(message), message).toBe(true)
+      const search = await searchProductsForChat(message, { locale: 'hu' })
+      expect(search.missingExactMatch, message).toBe(false)
+      expect(search.matchKind, message).toBe('catalog_browse')
+      expect(search.products.length, message).toBeGreaterThan(0)
+    }
+    expect(isNonProductChatQuestion('Mennyi a szállítás?')).toBe(true)
+    expect(isGiftOrRecommendationQuery('Mennyi a szállítás?')).toBe(false)
+    const shippingOnly = await searchProductsForChat('Mennyi a szállítás?', { locale: 'hu' })
+    expect(shippingOnly.products).toEqual([])
+  })
+
   it('karácsonyi mit vegyek / kellene mondatok ajándékkérések', async () => {
     const { isGiftOrRecommendationQuery, searchProductsForChat } = await import(
       './chat-product-search'
