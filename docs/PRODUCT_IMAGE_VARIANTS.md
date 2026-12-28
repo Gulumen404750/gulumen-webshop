@@ -26,13 +26,19 @@ npx tsx scripts/backfill-product-image-variants.ts
 npx tsx scripts/backfill-product-image-variants.ts --dry-run --limit=20 --after-id=<productId>
 ```
 
-Alapértelmezés: **dry-run**, nincs Bunny PUT/DELETE. Apply csak:
+Alapértelmezés: **dry-run**, nincs Bunny PUT/DELETE, csak HEAD kérés nézi, mi van már meg. Apply csak:
 
 ```bash
 ALLOW_PRODUCT_IMAGE_VARIANT_BACKFILL=1 npx tsx scripts/backfill-product-image-variants.ts --apply --limit=5
 ```
 
-Az apply az eredetit letölti, a változatokat mellé tölti, az eredetit nem írja felül. Restart: `--after-id`.
+Az apply az eredetit letölti, a változatokat mellé tölti, az eredetit nem írja felül.
+
+- A fő kép, a galéria és a 360-as kockák (`images360`) is sorra kerülnek.
+- Csak a hiányzó változat készül el, és az, amelynek az eredetijét azóta azonos néven lecserélték (`Last-Modified`).
+- A `--limit` a munkát igénylő képekre vonatkozik, és termékhatáron áll meg, ezért valamivel több kép is elkészülhet. Folytatás a kiírt `--after-id` értékkel.
+- `--after-id` nélkül mindig minden terméket végignéz, így az új termékeket és a régi termékek új képeit is megtalálja.
+- Egy hibás kép nem állítja meg a többit. A hibák a futás végén látszanak, a kilépési kód ilyenkor 1.
 
 ## Studio feltöltés (későbbi lépés, ez a feladat nem módosítja)
 
