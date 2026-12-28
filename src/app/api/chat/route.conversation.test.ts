@@ -209,6 +209,11 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
     for (const message of ['When will my lamp order arrive?', 'I ordered a lamp, where is it?']) {
       const reply = await postChat(message, 'en')
       expectNoProductCards(reply, message)
+      expect(reply.text, message).toMatch(/order ID/i)
+      expect(reply.text, message).toMatch(/24–48|24-48/)
+      expect(reply.text.toLowerCase(), message).not.toMatch(
+        /wednesday|thursday|friday|monday|tuesday|saturday|sunday|next week/
+      )
     }
     const purchase = await postChat('I would like to order a lamp', 'en')
     expect(purchase.products?.some((p) => p.id === 'p-lamp')).toBe(true)
@@ -261,6 +266,39 @@ describe('chat beszélgetésmód AI válasszal', () => {
     }
     expect(extra.extraSystemBlocks?.join('\n')).toMatch(/BESZÉLGETÉS MÓD/)
     expect(extra.extraSystemBlocks?.join('\n')).not.toMatch(/AJÁNLOTT TERMÉKEK/)
+  })
+
+  it('ha az AI a kártyáktól eltérő terméknevet ír, a szerver a kártyaneveket adja', async () => {
+    runGulumenAssistantChat.mockResolvedValue({
+      ok: true,
+      text: 'Íróasztalra ezeket ajánlom:\n1. Asztali LED lámpa\n2. Állítható karos lámpa',
+      model: 'gpt-test',
+    })
+    const first = await postChat('Nehéz napom volt', 'hu')
+    expectNoProductCards(first, first.text)
+    const lamp = await postChat('Inkább keresek egy lámpát az íróasztalra.', 'hu', [
+      { role: 'user', text: 'Nehéz napom volt' },
+      { role: 'assistant', text: first.text },
+    ])
+    expect(lamp.products?.some((p) => p.id === 'p-lamp')).toBe(true)
+    expect(lamp.text).not.toContain('Asztali LED lámpa')
+    expect(lamp.text).not.toContain('Állítható karos lámpa')
+    for (const product of lamp.products ?? []) {
+      expect(lamp.text).toContain(product.name)
+    }
+  })
+
+  it('a saját rendelés állapotkérdése nem kap kitalált érkezési napot', async () => {
+    runGulumenAssistantChat.mockResolvedValue({
+      ok: true,
+      text: 'Your lamp order should arrive around next Wednesday.',
+      model: 'gpt-test',
+    })
+    const reply = await postChat('When will my lamp order arrive?', 'en')
+    expectNoProductCards(reply, reply.text)
+    expect(reply.text).toMatch(/order ID/i)
+    expect(reply.text.toLowerCase()).not.toMatch(/wednesday/)
+    expect(runGulumenAssistantChat).not.toHaveBeenCalled()
   })
 
   it('ha az AI embernek mondaná magát, a válasz AI-nak javítja', async () => {

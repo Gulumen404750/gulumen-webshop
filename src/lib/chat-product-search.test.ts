@@ -45,6 +45,15 @@ describe('isProductSearchQuery', () => {
     expect(isProductSearchQuery('I ordered a lamp, where is it?')).toBe(false)
   })
 
+  it('saját rendelés állapotkérdését felismeri', async () => {
+    const { isOwnOrderStatusQuestion } = await import('./chat-product-search')
+    expect(isOwnOrderStatusQuestion('When will my lamp order arrive?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('I ordered a lamp, where is it?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('I would like to order a lamp')).toBe(false)
+    expect(isOwnOrderStatusQuestion('Szeretném lemondani a rendelésemet')).toBe(false)
+    expect(isOwnOrderStatusQuestion('Már feladtátok, de le szeretném mondani.')).toBe(false)
+  })
+
   it('ignores greetings and thanks', () => {
     expect(isProductSearchQuery('Szia')).toBe(false)
     expect(isProductSearchQuery('Köszönöm')).toBe(false)

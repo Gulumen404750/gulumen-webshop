@@ -356,6 +356,19 @@ Ha később terméket vagy rendelést kér, válts vissza a bolti segítségre.`
   return ''
 }
 
+export function buildOwnOrderStatusReply(locale: Locale, shippingRules: string): string {
+  if (locale === 'en') {
+    return `Please send the order ID so I can check this order. Without it I cannot give a specific arrival day or shipment status. ${shippingRules}`
+  }
+  if (locale === 'de') {
+    return `Schreib bitte die Bestellnummer, dann kann ich nachsehen. Ohne sie nenne ich keinen konkreten Ankunftstag und keinen Versandstatus. ${shippingRules}`
+  }
+  if (locale === 'ro') {
+    return `Trimite ID-ul comenzii, ca să pot verifica. Fără el nu pot spune o zi exactă de sosire sau un status de expediere. ${shippingRules}`
+  }
+  return `A pontos állapothoz írd meg a rendelésazonosítót. Enélkül nem tudok konkrét érkezési napot vagy feladási státuszt mondani. ${shippingRules}`
+}
+
 export function buildSupportFallbackReply(input: {
   kind: ChatSupportTurnKind
   message: string

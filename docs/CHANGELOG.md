@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-28 (Empatikus webshop chat – kártyanév és rendelésállapot)
+
+- Ha a modell a visszaadott kártyáktól eltérő terméknevet ír, a szerver a kártyák pontos neveiből épít rövid választ. A kötőjeles név (pl. „Szalvéta tartó – körök”) egyben marad.
+- Saját rendelés érkezése vagy holléte: rendelésazonosítót kér, általános 24–48 órás feladási szabályt mond, kitalált napot vagy státuszt nem. Merge és deploy nincs.
+
 ## 2026-12-28 (Empatikus webshop chat – angol beszélgetés és anyagkérdés)
 
 - Három angol beszélgetős mondat („want someone to talk to”, „spending the holidays alone”, „crappy day”) beszélgetésmód, termékkártya nélkül. Az „I would like to order a lamp” és a vegyes „looking for a lamp” továbbra is termékút.

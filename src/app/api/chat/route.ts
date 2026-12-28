@@ -29,8 +29,10 @@ import {
   verifyChatCatalogProductIds,
   verifyChatCatalogProducts,
   isGiftOrRecommendationQuery,
+  isOwnOrderStatusQuestion,
   type ChatRecommendedProduct,
 } from '@/lib/chat-product-search'
+import { enforceChatReplyProductNames } from '@/lib/chat-reply-product-names'
 import {
   buildChatLanguageLock,
   resolveChatLocale,
@@ -51,6 +53,7 @@ import { checkVoiceSessionToken } from '@/lib/chat-voice-session'
 import {
   buildConversationSystemBlock,
   buildEmpathyLeadIn,
+  buildOwnOrderStatusReply,
   buildSupportFallbackReply,
   resolveChatSupportTurnKind,
   shouldSuppressProductCards,
@@ -206,6 +209,21 @@ export async function POST(request: Request) {
       })
     }
 
+    if (isOwnOrderStatusQuestion(message)) {
+      const rate = (await fetchEuroToHufRate()).rate
+      const shippingRules = applyPointsCopyPlaceholders(
+        t(getTranslations(locale), 'ai.shipping'),
+        locale,
+        rate
+      )
+      return chatJsonResponse({
+        text: buildOwnOrderStatusReply(locale, shippingRules),
+        escalate: false,
+        matchKind: 'none',
+        missingExactMatch: false,
+      })
+    }
+
     if (process.env.OPENAI_API_KEY?.trim()) {
       const nowContext = await getAiVisitorDateTimeContext(visitorTime)
       const fx = await fetchEuroToHufRate()
@@ -300,17 +318,26 @@ export async function POST(request: Request) {
             priorUserMessages
           )
         }
-        const escalate = /emberi ügyintéző|továbbítom|chargeback|jogi ügy/i.test(formatted)
+        const withLeadIn = suppressCards
+          ? formatted
+          : withMissingProductLeadIn(
+              formatted,
+              locale,
+              search,
+              recommendedProducts,
+              lastAssistantText
+            )
+        const guarded = suppressCards
+          ? withLeadIn
+          : enforceChatReplyProductNames({
+              text: withLeadIn,
+              allowedProducts: recommendedProducts,
+              locale,
+              missingExactMatch: search.missingExactMatch,
+            })
+        const escalate = /emberi ügyintéző|továbbítom|chargeback|jogi ügy/i.test(guarded)
         return chatJsonResponse({
-          text: suppressCards
-            ? formatted
-            : withMissingProductLeadIn(
-                formatted,
-                locale,
-                search,
-                recommendedProducts,
-                lastAssistantText
-              ),
+          text: guarded,
           escalate,
           products: suppressCards ? [] : recommendedProducts,
           matchKind: suppressCards ? 'none' : search.matchKind,

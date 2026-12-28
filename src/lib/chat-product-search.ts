@@ -8,7 +8,7 @@ import { getAllProductsAsync, type Product } from '@/lib/data'
 import { resolveChatProductPricing } from '@/lib/chat-product-context'
 import type { Locale } from '@/i18n/locales'
 import { DEFAULT_LOCALE } from '@/i18n/locales'
-import { shouldSuppressProductCards } from '@/lib/chat-conversation-mode'
+import { isOrderCancellationIntent, shouldSuppressProductCards } from '@/lib/chat-conversation-mode'
 import {
   formatCustomerPrice,
   usesEuroCopy,
@@ -782,9 +782,21 @@ function hasPurchaseOrGiftIntent(message: string): boolean {
   )
 }
 
-function isOwnOrderServiceQuestion(message: string): boolean {
+export function isOwnOrderServiceQuestion(message: string): boolean {
   if (OWN_ORDER_SERVICE_PATTERNS.test(message)) return true
   return OWN_ORDER_SERVICE_PATTERNS.test(asciiMessage(message))
+}
+
+const OWN_ORDER_STATUS_PATTERNS =
+  /\b(arrive|arrival|where is it|where'?s (?:my|it)|when will|mikor (?:erkezik|jön|jon)|hol van|tracking|shipment status|feladt\w*)\b/i
+
+/** Saját rendelés állapota / érkezése: azonosító nélkül nincs konkrét nap vagy státusz. */
+export function isOwnOrderStatusQuestion(message: string): boolean {
+  const msg = message.trim()
+  if (!msg || !isOwnOrderServiceQuestion(msg)) return false
+  if (isOrderCancellationIntent(msg)) return false
+  if (/\b(invoice\w*|számla\w*|szamla\w*)\b/i.test(msg)) return false
+  return OWN_ORDER_STATUS_PATTERNS.test(msg) || OWN_ORDER_STATUS_PATTERNS.test(asciiMessage(msg))
 }
 
 /** Ajándék / általános ajánlás: alkalom, „mit tudsz adni” – ékezet nélkül is. */
