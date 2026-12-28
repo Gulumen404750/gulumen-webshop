@@ -11,6 +11,7 @@ import {
   sanitizeMediaUrl,
   sanitizeMediaUrlList,
 } from '@/lib/sanitize-media-url'
+import { shopColorsForProduct } from '@/lib/shop-colors'
 import { productSlugLookupCandidates } from '@/lib/slug'
 
 function mapCondition(c: string): Condition {
@@ -62,7 +63,8 @@ function dbProductToProduct(row: {
 }): Product {
   const variants = row.variants as { size?: string; color?: string }[] | null
   const descEn = row.description_en || row.description_hu || row.description_de || row.description_ro
-  const colorVariants = normalizeColorVariants(row.colorImages)
+  const shopColors = shopColorsForProduct(row)
+  const colorVariants = shopColors.length > 0 ? shopColors : normalizeColorVariants(row.colorImages)
   const colorImages = normalizeColorImages(row.colorImages)
   const mainImageRaw =
     typeof row.image === 'string' && isValidImageUrl(normalizeImageUrl(row.image))

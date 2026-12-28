@@ -17,6 +17,7 @@ import {
   type CartItemOptions,
 } from '@/lib/cart-storage'
 import { buildCartItemSnapshot, resolveCartLinePriceHuf } from '@/lib/cart-line'
+import { defaultShopColorOptions } from '@/lib/filamentColors'
 
 function hasOptions(opts: CartItemOptions | undefined): boolean {
   return Boolean(
@@ -176,7 +177,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems((prev) => {
       const product = productSnapshot ?? getProductById(productId)
       if (!product) return prev
-      const normalizedOptions = hasOptions(options) ? options : undefined
+      const normalizedOptions = hasOptions(options) ? options : defaultShopColorOptions(product)
       const existingLine = prev.find((x) => sameCartLine(x, productId, normalizedOptions))
       const currentQty = existingLine?.qty ?? 0
       const maxAllowed = getMaxQty(product)
