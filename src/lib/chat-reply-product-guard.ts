@@ -1,6 +1,6 @@
 /**
- * Ajánláskérésnél a szerver írja a termékkártyák listáját.
- * A modell csak bevezetőt és kérdést adhat, terméknév nélkül.
+ * Ajánláskérésnél a szerver írja a bevezetőt, a termékkártyák listáját és a kérdést.
+ * A modell szövegét ajánláskor nem szűrjük szavas tiltólistával: nem használjuk.
  * Egyéb kérdésnél a válasz megmarad; csere csak akkor kell,
  * ha a szöveg egy csatolt kártyán kívüli katalógustermék pontos nevét tartalmazza.
  */
@@ -46,147 +46,108 @@ function spanCoveredByAllowed(
   return allowedSpans.some((allowed) => span.start >= allowed.start && span.end <= allowed.end)
 }
 
-function catalogNameList(catalogNames: string[], allowedNames: string[]): string[] {
-  return [...new Set([...catalogNames, ...allowedNames].map((n) => n.trim()).filter(Boolean))]
-}
-
-function textContainsCatalogNameSubstring(text: string, names: string[]): boolean {
-  const hay = text.toLowerCase()
-  return names.some((name) => {
-    const needle = name.trim().toLowerCase()
-    return needle.length >= MIN_CATALOG_NAME_LENGTH && hay.includes(needle)
-  })
-}
-
-const GENERIC_RECOMMEND_OBJECTS = new Set(
-  [
-    'kinalatbol',
-    'kinalatot',
-    'kartyakat',
-    'kartyat',
-    'listat',
-    'ezeket',
-    'azokat',
-    'alabbiakat',
-    'kovetkezoket',
-    'these',
-    'them',
-    'the cards',
-    'the list',
-  ].map((value) => value.toLowerCase())
-)
-
-function asciiSnippet(value: string): string {
+function asciiMessage(value: string): string {
   return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 }
 
-function stripKnownNames(text: string, names: string[]): string {
-  let out = text
-  const sorted = [...names].map((name) => name.trim()).filter(Boolean).sort((a, b) => b.length - a.length)
-  for (const name of sorted) {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    out = out.replace(new RegExp(escaped, 'ig'), ' ')
-  }
-  return out.replace(/\s+/g, ' ').trim()
+function pickVariant(seed: string, variants: string[]): string {
+  if (variants.length === 0) return ''
+  let hash = 0
+  for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  return variants[hash % variants.length] ?? variants[0]
 }
 
-function hasMidSentenceProperName(text: string): boolean {
-  const sentences = text.split(/(?<=[.!?])\s+|\n/)
-  for (const sentence of sentences) {
-    const words = sentence.trim().split(/\s+/).filter(Boolean)
-    for (let i = 1; i < words.length; i += 1) {
-      const token = words[i].replace(/^[^0-9A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüűÄÖÜäöüßȘȚĂÂÎșțăâî-]+/, '').replace(
-        /[^0-9A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüűÄÖÜäöüßȘȚĂÂÎșțăâî-]+$/,
-        ''
-      )
-      if (token.length >= 3 && /^[A-ZÁÉÍÓÖŐÚÜŰÄÖÜȘȚĂÂÎ]/.test(token)) return true
-    }
-  }
-  return false
-}
-
-function recommendVerbNamesObject(text: string): boolean {
-  const match = text.match(
-    /\b(?:ajánlom|ajanlom|javaslom|ajánlok|ajanlok|recommend(?:ing)?|i suggest)\s+(?:a|az|the)\s+([^,.!?]+)/i
+function isEmpathicRecommendationAsk(message: string): boolean {
+  const ascii = asciiMessage(message)
+  return /(elegem van|nem talalok semmit|nem talalok semmi|frustrated|can't find anything|cannot find anything)/.test(
+    ascii
   )
-  const phrase = match?.[1]?.trim()
-  if (!phrase) return false
-  const normalized = asciiSnippet(phrase)
-  if (GENERIC_RECOMMEND_OBJECTS.has(normalized)) return false
-  if ([...GENERIC_RECOMMEND_OBJECTS].some((generic) => normalized === generic || normalized.startsWith(`${generic} `))) {
-    return false
-  }
-  return phrase.split(/\s+/).filter(Boolean).length >= 1
 }
 
-function snippetNamesProductInProse(text: string, names: string[]): boolean {
-  const remainder = stripKnownNames(text, names)
-  if (!remainder) return false
-  if (hasMidSentenceProperName(remainder)) return true
-  return recommendVerbNamesObject(remainder)
+function isInsteadRecommendationAsk(message: string): boolean {
+  return /\b(helyette|helyett|instead|stattdessen|in loc|something else)\b/.test(asciiMessage(message))
 }
 
-function isUnsafeRecommendationSnippet(text: string, names: string[]): boolean {
-  const trimmed = text.trim()
-  if (!trimmed) return false
-  if (hasListMarkup(trimmed) || hasBoldText(trimmed) || hasQuotedSpan(trimmed)) return true
-  if (textContainsCatalogNameSubstring(trimmed, names)) return true
-  return snippetNamesProductInProse(trimmed, names)
+export function customerAskedAboutShipping(message: string): boolean {
+  return /\b(szallitas\w*|szallitasi|shipping|delivery|versand|livrare|futar\w*|mennyi a szallitas)\b/.test(
+    asciiMessage(message)
+  )
 }
 
-function hasListMarkup(text: string): boolean {
-  return text.split('\n').some((line) => /^\s*(?:\d+[.)]|[-*•])\s+\S/.test(line))
-}
-
-function hasBoldText(text: string): boolean {
-  return /\*\*[^*]+\*\*/.test(text) || /__[^_]+__/.test(text)
-}
-
-function hasQuotedSpan(text: string): boolean {
-  return /[„"«][^”"»]{2,}[”"»]/.test(text)
-}
-
-function isListLine(line: string): boolean {
-  return /^\s*(?:\d+[.)]|[-*•])\s+\S/.test(line)
-}
-
-function splitRecommendationText(text: string): { intro: string; question: string } {
-  const lines = text.replace(/\r\n/g, '\n').split('\n')
-  const introLines: string[] = []
-  const afterLines: string[] = []
-  let seenList = false
-  for (const line of lines) {
-    if (isListLine(line)) {
-      seenList = true
-      continue
+function recommendationIntro(
+  locale: Locale,
+  userMessage: string,
+  missingExactMatch: boolean
+): string {
+  const dict = getTranslations(locale)
+  if (missingExactMatch) return t(dict, 'ai.missingProductWithAlternatives')
+  if (isEmpathicRecommendationAsk(userMessage)) {
+    if (locale === 'en') {
+      return pickVariant(userMessage, [
+        "I'm sorry it's been hard to find something. Here are a few ideas from our current range:",
+        "Let's look together. These pieces from the current range may help:",
+      ])
     }
-    if (!seenList) introLines.push(line)
-    else afterLines.push(line)
+    if (locale === 'de') {
+      return pickVariant(userMessage, [
+        'Tut mir leid, dass die Auswahl schwer war. Hier sind ein paar Ideen aus dem aktuellen Sortiment:',
+        'Schauen wir gemeinsam. Diese Stücke aus dem aktuellen Sortiment können helfen:',
+      ])
+    }
+    if (locale === 'ro') {
+      return pickVariant(userMessage, [
+        'Îmi pare rău că a fost greu să găsești ceva. Iată câteva idei din oferta actuală:',
+        'Hai să ne uităm împreună. Aceste piese din oferta actuală pot ajuta:',
+      ])
+    }
+    return pickVariant(userMessage, [
+      'Sajnálom, hogy nehéz volt választani. Nézzük meg együtt ezeket a kínálatból:',
+      'Értem, hogy eleged van a keresésből. Ezeket tudom mutatni a jelenlegi kínálatból:',
+    ])
   }
-
-  let intro = (seenList ? introLines.join('\n') : text).trim()
-  let trailing = (seenList ? afterLines.join('\n') : '').trim()
-
-  const takeQuestion = (value: string): { rest: string; question: string } => {
-    const trimmed = value.trim()
-    if (!trimmed) return { rest: '', question: '' }
-    const parts = trimmed.split(/(?<=[.!])\s+/)
-    const last = parts[parts.length - 1]?.trim() ?? ''
-    if (!last.endsWith('?')) return { rest: trimmed, question: '' }
-    return { rest: parts.slice(0, -1).join(' ').trim(), question: last }
+  if (isInsteadRecommendationAsk(userMessage)) {
+    if (locale === 'en') return 'Here are a few other ideas from our current range:'
+    if (locale === 'de') return 'Hier sind ein paar andere Ideen aus dem aktuellen Sortiment:'
+    if (locale === 'ro') return 'Iată câteva alte idei din oferta actuală:'
+    return 'Helyette ezeket tudom mutatni a jelenlegi kínálatból:'
   }
-
-  if (trailing) {
-    const split = takeQuestion(trailing)
-    trailing = split.rest
-    if (split.question) return { intro, question: split.question }
+  if (locale === 'en') {
+    return pickVariant(userMessage, [
+      t(dict, 'ai.giftRecommend'),
+      'Here are a few ideas I can show from our current range:',
+    ])
   }
+  if (locale === 'de') {
+    return pickVariant(userMessage, [
+      t(dict, 'ai.giftRecommend'),
+      'Hier sind ein paar Ideen aus dem aktuellen Sortiment:',
+    ])
+  }
+  if (locale === 'ro') {
+    return pickVariant(userMessage, [
+      t(dict, 'ai.giftRecommend'),
+      'Iată câteva idei din oferta actuală:',
+    ])
+  }
+  return pickVariant(userMessage, [
+    t(dict, 'ai.giftRecommend'),
+    'Ezeket tudom mutatni a jelenlegi kínálatból:',
+    'Szívesen segítek választani. Íme néhány ötlet a kínálatból:',
+  ])
+}
 
-  const introSplit = takeQuestion(intro)
-  return { intro: introSplit.rest, question: introSplit.question }
+function recommendationQuestion(locale: Locale, userMessage: string, missingExactMatch: boolean): string {
+  const dict = getTranslations(locale)
+  if (missingExactMatch) {
+    if (locale === 'en') return 'What style are you looking for?'
+    if (locale === 'de') return 'Welchen Stil suchst du?'
+    if (locale === 'ro') return 'Ce stil cauți?'
+    return 'Milyen stílust keresel?'
+  }
+  return t(dict, 'ai.giftRecommendQuestion')
 }
 
 export function isChatRecommendationTurn(input: {
@@ -240,40 +201,25 @@ export function buildChatReplyFromRecommendedProductNames(
   return `${t(dict, 'ai.giftRecommend')}\n${names}\n\n${t(dict, 'ai.giftRecommendQuestion')}`
 }
 
-function buildRecommendationReplyFromModelText(input: {
-  text: string
+function buildServerRecommendationReply(input: {
   products: ChatRecommendedProduct[]
-  catalogNames: string[]
   locale: Locale
   missingExactMatch: boolean
+  userMessage: string
+  shippingText?: string
 }): string {
-  const dict = getTranslations(input.locale)
   const names = formatChatRecommendedProductNames(input.products)
-  const allowedNames = allowedNameList(input.products)
-  const knownNames = catalogNameList(input.catalogNames, allowedNames)
-  const { intro, question } = splitRecommendationText(input.text)
-
-  const introUnsafe = isUnsafeRecommendationSnippet(intro, knownNames)
-  const questionUnsafe = isUnsafeRecommendationSnippet(question, knownNames)
-  const safeIntro = introUnsafe ? '' : intro.trim()
-  const safeQuestion = questionUnsafe ? '' : question.trim()
-
-  const finalIntro =
-    safeIntro ||
-    (input.missingExactMatch
-      ? t(dict, 'ai.missingProductWithAlternatives')
-      : t(dict, 'ai.giftRecommend'))
-
-  if (input.missingExactMatch) {
-    return safeQuestion ? `${finalIntro}\n${names}\n\n${safeQuestion}` : `${finalIntro}\n${names}`
+  const intro = recommendationIntro(input.locale, input.userMessage, input.missingExactMatch)
+  const question = recommendationQuestion(input.locale, input.userMessage, input.missingExactMatch)
+  const body = `${intro}\n${names}\n\n${question}`
+  if (input.shippingText?.trim() && customerAskedAboutShipping(input.userMessage)) {
+    return `${body}\n\n${input.shippingText.trim()}`
   }
-
-  const finalQuestion = safeQuestion || t(dict, 'ai.giftRecommendQuestion')
-  return `${finalIntro}\n${names}\n\n${finalQuestion}`
+  return body
 }
 
 /**
- * Ajánláskérésnél a kártyákból ír listát.
+ * Ajánláskérésnél a szerver írja a bevezetőt, a listát és a kérdést.
  * Egyéb kérdésnél csak idegen, pontos katalógusnév esetén cserél.
  */
 export function enforceChatReplyProductNames(input: {
@@ -283,20 +229,21 @@ export function enforceChatReplyProductNames(input: {
   locale: Locale
   missingExactMatch?: boolean
   recommendationRequest?: boolean
+  userMessage?: string
+  shippingText?: string
 }): string {
   const allowed = input.allowedProducts.slice(0, 3)
   if (allowed.length === 0) return input.text
 
-  const recommendationRequest =
-    !!input.recommendationRequest || !!input.missingExactMatch
+  const recommendationRequest = !!input.recommendationRequest || !!input.missingExactMatch
 
   if (recommendationRequest) {
-    return buildRecommendationReplyFromModelText({
-      text: input.text,
+    return buildServerRecommendationReply({
       products: allowed,
-      catalogNames: input.catalogNames ?? [],
       locale: input.locale,
       missingExactMatch: !!input.missingExactMatch,
+      userMessage: input.userMessage ?? '',
+      shippingText: input.shippingText,
     })
   }
 

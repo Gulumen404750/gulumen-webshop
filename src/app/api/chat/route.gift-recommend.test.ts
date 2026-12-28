@@ -495,7 +495,8 @@ describe('chat ajándékajánlás AI válasszal', () => {
   it('hiányzó pontos találatnál az AI válaszol, nem a kész elutasító mondat megy vissza azonnal', async () => {
     const reply = await postChat('Kéne egy ajándék az aszon szulinapjara', 'hu')
     expect(runGulumenAssistantChat).toHaveBeenCalled()
-    expect(reply.text).toContain('Szívesen segítek ajándékot választani')
+    expect(reply.text).not.toContain('Szívesen segítek ajándékot választani')
+    expect(reply.text).toContain(hu.ai.giftRecommendQuestion)
     expect(reply.text).not.toBe(hu.ai.missingProduct)
     expectRealCatalogCards(reply.products)
   })
@@ -531,7 +532,7 @@ describe('chat ajándékajánlás AI válasszal', () => {
     for (const product of reply.products ?? []) {
       expect(reply.text).toContain(product.name)
     }
-    expect(reply.text).toContain('Helyette ezeket ajánlom:')
+    expect(reply.text).not.toContain('Helyette ezeket ajánlom:')
     expect(reply.text).toContain(hu.ai.giftRecommendQuestion)
   })
 
@@ -544,8 +545,8 @@ describe('chat ajándékajánlás AI válasszal', () => {
       model: 'gpt-test',
     })
     const reply = await postChat('Kéne egy ajándék az aszon szulinapjara', 'hu')
-    expect(reply.text).toContain('Ajánlom:')
-    expect(reply.text).toContain('Kinek szánod?')
+    expect(reply.text).not.toContain('Ajánlom:')
+    expect(reply.text).toContain(hu.ai.giftRecommendQuestion)
     for (const name of names) {
       expect(reply.text).toContain(name)
     }
