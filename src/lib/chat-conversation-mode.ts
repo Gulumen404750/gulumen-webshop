@@ -66,15 +66,15 @@ const PRODUCT_OR_ORDER_SWITCH_PATTERNS: RegExp[] = [
 
 const CONVERSATION_PATTERNS: RegExp[] = [
   /\b(csak beszélgetni|csak beszelgetni|beszélgetni szeretnék|beszelgetni szeretnek|beszélgessünk|beszelgessunk|valakivel beszél|valakivel beszel)\b/i,
-  /\b(just want to talk|want to talk to someone|let'?s (just )?talk|can we talk|chat with me)\b/i,
+  /\b(just want to talk|want to talk to someone|want someone to talk to|someone to talk to|let'?s (just )?talk|can we talk|chat with me)\b/i,
   /\b(nur reden|mit jemandem reden|lass uns reden)\b/i,
   /\b(doar sa vorbesc|vreau sa vorbesc|hai sa vorbim)\b/i,
   /\b(nehéz nap|nehez nap|rossz nap|szar nap|fárasztó nap|faraszto nap|napom volt)\b/i,
-  /\b(hard day|bad day|rough day|awful day|terrible day|shit day|shitty day)\b/i,
+  /\b(hard day|bad day|rough day|awful day|terrible day|shit day|shitty day|crappy day)\b/i,
   /\b(schwerer tag|schlechter tag)\b/i,
   /\b(zi grea|zi proasta)\b/i,
   /\b(egyedül vagyok|egyedul vagyok|magányos|maganyos|magány|magany)\b/i,
-  /\b(i('?m| am) (so )?lonely|i('?m| am) alone|alone (at|for|during) the holidays)\b/i,
+  /\b(i('?m| am) (so )?lonely|i('?m| am) alone|alone (at|for|during) the holidays|spending the holidays alone|holidays alone)\b/i,
   /\b(ich bin allein|einsam)\b/i,
   /\b(sunt singur|sunt singura)\b/i,
   /\b(unatkozom|csak unatkozom)\b/i,
@@ -213,6 +213,7 @@ export function shouldSuppressProductCards(
   if (isOrderCancellationIntent(message)) return true
   if (isShopComplaintMessage(message)) return true
   if (isConversationOnlyTurn(message, priorUserMessages)) return true
+  if (isMaterialOrMakingQuestion(message) && !hasProductOrOrderSwitchIntent(message)) return true
   return false
 }
 
@@ -263,13 +264,13 @@ function clipCustomerWords(message: string): string {
 }
 
 function isLonelyConversation(message: string): boolean {
-  return /(egyedul vagyok|magany|lonely|i(?:'?m| am) alone|alone (at|for|during)|ich bin allein|einsam|sunt singur)/.test(
+  return /(egyedul vagyok|magany|lonely|i(?:'?m| am) alone|alone (at|for|during)|spending the holidays alone|holidays alone|ich bin allein|einsam|sunt singur)/.test(
     ascii(message)
   )
 }
 
 function isHardDayConversation(message: string): boolean {
-  return /(nehez nap|rossz nap|szar nap|faraszto nap|napom volt|hard day|bad day|rough day|awful day|terrible day|shit day|shitty day|schwerer tag|schlechter tag|zi grea|zi proasta)/.test(
+  return /(nehez nap|rossz nap|szar nap|faraszto nap|napom volt|hard day|bad day|rough day|awful day|terrible day|shit day|shitty day|crappy day|schwerer tag|schlechter tag|zi grea|zi proasta)/.test(
     ascii(message)
   )
 }

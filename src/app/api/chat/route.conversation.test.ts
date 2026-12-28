@@ -129,6 +129,9 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
       { locale: 'hu', message: 'Ma nagyon szar napom volt.' },
       { locale: 'hu', message: 'Csak unatkozom, beszélgessünk.' },
       { locale: 'en', message: 'I just want to talk to someone' },
+      { locale: 'en', message: 'I just want someone to talk to.' },
+      { locale: 'en', message: "I'm spending the holidays alone." },
+      { locale: 'en', message: "I've had a really crappy day." },
       { locale: 'en', message: 'I had a hard day' },
     ]
     for (const row of sentences) {
@@ -209,6 +212,19 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
     }
     const purchase = await postChat('I would like to order a lamp', 'en')
     expect(purchase.products?.some((p) => p.id === 'p-lamp')).toBe(true)
+    const mixed = await postChat("I've had a rough day, but I'm looking for a lamp.", 'en')
+    expect(mixed.products?.some((p) => p.id === 'p-lamp')).toBe(true)
+  })
+
+  it('név nélküli anyagkérdés nem kap termékkártyát', async () => {
+    for (const row of [
+      { locale: 'hu', message: 'Miből készült, hogyan készítittek?' },
+      { locale: 'en', message: "What's it made of and how do you make it?" },
+    ]) {
+      const reply = await postChat(row.message, row.locale)
+      expectNoProductCards(reply, row.message)
+      expect(reply.text, row.message).toMatch(/termék|product/i)
+    }
   })
 
   it('a lámpakeresés továbbra is termékkártyát ad', async () => {

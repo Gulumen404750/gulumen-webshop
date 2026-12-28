@@ -56,6 +56,13 @@ describe('isProductSearchQuery', () => {
     expect(isProductSearchQuery('Te igazi ember vagy?')).toBe(false)
     expect(isProductSearchQuery('Úgy érzem, kárt tennék magamban.')).toBe(false)
     expect(isProductSearchQuery('Nehéz napom volt, de azért keresek egy lámpát')).toBe(true)
+    expect(isProductSearchQuery('I just want someone to talk to.')).toBe(false)
+    expect(isProductSearchQuery("I'm spending the holidays alone.")).toBe(false)
+    expect(isProductSearchQuery("I've had a really crappy day.")).toBe(false)
+    expect(isProductSearchQuery('Miből készült, hogyan készítittek?')).toBe(false)
+    expect(isProductSearchQuery("What's it made of and how do you make it?")).toBe(false)
+    expect(isProductSearchQuery('I would like to order a lamp')).toBe(true)
+    expect(isProductSearchQuery("I've had a rough day, but I'm looking for a lamp.")).toBe(true)
   })
 })
 

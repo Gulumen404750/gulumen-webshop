@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-28 (Empatikus webshop chat – angol beszélgetés és anyagkérdés)
+
+- Három angol beszélgetős mondat („want someone to talk to”, „spending the holidays alone”, „crappy day”) beszélgetésmód, termékkártya nélkül. Az „I would like to order a lamp” és a vegyes „looking for a lamp” továbbra is termékút.
+- Név nélküli anyag-/készítéskérdés nem csatol termékkártyát. Merge és deploy nincs.
+
 ## 2026-12-28 (Empatikus webshop chat – maradék javítás)
 
 - A saját angol rendelés („my lamp order”, „I ordered”) nem kap termékkártyát. Az „I would like to order a lamp” továbbra is vásárlási szándék.

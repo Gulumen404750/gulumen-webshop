@@ -21,8 +21,11 @@ describe('conversation detection', () => {
       'Ma nagyon szar napom volt.',
       'Csak unatkozom, beszélgessünk.',
       'I just want to talk to someone',
+      'I just want someone to talk to.',
       'I had a hard day',
+      "I've had a really crappy day.",
       "I'm alone for the holidays",
+      "I'm spending the holidays alone.",
       'Guess what, my grandchild was born!',
       "I'm bored, let's talk.",
     ]
@@ -43,6 +46,12 @@ describe('conversation detection', () => {
     ).toBe(false)
     expect(isConversationOnlyTurn('lámpát keresek')).toBe(false)
     expect(isConversationOnlyTurn('I had a hard day, but I am looking for a lamp')).toBe(false)
+    expect(isConversationOnlyTurn("I've had a rough day, but I'm looking for a lamp.")).toBe(false)
+    expect(shouldSuppressProductCards("I've had a rough day, but I'm looking for a lamp.")).toBe(
+      false
+    )
+    expect(isConversationOnlyTurn('I would like to order a lamp')).toBe(false)
+    expect(shouldSuppressProductCards('I would like to order a lamp')).toBe(false)
   })
 
   it('több körben beszélgetésben marad, termék- vagy rendeléskérésre visszavált', () => {
@@ -78,6 +87,21 @@ describe('conversation detection', () => {
     expect(isMaterialOrMakingQuestion('Miből készült, hogyan készítitek?')).toBe(true)
     expect(isConversationOnlyTurn('Miből készült, hogyan készítitek?')).toBe(false)
     expect(resolveChatSupportTurnKind('Miből készült, hogyan készítitek?')).toBe('material')
+  })
+
+  it('név nélküli anyagkérdés nem kap termékkártyát, vásárlási szándékkal viszont igen', () => {
+    for (const message of [
+      'Miből készült, hogyan készítittek?',
+      "What's it made of and how do you make it?",
+    ]) {
+      expect(isMaterialOrMakingQuestion(message), message).toBe(true)
+      expect(isConversationOnlyTurn(message), message).toBe(false)
+      expect(shouldSuppressProductCards(message), message).toBe(true)
+      expect(resolveChatSupportTurnKind(message), message).toBe('material')
+    }
+    expect(
+      shouldSuppressProductCards("What's it made of? I'm looking for a lamp.")
+    ).toBe(false)
   })
 })
 
