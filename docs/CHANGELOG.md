@@ -6,7 +6,8 @@ Formátum: dátum – rövid leírás.
 
 - Ajándék, „helyette”, böngészés és hiányzó pontos találat esetén a szerver írja a termékkártyák listáját. A modell csak tiszta bevezetőt és kérdést adhat; lista, félkövér vagy idézett név esetén rögzített bevezető megy.
 - Egyéb kérdésnél a válasz megmarad. Csere csak akkor történik, ha a szöveg egy csatolt kártyán kívüli katalógustermék pontos nevét tartalmazza. A kötőjeles név (pl. „Szalvéta tartó – körök”), a szállítási lista és a „Kosárba teszem” gomb nem számít idegen terméknek.
-- A „helyette / instead / stattdessen / in loc” folytatás a korábban ajánlott termékeket kihagyja, ezért nem ugyanaz a három kártya jön vissza. A lemondás és a törött csomag továbbra sem kap termékkártyát. Merge és deploy nincs.
+- A „helyette / instead / stattdessen / in loc” folytatás a korábban ajánlott termékeket kihagyja, ezért nem ugyanaz a három kártya jön vissza. A lemondás és a törött csomag továbbra sem kap termékkártyát.
+- Ajánláskérésnél a nem katalógusbeli, folyó szövegben írt kitalált terméknév sem marad a bevezetőben. A tiszta bevezető megmarad. Merge és deploy nincs.
 
 ## 2026-12-27 (Chat ajándékajánlás – saját rendelés tiltás)
 
