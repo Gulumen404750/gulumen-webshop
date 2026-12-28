@@ -30,9 +30,15 @@ import {
   verifyChatCatalogProducts,
   isGiftOrRecommendationQuery,
   isOwnOrderStatusQuestion,
+  loadActiveChatCatalogNames,
   type ChatRecommendedProduct,
 } from '@/lib/chat-product-search'
-import { enforceChatReplyProductNames } from '@/lib/chat-reply-product-names'
+import {
+  buildChatReplyFromRecommendedProductNames,
+  enforceChatReplyProductNames,
+  formatChatRecommendedProductNames,
+  isChatRecommendationTurn,
+} from '@/lib/chat-reply-product-guard'
 import {
   buildChatLanguageLock,
   resolveChatLocale,
@@ -217,7 +223,7 @@ export async function POST(request: Request) {
         rate
       )
       return chatJsonResponse({
-        text: buildOwnOrderStatusReply(locale, shippingRules),
+        text: buildOwnOrderStatusReply(locale, shippingRules, message),
         escalate: false,
         matchKind: 'none',
         missingExactMatch: false,
@@ -281,8 +287,12 @@ export async function POST(request: Request) {
           recommendationsContext,
           suppressCards
             ? ''
-            : search.matchKind === 'catalog_browse' || isGiftOrRecommendationQuery(message)
-              ? 'Ha a vásárló ajándékot vagy általános ajánlást kért, ajánlj a megadott katalógustermékekből, és tegyél fel egy rövid kérdést: kinek szánja, és nagyjából milyen keretben gondolkodik. Soha ne találj ki terméket, árat vagy készletet.'
+            : isChatRecommendationTurn({
+                  matchKind: search.matchKind,
+                  missingExactMatch: search.missingExactMatch,
+                  giftOrRecommendationQuery: isGiftOrRecommendationQuery(message),
+                })
+              ? 'Ha a vásárló ajándékot, helyette-folytatást vagy általános ajánlást kért, vagy nincs pontos találat: csak egy rövid bevezető mondatot és egy kérdést írj. Ne nevezz meg terméket, ne írj listát, félkövér szöveget vagy idézett nevet. A terméklistát a szerver írja a csatolt kártyákból. Soha ne találj ki terméket, árat vagy készletet.'
               : '',
           buildConversationSystemBlock(supportTurnKind, countryCode),
           'Az árakat a kontextusban megadott megjelenítési formában írd (HU: Ft, egyéb: €). Ha az ár euróban van, ne írj HUF-ot vagy Ft-ot.',
@@ -303,7 +313,11 @@ export async function POST(request: Request) {
         ) {
           formatted =
             recommendedProducts.length > 0
-              ? `${t(getTranslations(locale), search.missingExactMatch ? 'ai.missingProductWithAlternatives' : 'ai.giftRecommend')}\n${formatFallbackProductNames(recommendedProducts)}\n\n${t(getTranslations(locale), 'ai.giftRecommendQuestion')}`
+              ? buildChatReplyFromRecommendedProductNames(
+                  recommendedProducts,
+                  locale,
+                  search.missingExactMatch
+                )
               : t(getTranslations(locale), 'ai.missingProductFollowUp')
         }
         if (
@@ -342,13 +356,26 @@ export async function POST(request: Request) {
               recommendedProducts,
               lastAssistantText
             )
+        const catalogNames =
+          !suppressCards && recommendedProducts.length > 0
+            ? await loadActiveChatCatalogNames(locale)
+            : []
+        const recommendationRequest =
+          !suppressCards &&
+          isChatRecommendationTurn({
+            matchKind: search.matchKind,
+            missingExactMatch: search.missingExactMatch,
+            giftOrRecommendationQuery: isGiftOrRecommendationQuery(message),
+          })
         const guarded = suppressCards
           ? withLeadIn
           : enforceChatReplyProductNames({
               text: withLeadIn,
               allowedProducts: recommendedProducts,
+              catalogNames,
               locale,
               missingExactMatch: search.missingExactMatch,
+              recommendationRequest,
             })
         const escalate = /emberi ügyintéző|továbbítom|chargeback|jogi ügy/i.test(guarded)
         return chatJsonResponse({
@@ -413,10 +440,7 @@ function withMissingProductLeadIn(
 }
 
 function formatFallbackProductNames(products: ChatRecommendedProduct[]): string {
-  return products
-    .slice(0, 3)
-    .map((p, i) => `${i + 1}. ${p.name}`)
-    .join('\n')
+  return formatChatRecommendedProductNames(products)
 }
 
 function assistantAlreadyUsedMissingProduct(lastAssistantText: string, locale: Locale): boolean {

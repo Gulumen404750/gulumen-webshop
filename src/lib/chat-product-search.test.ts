@@ -53,6 +53,11 @@ describe('isProductSearchQuery', () => {
     expect(isOwnOrderStatusQuestion('I would like to order a lamp')).toBe(false)
     expect(isOwnOrderStatusQuestion('Szeretném lemondani a rendelésemet')).toBe(false)
     expect(isOwnOrderStatusQuestion('Már feladtátok, de le szeretném mondani.')).toBe(false)
+    expect(
+      isOwnOrderStatusQuestion(
+        'When will my lamp order arrive? Order ID: ord_1735344000000_abcd1234'
+      )
+    ).toBe(true)
   })
 
   it('ignores greetings and thanks', () => {

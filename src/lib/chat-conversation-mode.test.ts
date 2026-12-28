@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildOwnOrderStatusReply,
   buildSupportFallbackReply,
+  extractChatOrderId,
   isAiIdentityQuestion,
   isConversationOnlyTurn,
   isCrisisDistressMessage,
@@ -173,5 +175,51 @@ describe('conversation fallback tone', () => {
     expect(hard).not.toBe(lonely)
     expect(hard).not.toMatch(/Hallom, amit írtál/)
     expect(hard?.toLowerCase()).not.toMatch(/lámpa|kosár|termék/)
+  })
+})
+
+describe('order status and complaint replies', () => {
+  it('azonosító nélkül nem ígéri, hogy a chat megnézi a rendelést', () => {
+    const reply = buildOwnOrderStatusReply('hu', '24–48 órán belül feladás.', 'Mikor érkezik a lámpám?')
+    expect(reply).toMatch(/nem nézi meg a rendelést/)
+    expect(reply).toMatch(/Profil \/ Rendeléseim/)
+    expect(reply).toMatch(/rendelésazonosítót/)
+    expect(reply.toLowerCase()).not.toMatch(/megnézem|utánanézek|hogy megnézhessem/)
+  })
+
+  it('ha a vásárló már megírta az azonosítót, nem kéri újra', () => {
+    const message = 'When will my lamp order arrive? Order ID: ord_1735344000000_abcd1234'
+    expect(extractChatOrderId(message)).toBe('ord_1735344000000_abcd1234')
+    const reply = buildOwnOrderStatusReply('en', 'Ships in 24–48 hours.', message)
+    expect(reply).toMatch(/already sent/)
+    expect(reply).toMatch(/does not look up orders/)
+    expect(reply.toLowerCase()).not.toMatch(/please send the order id|send the order id/)
+  })
+
+  it('panasznál előbb megkérdezi, mi a baj, aztán kéri az azonosítót és a fotót', () => {
+    const reply = buildSupportFallbackReply({
+      kind: 'complaint',
+      message: 'Szar, amit küldtetek!',
+      locale: 'hu',
+      countryCode: null,
+    })
+    const whatWrongAt = reply?.search(/mi a baj/i) ?? -1
+    const orderIdAt = reply?.search(/rendelésazonosító/i) ?? -1
+    const photoAt = reply?.search(/fotó/i) ?? -1
+    expect(whatWrongAt).toBeGreaterThanOrEqual(0)
+    expect(orderIdAt).toBeGreaterThan(whatWrongAt)
+    expect(photoAt).toBeGreaterThan(whatWrongAt)
+    expect(reply?.toLowerCase()).not.toMatch(/már eldőlt|azonnal intézzük|azonnali cserét ígérek/)
+  })
+
+  it('a magyar lemondás megemlíti a személyre szabott termék kivételét', () => {
+    const reply = buildSupportFallbackReply({
+      kind: 'cancellation',
+      message: 'Szeretném lemondani a rendelésemet',
+      locale: 'hu',
+      countryCode: null,
+    })
+    expect(reply).toMatch(/kérésre készült személyre szabott termékeket/)
+    expect(reply).toMatch(/14 nap/)
   })
 })

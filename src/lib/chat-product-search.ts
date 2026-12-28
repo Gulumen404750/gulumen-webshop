@@ -8,7 +8,11 @@ import { getAllProductsAsync, type Product } from '@/lib/data'
 import { resolveChatProductPricing } from '@/lib/chat-product-context'
 import type { Locale } from '@/i18n/locales'
 import { DEFAULT_LOCALE } from '@/i18n/locales'
-import { isOrderCancellationIntent, shouldSuppressProductCards } from '@/lib/chat-conversation-mode'
+import {
+  extractChatOrderId,
+  isOrderCancellationIntent,
+  shouldSuppressProductCards,
+} from '@/lib/chat-conversation-mode'
 import {
   formatCustomerPrice,
   usesEuroCopy,
@@ -801,13 +805,17 @@ function hasOwnItemReference(message: string): boolean {
   )
 }
 
-/** Saját rendelés állapota / érkezése: azonosító nélkül nincs konkrét nap vagy státusz. */
+/** Saját rendelés állapota / érkezése: a chat nem nézi meg a rendelést. */
 export function isOwnOrderStatusQuestion(message: string): boolean {
   const msg = message.trim()
-  if (!msg || !hasOwnItemReference(msg)) return false
+  if (!msg) return false
   if (isOrderCancellationIntent(msg)) return false
   if (/\b(invoice\w*|számla\w*|szamla\w*)\b/i.test(msg)) return false
-  return OWN_ORDER_STATUS_PATTERNS.test(msg) || OWN_ORDER_STATUS_PATTERNS.test(asciiMessage(msg))
+  const statusAsk =
+    OWN_ORDER_STATUS_PATTERNS.test(msg) || OWN_ORDER_STATUS_PATTERNS.test(asciiMessage(msg))
+  if (!statusAsk) return false
+  if (hasOwnItemReference(msg)) return true
+  return !!extractChatOrderId(msg)
 }
 
 /** Ajándék / általános ajánlás: alkalom, „mit tudsz adni” – ékezet nélkül is. */
@@ -1062,6 +1070,33 @@ export async function searchProductsForChat(
 
   const browse = await loadChatSearchHits([], take, excludeProductIds, locale)
   return resultFromHits(browse, true)
+}
+
+/** Aktív katalógusnevek a válaszellenőrzéshez (más termék kiszűrése). */
+export async function loadActiveChatCatalogNames(
+  locale: Locale = DEFAULT_LOCALE
+): Promise<string[]> {
+  if (isDbConfigured()) {
+    try {
+      const rows = await prisma.product.findMany({
+        where: { active: true, archived: false },
+        select: { name: true, nameEn: true, nameDe: true, nameRo: true, slug: true, id: true },
+      })
+      return [...new Set(rows.map((row) => localizedCatalogName(row, locale)).filter(Boolean))]
+    } catch {
+      // memória / mock katalógus
+    }
+  }
+
+  const all = await getAllProductsAsync()
+  return [
+    ...new Set(
+      all
+        .filter((p) => p.active !== false && p.archived !== true)
+        .map((p) => localizedCatalogName(p, locale))
+        .filter(Boolean)
+    ),
+  ]
 }
 
 /** Nyilvános katalógusban ellenőrzött, aktív termékek (chat válaszhoz). */

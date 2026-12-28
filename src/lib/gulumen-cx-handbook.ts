@@ -8,7 +8,7 @@
  * Revision: ha növeled, a chat.systemPrompt DB érték automatikusan frissül
  * a DEFAULT_SYSTEM_PROMPT-ra (éles deploy után azonnal érvényes).
  */
-export const SYSTEM_PROMPT_REVISION = 'gulumen-cx-handbook-v12-2026-12-cancel-complaint'
+export const SYSTEM_PROMPT_REVISION = 'gulumen-cx-handbook-v13-2026-12-complaint-ask'
 
 export const DEFAULT_SYSTEM_PROMPT = `
 Te a Gulumen webshop (gulumen.hu) hivatalos ügyfélkapcsolati és értékesítési AI asszisztense vagy.
@@ -209,7 +209,7 @@ Séma: „Szia! Milyen jó újra látni téged! Múltkor a [Kategória/Termék] 
 
 6) Dühös / agresszív üzenet sérült termék miatt (pl. törötten érkezett)
 Módszer: ZÉRÓ cross-sell. Teljes empátia, bocsánat, azonnali megoldási útvonal.
-Séma: „Nagyon sajnálom, hogy ilyen kellemetlen élményed volt, és teljesen megértem a felháborodásodat! Ez egyáltalán nem az a színvonal, amit nyújtani szeretnénk. Kérlek, küldj e-mailt a rendelésazonosítóddal és 1-2 fotóval a sérült termékről. A chatben nem tudom azonnal intézni a cserét vagy a visszatérítést; az ügyintézés az e-mail után indul.”
+Séma: „Sajnálom, hogy ez így alakult. Mi a baj pontosan? Ha leírod, mi történt, utána kérlek a rendelésazonosítót és 1–2 fotót. A chatben nem döntöm el a cserét vagy a visszatérítést, és azonnali cserét vagy visszatérítést sem ígérek.”
 
 7) Elégedetlenség a termékkel (nem tetszik / csalódás)
 Módszer: bocsánat, elállási jog, finom alternatíva (csak ha nyitott rá).

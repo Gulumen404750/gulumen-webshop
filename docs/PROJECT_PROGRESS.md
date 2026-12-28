@@ -12,6 +12,8 @@
 
 **Dátum:** 2026-12-28
 
+**2026-12-28:** Empatikus webshop chat: egy terméknév-ellenőrző; saját rendelésnél a chat nem ígér utánanézést; panasz előbb a bajt kérdezi. Ág: `grok/empatikus-cseveges`. Merge és deploy nincs.
+
 **2026-12-28:** Empatikus webshop chat: birtokos érkezéskérdés („lámpám”) azonosítót kér; feladott rendelés lemondását a szerver nem tagadja; panasz nem ígér azonnali cserét. Ág: `grok/empatikus-cseveges`. Merge és deploy nincs.
 
 **2026-12-28:** Empatikus webshop chat: a válasz csak a kártyák pontos neveit írhatja; saját rendelés állapotánál azonosítót kér, kitalált érkezési nap nélkül. Ág: `grok/empatikus-cseveges`. Merge és deploy nincs.

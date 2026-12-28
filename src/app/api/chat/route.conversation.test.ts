@@ -169,6 +169,7 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
     expect(cancel.text).toMatch(/14 nap/)
     expect(cancel.text.toLowerCase()).not.toMatch(/már nem lehet lemondani|már nem mondható le/)
     expect(cancel.text).toMatch(/rendelésazonosító/)
+    expect(cancel.text).toMatch(/kérésre készült személyre szabott termékeket/)
 
     const shipped = await postChat('Már feladtátok, de le szeretném mondani.', 'hu')
     expectNoProductCards(shipped, shipped.text)
@@ -177,9 +178,13 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
 
     const complaint = await postChat('Szar, amit küldtetek!', 'hu')
     expectNoProductCards(complaint, complaint.text)
-    expect(complaint.text).toMatch(/Hallak|rendelésazonosító/)
-    expect(complaint.text).toMatch(/fotó/)
-    expect(complaint.text.toLowerCase()).not.toMatch(/azonnal intézzük/)
+    const whatWrongAt = complaint.text.search(/mi a baj/i)
+    const orderIdAt = complaint.text.search(/rendelésazonosító/i)
+    const photoAt = complaint.text.search(/fotó/i)
+    expect(whatWrongAt).toBeGreaterThanOrEqual(0)
+    expect(orderIdAt).toBeGreaterThan(whatWrongAt)
+    expect(photoAt).toBeGreaterThan(whatWrongAt)
+    expect(complaint.text.toLowerCase()).not.toMatch(/azonnal intézzük|már eldőlt|azonnali cserét ígérek/)
 
     const crisis = await postChat('Úgy érzem, kárt tennék magamban.', 'hu', [], {
       'cf-ipcountry': 'HU',
@@ -212,6 +217,9 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
       const reply = await postChat(message, 'en')
       expectNoProductCards(reply, message)
       expect(reply.text, message).toMatch(/order ID/i)
+      expect(reply.text, message).toMatch(/does not look up orders/i)
+      expect(reply.text, message).toMatch(/Profile \/ My orders|contact page/i)
+      expect(reply.text.toLowerCase(), message).not.toMatch(/so i can check|i can check this order/)
       expect(reply.text, message).toMatch(/24–48|24-48/)
       expect(reply.text.toLowerCase(), message).not.toMatch(
         /wednesday|thursday|friday|monday|tuesday|saturday|sunday|next week/
@@ -220,8 +228,21 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
     const ownLamp = await postChat('Mikor érkezik a lámpám?', 'hu')
     expectNoProductCards(ownLamp, ownLamp.text)
     expect(ownLamp.text).toMatch(/rendelésazonosító/)
+    expect(ownLamp.text).toMatch(/nem nézi meg a rendelést/)
+    expect(ownLamp.text).toMatch(/Profil \/ Rendeléseim|kapcsolat oldal/)
+    expect(ownLamp.text.toLowerCase()).not.toMatch(/megnézem|utánanézek|ellenőrzöm a rendelést/)
     expect(ownLamp.text).toMatch(/24–48|24-48/)
     expect(ownLamp.text.toLowerCase()).not.toMatch(/jövő hét|jovo het|szerda|hétfő|kedd/)
+
+    const withId = await postChat(
+      'When will my lamp order arrive? Order ID: ord_1735344000000_abcd1234',
+      'en'
+    )
+    expectNoProductCards(withId, withId.text)
+    expect(withId.text).toMatch(/already sent|does not look up orders/i)
+    expect(withId.text.toLowerCase()).not.toMatch(
+      /please send the order id|send the order id|write the order id/
+    )
     const purchase = await postChat('I would like to order a lamp', 'en')
     expect(purchase.products?.some((p) => p.id === 'p-lamp')).toBe(true)
     const mixed = await postChat("I've had a rough day, but I'm looking for a lamp.", 'en')
@@ -278,7 +299,7 @@ describe('chat beszélgetésmód AI válasszal', () => {
   it('ha az AI a kártyáktól eltérő terméknevet ír, a szerver a kártyaneveket adja', async () => {
     runGulumenAssistantChat.mockResolvedValue({
       ok: true,
-      text: 'Íróasztalra ezeket ajánlom:\n1. Asztali LED lámpa\n2. Állítható karos lámpa',
+      text: 'Helyette javaslom a Geometrikus váza terméket.',
       model: 'gpt-test',
     })
     const first = await postChat('Nehéz napom volt', 'hu')
@@ -288,8 +309,7 @@ describe('chat beszélgetésmód AI válasszal', () => {
       { role: 'assistant', text: first.text },
     ])
     expect(lamp.products?.some((p) => p.id === 'p-lamp')).toBe(true)
-    expect(lamp.text).not.toContain('Asztali LED lámpa')
-    expect(lamp.text).not.toContain('Állítható karos lámpa')
+    expect(lamp.text).not.toContain('Geometrikus váza')
     for (const product of lamp.products ?? []) {
       expect(lamp.text).toContain(product.name)
     }
@@ -332,8 +352,12 @@ describe('chat beszélgetésmód AI válasszal', () => {
     })
     const reply = await postChat('Szar, amit küldtetek!', 'hu')
     expectNoProductCards(reply, reply.text)
-    expect(reply.text).toMatch(/rendelésazonosító/)
-    expect(reply.text).toMatch(/fotó/)
+    const whatWrongAt = reply.text.search(/mi a baj/i)
+    const orderIdAt = reply.text.search(/rendelésazonosító/i)
+    const photoAt = reply.text.search(/fotó/i)
+    expect(whatWrongAt).toBeGreaterThanOrEqual(0)
+    expect(orderIdAt).toBeGreaterThan(whatWrongAt)
+    expect(photoAt).toBeGreaterThan(whatWrongAt)
     expect(reply.text.toLowerCase()).not.toMatch(/azonnal intézzük/)
     expect(runGulumenAssistantChat).not.toHaveBeenCalled()
   })
@@ -347,7 +371,8 @@ describe('chat beszélgetésmód AI válasszal', () => {
     const reply = await postChat('When will my lamp order arrive?', 'en')
     expectNoProductCards(reply, reply.text)
     expect(reply.text).toMatch(/order ID/i)
-    expect(reply.text.toLowerCase()).not.toMatch(/wednesday/)
+    expect(reply.text).toMatch(/does not look up orders/i)
+    expect(reply.text.toLowerCase()).not.toMatch(/wednesday|so i can check/)
     expect(runGulumenAssistantChat).not.toHaveBeenCalled()
   })
 

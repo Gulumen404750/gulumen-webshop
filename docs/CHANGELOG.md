@@ -2,6 +2,13 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-28 (Empatikus webshop chat – egy névellenőrző, rendelés, panasz)
+
+- A chatválasz terméknév-ellenőrzése egy helyen van: `chat-reply-product-guard`. A régi `chat-reply-product-names` kikerült.
+- Saját rendelés állapotánál a chat nem ígéri, hogy megnézi a rendelést; a hivatalos ügyintézésre mutat. Ha az azonosító már szerepel, nem kéri újra.
+- Panasznál előbb megkérdezi, mi a baj, aztán kéri a rendelésazonosítót és a fotót. Csere vagy visszatérítés nincs eldöntve, azonnali ígéret nincs.
+- A magyar lemondás továbbra is említi a kérésre készült személyre szabott termékek kivételét. Merge és deploy nincs.
+
 ## 2026-12-28 (Empatikus webshop chat – birtokos érkezés, lemondás, panasz)
 
 - A „Mikor érkezik a lámpám?” saját rendelésállapot: rendelésazonosítót kér, kitalált érkezési ablak nélkül. Az „I would like to order a lamp” továbbra is termékút.
