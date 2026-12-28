@@ -10,7 +10,25 @@
 
 **Utolsó éles SHA:** `a680a13713e30a969780a459429dbcb63e1ac6e0` (Railway `gulumen-webshop`, `main` – megegyezik a build-infóval)
 
-**Dátum:** 2026-12-27
+**Dátum:** 2026-12-28
+
+**2026-12-28:** Empatikus webshop chat: „Elegem van, nem találok semmit…” együttérző ajánlás; ajándék + szállítás kártyákkal; további panaszmondatok zárolva; név nélküli anyagkérdés nem hiánycikk. Ág: `grok/empatikus-cseveges`. Merge és deploy nincs.
+
+**2026-12-28:** Empatikus webshop chat: ajánláskor a szerver írja a bevezetőt; további rendelésállapot-kérdések zárolva; panasz e-mailes fotó/azonosító. Ág: `grok/empatikus-cseveges`. Merge és deploy nincs.
+
+**2026-12-28:** Empatikus webshop chat: „Hol tart a rendelésem?” zárolt szerverválasz; ajánláskor a folyó szöveges kitalált név sem marad. Ág: `grok/empatikus-cseveges`. Merge és deploy nincs.
+
+**2026-12-28:** Empatikus webshop chat: egy terméknév-ellenőrző; saját rendelésnél a chat nem ígér utánanézést; panasz előbb a bajt kérdezi. Ág: `grok/empatikus-cseveges`. Merge és deploy nincs.
+
+**2026-12-28:** Empatikus webshop chat: birtokos érkezéskérdés („lámpám”) azonosítót kér; feladott rendelés lemondását a szerver nem tagadja; panasz nem ígér azonnali cserét. Ág: `grok/empatikus-cseveges`. Merge és deploy nincs.
+
+**2026-12-28:** Empatikus webshop chat: a válasz csak a kártyák pontos neveit írhatja; saját rendelés állapotánál azonosítót kér, kitalált érkezési nap nélkül. Ág: `grok/empatikus-cseveges`. Merge és deploy nincs.
+
+**2026-12-28:** Empatikus webshop chat: három angol beszélgetős mondat és a név nélküli anyagkérdés nem kap termékkártyát. Ág: `grok/empatikus-cseveges`. Merge és deploy nincs.
+
+**2026-12-28:** Empatikus webshop chat maradék: angol saját rendelés („my lamp order”, „I ordered”) termékkártya nélkül; ismeretlen országnál válságválasz helyi segélyhívóval és országkérdéssel; beszélgetési tartalék nem visszhangozza a vásárlót. Ág: `grok/empatikus-cseveges`. Szülő: `cursor/chat-gift-recommendations-8fe9` @ `07eb185`. Merge és deploy nincs.
+
+**2026-12-28:** Empatikus webshop chat: beszélgetésmód termékkártya nélkül, AI-azonosság, válságsegély ország szerint, lemondási tájékoztatás. Ág: `grok/empatikus-cseveges`. Szülő: `cursor/chat-gift-recommendations-8fe9` @ `07eb185`. Merge és deploy nincs.
 
 **2026-12-27:** Chat ajándékajánlás: a saját rendelés / számla / lemondás mindig tilt; a „szeretnék / I want / I need” önmagában nem oldja fel a tiltást; az „order a” vásárlási szándék marad. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.
 

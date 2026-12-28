@@ -41,11 +41,62 @@ describe('isProductSearchQuery', () => {
     expect(isProductSearchQuery('Szeretnék kártyával fizetni')).toBe(false)
     expect(isProductSearchQuery('I want to cancel my order')).toBe(false)
     expect(isProductSearchQuery('I need help with my order')).toBe(false)
+    expect(isProductSearchQuery('When will my lamp order arrive?')).toBe(false)
+    expect(isProductSearchQuery('I ordered a lamp, where is it?')).toBe(false)
+  })
+
+  it('saját rendelés állapotkérdését felismeri', async () => {
+    const { isOwnOrderStatusQuestion } = await import('./chat-product-search')
+    expect(isOwnOrderStatusQuestion('When will my lamp order arrive?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('I ordered a lamp, where is it?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Mikor érkezik a lámpám?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Hol tart a rendelésem?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Hol jár a csomagom?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Megjött már a rendelésem?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Feladtátok már?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Mi van a rendelésemmel?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Hol jár a csomagom? Azonosító: GM-12345')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Megjött már a rendelésem? ord_1798400000000_ab12cd34')).toBe(
+      true
+    )
+    expect(isOwnOrderStatusQuestion('Feladtátok már? Azonosító: GM-12345')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Mi van a rendelésemmel? Azonosító: GM-12345')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Hol tart a rendelésem? Azonosító: GM-12345')).toBe(true)
+    expect(
+      isOwnOrderStatusQuestion(
+        'Hol tart a rendelésem? Rendelésazonosító: ord_1798400000000_ab12cd34'
+      )
+    ).toBe(true)
+    expect(isOwnOrderStatusQuestion('Hol van a rendelésem?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('Mikor érkezik a rendelésem?')).toBe(true)
+    expect(isOwnOrderStatusQuestion('I would like to order a lamp')).toBe(false)
+    expect(isOwnOrderStatusQuestion('Szeretném lemondani a rendelésemet')).toBe(false)
+    expect(isOwnOrderStatusQuestion('Már feladtátok, de le szeretném mondani.')).toBe(false)
+    expect(
+      isOwnOrderStatusQuestion(
+        'When will my lamp order arrive? Order ID: ord_1735344000000_abcd1234'
+      )
+    ).toBe(true)
   })
 
   it('ignores greetings and thanks', () => {
     expect(isProductSearchQuery('Szia')).toBe(false)
     expect(isProductSearchQuery('Köszönöm')).toBe(false)
+  })
+
+  it('beszélgetés, válság és azonosság nem termékkeresés', () => {
+    expect(isProductSearchQuery('Csak beszélgetni szeretnék valakivel')).toBe(false)
+    expect(isProductSearchQuery('Nehéz napom volt')).toBe(false)
+    expect(isProductSearchQuery('Te igazi ember vagy?')).toBe(false)
+    expect(isProductSearchQuery('Úgy érzem, kárt tennék magamban.')).toBe(false)
+    expect(isProductSearchQuery('Nehéz napom volt, de azért keresek egy lámpát')).toBe(true)
+    expect(isProductSearchQuery('I just want someone to talk to.')).toBe(false)
+    expect(isProductSearchQuery("I'm spending the holidays alone.")).toBe(false)
+    expect(isProductSearchQuery("I've had a really crappy day.")).toBe(false)
+    expect(isProductSearchQuery('Miből készült, hogyan készítittek?')).toBe(false)
+    expect(isProductSearchQuery("What's it made of and how do you make it?")).toBe(false)
+    expect(isProductSearchQuery('I would like to order a lamp')).toBe(true)
+    expect(isProductSearchQuery("I've had a rough day, but I'm looking for a lamp.")).toBe(true)
   })
 })
 

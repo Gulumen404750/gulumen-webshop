@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
 
 describe('chat locale + missing-product wiring', () => {
@@ -47,6 +47,21 @@ describe('chat locale + missing-product wiring', () => {
     expect(chatRoute).toContain('ai.giftRecommendQuestion')
     expect(chatRoute).toContain("search.matchKind === 'alternatives'")
     expect(chatRoute).toContain('isPriorRecommendationCartRequest')
+    expect(chatRoute).toContain('enforceChatReplyProductNames')
+    expect(chatRoute).toContain('isChatRecommendationTurn')
+    expect(chatRoute).toContain("from '@/lib/chat-reply-product-guard'")
+    expect(chatRoute).not.toContain('chat-reply-product-names')
+    expect(search).toContain('loadActiveChatCatalogNames')
+    expect(search).toContain('shouldExcludePriorChatRecommendations')
+    expect(chatRoute).toContain('priorProductIds')
+  })
+
+  it('egyetlen terméknév-ellenőrző marad', () => {
+    expect(existsSync(join(process.cwd(), 'src/lib/chat-reply-product-guard.ts'))).toBe(true)
+    expect(existsSync(join(process.cwd(), 'src/lib/chat-reply-product-names.ts'))).toBe(false)
+    expect(existsSync(join(process.cwd(), 'src/lib/chat-reply-product-names.test.ts'))).toBe(false)
+    expect(chatRoute).toContain("from '@/lib/chat-reply-product-guard'")
+    expect(chatRoute).not.toContain("from '@/lib/chat-reply-product-names'")
   })
 
   it('logs missing catalog matches and shows an admin badge/filter', () => {

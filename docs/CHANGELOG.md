@@ -2,6 +2,59 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-28 (Empatikus webshop chat – együttérző keresés, szállításos ajándék, panasz)
+
+- Az „Elegem van, nem találok semmit az asszonynak” és közeli változatok együttérző ajánlást kapnak valódi kártyákkal.
+- Ajándékkérés és „szállítás” egy mondatban: kártyalista, utána külön bekezdésben a bolti szállítási szöveg (25 000 Ft). A puszta szállítási kérdés kártya nélkül marad.
+- A #17 ágon a törött / sérült / hibás / reklamáció panaszok zárolt választ kapnak: előbb mi a baj, aztán e-mailben azonosító és fotó.
+- A „Milyen anyagból készülnek a termékeitek?” név nélküli anyagkérdés, nem hiányzó termék. Merge és deploy nincs.
+
+## 2026-12-28 (Empatikus webshop chat – Claude review: szerveres ajánlás, rendelés, panasz)
+
+- Ajánláskérésnél a szerver írja a bevezetőt, a listát és a kérdést; a szavas névszűrés kikerült. A „helyette” a korábbi kártyákat kihagyja, ha a `priorProductIds` megvan.
+- A „Hol tart / Hol jár / Megjött már / Feladtátok már / Mi van a rendelésemmel?” zárolt szerverválaszt kap. Azonosító nélkül a Profil / Rendeléseim és a kapcsolat oldal a következő lépés.
+- Panasznál a fotó és az azonosító e-mailben küldendő. Merge és deploy nincs.
+
+## 2026-12-28 (Empatikus webshop chat – hol tart, kitalált név folyó szövegben)
+
+- A „Hol tart a rendelésem?” saját rendelésállapot: a chat nem ígér utánanézést, azonosítóval nem kérdez újra.
+- Ajánláskérésnél a nem katalógusbeli, folyó szövegben írt kitalált terméknév sem marad a válaszban. A tiszta bevezető megmarad. Merge és deploy nincs.
+
+## 2026-12-28 (Empatikus webshop chat – egy névellenőrző, rendelés, panasz)
+
+- A chatválasz terméknév-ellenőrzése egy helyen van: `chat-reply-product-guard`. A régi `chat-reply-product-names` kikerült.
+- Saját rendelés állapotánál a chat nem ígéri, hogy megnézi a rendelést; a hivatalos ügyintézésre mutat. Ha az azonosító már szerepel, nem kéri újra.
+- Panasznál előbb megkérdezi, mi a baj, aztán kéri a rendelésazonosítót és a fotót. Csere vagy visszatérítés nincs eldöntve, azonnali ígéret nincs.
+- A magyar lemondás továbbra is említi a kérésre készült személyre szabott termékek kivételét. Merge és deploy nincs.
+
+## 2026-12-28 (Empatikus webshop chat – birtokos érkezés, lemondás, panasz)
+
+- A „Mikor érkezik a lámpám?” saját rendelésállapot: rendelésazonosítót kér, kitalált érkezési ablak nélkül. Az „I would like to order a lamp” továbbra is termékút.
+- Feladott rendelés lemondásánál a szerver a 14 napos elállási szabályt adja, és nem állítja, hogy a lemondás már nem lehetséges vagy már megtörtént.
+- Panasznál empátia, rendelésazonosító és fotó e-mailben; nincs azonnali csere- vagy visszatérítés-ígéret. Merge és deploy nincs.
+
+## 2026-12-28 (Empatikus webshop chat – kártyanév és rendelésállapot)
+
+- Ha a modell a visszaadott kártyáktól eltérő terméknevet ír, a szerver a kártyák pontos neveiből épít rövid választ. A kötőjeles név (pl. „Szalvéta tartó – körök”) egyben marad.
+- Saját rendelés érkezése vagy holléte: rendelésazonosítót kér, általános 24–48 órás feladási szabályt mond, kitalált napot vagy státuszt nem. Merge és deploy nincs.
+
+## 2026-12-28 (Empatikus webshop chat – angol beszélgetés és anyagkérdés)
+
+- Három angol beszélgetős mondat („want someone to talk to”, „spending the holidays alone”, „crappy day”) beszélgetésmód, termékkártya nélkül. Az „I would like to order a lamp” és a vegyes „looking for a lamp” továbbra is termékút.
+- Név nélküli anyag-/készítéskérdés nem csatol termékkártyát. Merge és deploy nincs.
+
+## 2026-12-28 (Empatikus webshop chat – maradék javítás)
+
+- A saját angol rendelés („my lamp order”, „I ordered”) nem kap termékkártyát. Az „I would like to order a lamp” továbbra is vásárlási szándék.
+- Ismeretlen országnál a válságválasz nem a nyelvből választ számot: helyi segélyhívót javasol, és megkérdezi az országot. Ismert Magyarországnál megmarad a 116-123 és a 112.
+- A beszélgetési tartalékválasz nem ismétli vissza a vásárló mondatát; a minták hangnemi iránytűk. Merge és deploy nincs.
+
+## 2026-12-28 (Empatikus webshop chat)
+
+- Új kézikönyvszakasz: **Beszélgetés**. Ha a vásárló csak beszélgetni akar, a chat először arra válaszol, amit mondott, nem ajánl terméket, és nem mutat termékkártyát. Termék- vagy rendeléskérésre visszavált.
+- AI-kérdésre őszinte AI-válasz. Válsághelyzetben 116-123 / ország szerinti vonal, ha az ország ismert; azonnali veszély: 112. Az ország nem a nyelvből jön.
+- Lemondásnál a chat nem mondja, hogy feladott rendelést már nem lehet lemondani; rendelésazonosítót kér, hivatalos ügyintézésre mutat. ÁSZF szöveg változatlan. Merge és deploy nincs.
+
 ## 2026-12-27 (Chat ajándékajánlás – saját rendelés tiltás)
 
 - A saját rendelésre utaló szavak (rendelésem, my order, lemond, módosít, számla, cancel, invoice) mindig tiltják a termékajánlást. A puszta „szeretnék / I want / I need / I would like” nem oldja fel a rendelés- vagy fizetéstiltást.
