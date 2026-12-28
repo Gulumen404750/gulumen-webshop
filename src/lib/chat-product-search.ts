@@ -792,7 +792,7 @@ export function isOwnOrderServiceQuestion(message: string): boolean {
 }
 
 const OWN_ORDER_STATUS_PATTERNS =
-  /\b(arrive|arrival|where is it|where is my|where'?s (?:my|it)|when will|mikor (?:erkezik|jön|jon)|hol van|tracking|shipment status|feladt\w*)\b/i
+  /\b(arrive|arrival|where is it|where is my|where'?s (?:my|it)|when will|where does|order status|status of (?:my |the )?order|mikor (?:erkezik|jön|jon)|hol van|hol tart\w*|tracking|shipment status|feladt\w*)\b/i
 
 const POSSESSIVE_OWN_ITEM_PATTERNS =
   /\b(lámpám\w*|lampam\w*|csomagom\w*|küldeményem\w*|kuldemenyem\w*|termékem\w*|termekem\w*|my lamp|my package|my item|my parcel)\b/i

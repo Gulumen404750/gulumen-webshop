@@ -88,6 +88,23 @@ describe('chat válasz terméknév-ellenőrzés', () => {
     expect(guarded).toContain(hu.ai.giftRecommendQuestion)
   })
 
+  it('nem katalógusbeli kitalált név folyó szövegben ajánláskor nem marad a válaszban', () => {
+    const text = 'Ajánlom a Holdfény asztali lámpát, nagyon szép. Kinek szánod?'
+    const guarded = enforceChatReplyProductNames({
+      text,
+      allowedProducts: NAPKIN_CARDS,
+      catalogNames: CATALOG_NAMES,
+      locale: 'hu',
+      recommendationRequest: true,
+    })
+    expect(guarded).not.toContain('Holdfény asztali lámpát')
+    expect(guarded).not.toContain('Holdfény')
+    expect(guarded).toContain('Kinek szánod?')
+    expect(guarded).toContain('1. Növény kötöző')
+    expect(guarded).toContain('2. Szalvéta tartó – körök')
+    expect(guarded).toContain('3. Kábel rendező klipsz')
+  })
+
   it('kitalált név folyó szövegben ajánláskor nem marad a válaszban', () => {
     const text = 'Ajánlom a Dekoratív faliképet, mert jól mutat a nappaliban.'
     const guarded = enforceChatReplyProductNames({

@@ -234,6 +234,22 @@ describe('chat beszélgetésmód AI kulcs nélkül', () => {
     expect(ownLamp.text).toMatch(/24–48|24-48/)
     expect(ownLamp.text.toLowerCase()).not.toMatch(/jövő hét|jovo het|szerda|hétfő|kedd/)
 
+    const holTart = await postChat('Hol tart a rendelésem?', 'hu')
+    expectNoProductCards(holTart, holTart.text)
+    expect(holTart.text).toMatch(/nem nézi meg a rendelést/)
+    expect(holTart.text).toMatch(/Profil \/ Rendeléseim/)
+    expect(holTart.text.toLowerCase()).not.toMatch(/utánanézhessek|utánanézek|megnézem/)
+
+    const holTartId = await postChat(
+      'Hol tart a rendelésem? Rendelésazonosító: ord_1798400000000_ab12cd34',
+      'hu'
+    )
+    expectNoProductCards(holTartId, holTartId.text)
+    expect(holTartId.text).toMatch(/már megírt rendelésazonosítót/)
+    expect(holTartId.text).toMatch(/nem nézi meg a rendelést/)
+    expect(holTartId.text).not.toMatch(/írd meg a rendelésazonosítót/)
+    expect(holTartId.text.toLowerCase()).not.toMatch(/utánanéz|megnézem|jövő hét/)
+
     const withId = await postChat(
       'When will my lamp order arrive? Order ID: ord_1735344000000_abcd1234',
       'en'

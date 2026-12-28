@@ -196,6 +196,29 @@ describe('order status and complaint replies', () => {
     expect(reply.toLowerCase()).not.toMatch(/please send the order id|send the order id/)
   })
 
+  it('a „Hol tart a rendelésem?” zárolt választ kap, azonosítóval nem kérdez újra', () => {
+    const withoutId = buildOwnOrderStatusReply(
+      'hu',
+      '24–48 órán belül feladás.',
+      'Hol tart a rendelésem?'
+    )
+    expect(withoutId).toMatch(/nem nézi meg a rendelést/)
+    expect(withoutId).toMatch(/Profil \/ Rendeléseim/)
+    expect(withoutId.toLowerCase()).not.toMatch(/utánanézhessek|megnézem|utánanézek/)
+
+    const withGm = 'Hol tart a rendelésem? Azonosító: GM-12345'
+    expect(extractChatOrderId(withGm)).toBe('GM-12345')
+    const gmReply = buildOwnOrderStatusReply('hu', '24–48 órán belül feladás.', withGm)
+    expect(gmReply).toMatch(/már megírt rendelésazonosítót/)
+    expect(gmReply).not.toMatch(/írd meg a rendelésazonosítót/)
+
+    const withOrd = 'Hol tart a rendelésem? ord_1798400000000_ab12cd34'
+    expect(extractChatOrderId(withOrd)).toBe('ord_1798400000000_ab12cd34')
+    const ordReply = buildOwnOrderStatusReply('hu', '24–48 órán belül feladás.', withOrd)
+    expect(ordReply).toMatch(/már megírt rendelésazonosítót/)
+    expect(ordReply.toLowerCase()).not.toMatch(/utánanéz|ellenőrzöm a rendelést/)
+  })
+
   it('panasznál előbb megkérdezi, mi a baj, aztán kéri az azonosítót és a fotót', () => {
     const reply = buildSupportFallbackReply({
       kind: 'complaint',

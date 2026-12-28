@@ -362,7 +362,8 @@ Ha később terméket vagy rendelést kér, válts vissza a bolti segítségre.`
 const CHAT_ORDER_ID_PATTERNS = [
   /\bord_[a-z0-9_]{8,80}\b/i,
   /\bORD-[A-Z0-9-]{3,40}\b/i,
-  /\b(?:rendelésazonosító|rendelesazonosito|rendelési azonosító|rendelesi azonosito|order\s*id|order\s*number|bestellnummer|id(?:-ul)? comenzii)\s*[:#]?\s*([A-Za-z0-9_-]*\d[A-Za-z0-9_-]{4,79})\b/i,
+  /\b[A-Z]{2,6}-\d{3,12}\b/i,
+  /\b(?:rendelésazonosító|rendelesazonosito|rendelési azonosító|rendelesi azonosito|azonosító|azonosito|order\s*id|order\s*number|bestellnummer|id(?:-ul)? comenzii)\s*[:#]?\s*([A-Za-z0-9_-]*\d[A-Za-z0-9_-]{2,79})\b/i,
 ]
 
 /** A vásárló üzenetében szereplő rendelésazonosító, ha van. */

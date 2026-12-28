@@ -58,11 +58,83 @@ function textContainsCatalogNameSubstring(text: string, names: string[]): boolea
   })
 }
 
+const GENERIC_RECOMMEND_OBJECTS = new Set(
+  [
+    'kinalatbol',
+    'kinalatot',
+    'kartyakat',
+    'kartyat',
+    'listat',
+    'ezeket',
+    'azokat',
+    'alabbiakat',
+    'kovetkezoket',
+    'these',
+    'them',
+    'the cards',
+    'the list',
+  ].map((value) => value.toLowerCase())
+)
+
+function asciiSnippet(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
+function stripKnownNames(text: string, names: string[]): string {
+  let out = text
+  const sorted = [...names].map((name) => name.trim()).filter(Boolean).sort((a, b) => b.length - a.length)
+  for (const name of sorted) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    out = out.replace(new RegExp(escaped, 'ig'), ' ')
+  }
+  return out.replace(/\s+/g, ' ').trim()
+}
+
+function hasMidSentenceProperName(text: string): boolean {
+  const sentences = text.split(/(?<=[.!?])\s+|\n/)
+  for (const sentence of sentences) {
+    const words = sentence.trim().split(/\s+/).filter(Boolean)
+    for (let i = 1; i < words.length; i += 1) {
+      const token = words[i].replace(/^[^0-9A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüűÄÖÜäöüßȘȚĂÂÎșțăâî-]+/, '').replace(
+        /[^0-9A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüűÄÖÜäöüßȘȚĂÂÎșțăâî-]+$/,
+        ''
+      )
+      if (token.length >= 3 && /^[A-ZÁÉÍÓÖŐÚÜŰÄÖÜȘȚĂÂÎ]/.test(token)) return true
+    }
+  }
+  return false
+}
+
+function recommendVerbNamesObject(text: string): boolean {
+  const match = text.match(
+    /\b(?:ajánlom|ajanlom|javaslom|ajánlok|ajanlok|recommend(?:ing)?|i suggest)\s+(?:a|az|the)\s+([^,.!?]+)/i
+  )
+  const phrase = match?.[1]?.trim()
+  if (!phrase) return false
+  const normalized = asciiSnippet(phrase)
+  if (GENERIC_RECOMMEND_OBJECTS.has(normalized)) return false
+  if ([...GENERIC_RECOMMEND_OBJECTS].some((generic) => normalized === generic || normalized.startsWith(`${generic} `))) {
+    return false
+  }
+  return phrase.split(/\s+/).filter(Boolean).length >= 1
+}
+
+function snippetNamesProductInProse(text: string, names: string[]): boolean {
+  const remainder = stripKnownNames(text, names)
+  if (!remainder) return false
+  if (hasMidSentenceProperName(remainder)) return true
+  return recommendVerbNamesObject(remainder)
+}
+
 function isUnsafeRecommendationSnippet(text: string, names: string[]): boolean {
   const trimmed = text.trim()
   if (!trimmed) return false
   if (hasListMarkup(trimmed) || hasBoldText(trimmed) || hasQuotedSpan(trimmed)) return true
-  return textContainsCatalogNameSubstring(trimmed, names)
+  if (textContainsCatalogNameSubstring(trimmed, names)) return true
+  return snippetNamesProductInProse(trimmed, names)
 }
 
 function hasListMarkup(text: string): boolean {
@@ -99,11 +171,12 @@ function splitRecommendationText(text: string): { intro: string; question: strin
   let trailing = (seenList ? afterLines.join('\n') : '').trim()
 
   const takeQuestion = (value: string): { rest: string; question: string } => {
-    const match = value.match(/(?:^|\n)([^\n]*\?)\s*$/)
-    if (!match?.[1]) return { rest: value.trim(), question: '' }
-    const question = match[1].trim()
-    const idx = value.lastIndexOf(question)
-    return { rest: value.slice(0, idx).trim(), question }
+    const trimmed = value.trim()
+    if (!trimmed) return { rest: '', question: '' }
+    const parts = trimmed.split(/(?<=[.!])\s+/)
+    const last = parts[parts.length - 1]?.trim() ?? ''
+    if (!last.endsWith('?')) return { rest: trimmed, question: '' }
+    return { rest: parts.slice(0, -1).join(' ').trim(), question: last }
   }
 
   if (trailing) {

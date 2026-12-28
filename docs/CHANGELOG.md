@@ -2,6 +2,11 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-28 (Empatikus webshop chat – hol tart, kitalált név folyó szövegben)
+
+- A „Hol tart a rendelésem?” saját rendelésállapot: a chat nem ígér utánanézést, azonosítóval nem kérdez újra.
+- Ajánláskérésnél a nem katalógusbeli, folyó szövegben írt kitalált terméknév sem marad a válaszban. A tiszta bevezető megmarad. Merge és deploy nincs.
+
 ## 2026-12-28 (Empatikus webshop chat – egy névellenőrző, rendelés, panasz)
 
 - A chatválasz terméknév-ellenőrzése egy helyen van: `chat-reply-product-guard`. A régi `chat-reply-product-names` kikerült.
