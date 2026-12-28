@@ -231,7 +231,11 @@ export async function POST(request: Request) {
       })
     }
 
-    if (supportTurnKind === 'cancellation' || supportTurnKind === 'complaint') {
+    if (
+      supportTurnKind === 'cancellation' ||
+      supportTurnKind === 'complaint' ||
+      supportTurnKind === 'frustration'
+    ) {
       const supportText = buildSupportFallbackReply({
         kind: supportTurnKind,
         message,
