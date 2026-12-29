@@ -773,6 +773,37 @@ function asciiMessage(message: string): string {
   return stripDiacritics(message.toLowerCase())
 }
 
+function isEmpathicGiftSearchAsk(message: string): boolean {
+  const ascii = asciiMessage(message)
+  return /(elegem van|nem talalok semmit|nem talalok semmi|can't find anything|cannot find anything)/.test(
+    ascii
+  )
+}
+
+function isShippingChatQuestion(message: string): boolean {
+  const ascii = asciiMessage(message)
+  return /\b(szallitas\w*|shipping|delivery|versand|lieferung|livrare)\b/.test(ascii)
+}
+
+function hasGiftOrRecommendationIntent(message: string): boolean {
+  const ascii = asciiMessage(message)
+  if (/(ajandekpont|gift points?|husegpont|ajanlott kuldemeny)/.test(ascii)) return false
+  if (isEmpathicGiftSearchAsk(message)) return true
+  const purchaseOrGiftIntent =
+    hasPurchaseOrGiftIntent(message) ||
+    /(keres|kellene|\bkene\b|mit vegyek|mit adjak|looking for|order (?:a|an|some))/.test(ascii)
+  return (
+    /(ajandek(?!pont)|gift(?!\s*points?)|geschenk|cadou|szuletesnap|szulinap|birthday|geburtstag|nevnap|nameday|ajanl(?!ott)|recommend|empfehl|javasol)/.test(
+      ascii
+    ) ||
+    (/(karacsony|christmas|weihnacht|craciun)/.test(ascii) && purchaseOrGiftIntent) ||
+    /\b(mit vegyek|mit adjak|mit tudsz adni|mit ajanlasz|mit javasolsz|what can you (give|offer|recommend)|what do you recommend|was kannst du|was empfiehlst|ce (imi )?poti (da|recomanda)|ce recomanzi)\b/.test(
+      ascii
+    ) ||
+    (/\b(kellene|kene)\b/.test(ascii) && /\b(valami|valamit|ajandek|gift)\b/.test(ascii))
+  )
+}
+
 function hasPurchaseOrGiftIntent(message: string): boolean {
   if (PURCHASE_OR_GIFT_INTENT_PATTERNS.test(message)) return true
   const ascii = asciiMessage(message)
@@ -789,21 +820,7 @@ function isOwnOrderServiceQuestion(message: string): boolean {
 /** Ajándék / általános ajánlás: alkalom, „mit tudsz adni” – ékezet nélkül is. */
 export function isGiftOrRecommendationQuery(message: string): boolean {
   if (isNonProductChatQuestion(message)) return false
-  const ascii = asciiMessage(message)
-  if (/(ajandekpont|gift points?|husegpont|ajanlott kuldemeny)/.test(ascii)) return false
-  const purchaseOrGiftIntent =
-    hasPurchaseOrGiftIntent(message) ||
-    /(keres|kellene|\bkene\b|mit vegyek|mit adjak|looking for|order (?:a|an|some))/.test(ascii)
-  return (
-    /(ajandek(?!pont)|gift(?!\s*points?)|geschenk|cadou|szuletesnap|szulinap|birthday|geburtstag|nevnap|nameday|ajanl(?!ott)|recommend|empfehl|javasol)/.test(
-      ascii
-    ) ||
-    (/(karacsony|christmas|weihnacht|craciun)/.test(ascii) && purchaseOrGiftIntent) ||
-    /\b(mit vegyek|mit adjak|mit tudsz adni|mit ajanlasz|mit javasolsz|what can you (give|offer|recommend)|what do you recommend|was kannst du|was empfiehlst|ce (imi )?poti (da|recomanda)|ce recomanzi)\b/.test(
-      ascii
-    ) ||
-    (/\b(kellene|kene)\b/.test(ascii) && /\b(valami|valamit|ajandek|gift)\b/.test(ascii))
-  )
+  return hasGiftOrRecommendationIntent(message)
 }
 
 const FOLLOW_UP_TYPO_EXCLUDE = new Set(['mellette', 'felette', 'helyezte', 'helyezett', 'helyette'])
@@ -839,7 +856,7 @@ function editDistance(a: string, b: string): number {
 export function isFollowUpRecommendationQuery(message: string): boolean {
   const ascii = asciiMessage(message)
   if (
-    /\b(helyette|helyett|instead|stattdessen|something else|what else|was anderes|altceva)\b/.test(
+    /\b(helyette|helyett|instead|stattdessen|something else|what else|was anderes|altceva|in loc)\b/.test(
       ascii
     )
   ) {
@@ -857,7 +874,10 @@ export function isFollowUpRecommendationQuery(message: string): boolean {
 export function isNonProductChatQuestion(message: string): boolean {
   const msg = message.trim()
   if (!msg) return false
-  if (ALWAYS_NON_PRODUCT_PATTERNS.test(msg)) return true
+  if (ALWAYS_NON_PRODUCT_PATTERNS.test(msg)) {
+    if (!(isShippingChatQuestion(msg) && hasGiftOrRecommendationIntent(msg))) return true
+  }
+  if (isShippingChatQuestion(msg) && !hasGiftOrRecommendationIntent(msg)) return true
   if (isOwnOrderServiceQuestion(msg)) return true
   if (ORDER_OR_PAYMENT_PATTERNS.test(msg) && !hasPurchaseOrGiftIntent(msg)) return true
   return false
@@ -923,12 +943,27 @@ export function resolveChatProductSearchIntent(message: string): {
     return { isProductSearch: false, specificKeywords: [], recommendOnly: false }
   }
   const keywords = extractSearchKeywords(message)
-  const specificKeywords = keywords.filter((k) => !isGenericIntentKeyword(k) && !isStopWord(k))
+  const giftOrRecommend = isGiftOrRecommendationQuery(message)
+  const specificKeywords = keywords.filter((k) => {
+    if (isGenericIntentKeyword(k) || isStopWord(k)) return false
+    if (giftOrRecommend && isGiftShippingLeftoverKeyword(k, message)) return false
+    return true
+  })
   return {
     isProductSearch: true,
     specificKeywords,
     recommendOnly: specificKeywords.length === 0,
   }
+}
+
+function isGiftShippingLeftoverKeyword(token: string, message: string): boolean {
+  const ascii = stripDiacritics(token.toLowerCase())
+  if (
+    /^(szallitas\w*|shipping|delivery|versand|lieferung|livrare|mennyibe|kerul)$/.test(ascii)
+  ) {
+    return true
+  }
+  return ascii === 'ker' && /\bkerul\b/.test(asciiMessage(message))
 }
 
 function resultFromHits(
@@ -970,6 +1005,25 @@ async function loadChatSearchHits(
  * ha nincs kulcsszavas találat, a találat hiánycikk, a népszerű darabok csak
  * külön jelölt ALTERNATÍVÁK lehetnek.
  */
+function uniqueProductIds(ids: string[]): string[] {
+  return [...new Set(ids.map((id) => id.trim()).filter(Boolean))]
+}
+
+/** „helyette / instead”: a korábban ajánlott kártyák ne jöjjenek vissza. */
+export function shouldExcludePriorChatRecommendations(
+  message: string,
+  priorUserMessages: string[] = [],
+  priorProductIds: string[] = []
+): boolean {
+  if (uniqueProductIds(priorProductIds).length === 0) return false
+  if (isNonProductChatQuestion(message)) return false
+  if (isPriorRecommendationCartRequest(message) || isReferringToPriorProductRecommendation(message)) {
+    return false
+  }
+  if (!priorLooksLikeGiftOrProduct(priorUserMessages)) return false
+  return isFollowUpRecommendationQuery(message) || isBareInsteadFollowUp(message)
+}
+
 export async function searchProductsForChat(
   message: string,
   options: {
@@ -977,15 +1031,25 @@ export async function searchProductsForChat(
     excludeProductIds?: string[]
     locale?: Locale
     priorUserMessages?: string[]
+    priorProductIds?: string[]
   } = {}
 ): Promise<ChatProductSearchResult> {
   const take = Math.min(
     Math.max(options.limit ?? CHAT_PRODUCT_RECOMMENDATION_LIMIT, 1),
     CHAT_PRODUCT_RECOMMENDATION_LIMIT
   )
-  const excludeProductIds = options.excludeProductIds ?? []
-  const locale = options.locale ?? DEFAULT_LOCALE
   const priorUserMessages = (options.priorUserMessages ?? []).map((m) => m.trim()).filter(Boolean).slice(-2)
+  const priorProductIds = uniqueProductIds(options.priorProductIds ?? []).slice(
+    0,
+    CHAT_PRODUCT_RECOMMENDATION_LIMIT
+  )
+  const excludeProductIds = uniqueProductIds([
+    ...(options.excludeProductIds ?? []),
+    ...(shouldExcludePriorChatRecommendations(message, priorUserMessages, priorProductIds)
+      ? priorProductIds
+      : []),
+  ])
+  const locale = options.locale ?? DEFAULT_LOCALE
 
   if (isNonProductChatQuestion(message)) return emptySearchResult()
 
@@ -1036,6 +1100,33 @@ export async function searchProductsForChat(
 
   const browse = await loadChatSearchHits([], take, excludeProductIds, locale)
   return resultFromHits(browse, true)
+}
+
+/** Aktív katalógusnevek a válaszellenőrzéshez (más termék kiszűrése). */
+export async function loadActiveChatCatalogNames(
+  locale: Locale = DEFAULT_LOCALE
+): Promise<string[]> {
+  if (isDbConfigured()) {
+    try {
+      const rows = await prisma.product.findMany({
+        where: { active: true, archived: false },
+        select: { name: true, nameEn: true, nameDe: true, nameRo: true, slug: true, id: true },
+      })
+      return [...new Set(rows.map((row) => localizedCatalogName(row, locale)).filter(Boolean))]
+    } catch {
+      // memória / mock katalógus
+    }
+  }
+
+  const all = await getAllProductsAsync()
+  return [
+    ...new Set(
+      all
+        .filter((p) => p.active !== false && p.archived !== true)
+        .map((p) => localizedCatalogName(p, locale))
+        .filter(Boolean)
+    ),
+  ]
 }
 
 /** Nyilvános katalógusban ellenőrzött, aktív termékek (chat válaszhoz). */
@@ -1168,11 +1259,10 @@ A válaszod ALATT a chat felületen AUTOMATIKUSAN megjelennek a termékkártyák
 
 KÖTELEZŐ a vásárló nyelvén (lásd LANGUAGE LOCK):
 - Először mondd ki: sajnos pontosan ilyen terméket most nem találtál a kínálatunkban.
-- Csak ezután ajánld a listát, és KÖTELEZŐEN jelezd, hogy ezek ALTERNATÍVÁK / hozzá illő termékek, mert a keresett árucikk jelenleg nem elérhető.
+- KÖTELEZŐEN jelezd, hogy a kártyákon látható darabok ALTERNATÍVÁK / hozzá illő termékek, mert a keresett árucikk jelenleg nem elérhető.
 - NE állítsd be úgy, mintha ezek lennének, amit a vásárló eredetileg kért.
-- Pontosan ezt a ${products.length} terméket említsd, a KATALÓGUSBELI PONTOS NÉVVEL.
+- Csak egy rövid bevezetőt és legfeljebb egy kérdést írj. Terméknevet, listát, félkövér vagy idézett nevet NE írj: a listát a szerver írja a kártyákból.
 - Ne találj ki más nevet (pl. „kényelmes párna”, „otthoni dekoráció” tilos, ha nincs ilyen a listában).
-- A számozott listád hossza = ${products.length}. Minden tétel ÚJ SORON, 2–4 barátságos emojival.
 
 ${lines}
 `.trim()
@@ -1201,6 +1291,21 @@ export function buildRecommendedProductsChatBlock(
       ? 'Ezek népszerű / általános ötletek (nem egy konkrét cikkszám keresése). Ha a vásárló ajándékot vagy ajánlást kért, tegyél fel EGY rövid kérdést: kinek szánja, és nagyjából milyen keretben gondolkodik.'
       : `A katalógusból ezek a releváns termékek jöttek ki (${products.length} db).`
 
+  if (matchKind === 'catalog_browse') {
+    return `
+[AJÁNLOTT TERMÉKEK A VÁSÁRLÓ KERESÉSÉHEZ]
+${browseNote} A válaszod ALATT a chat felületen AUTOMATIKUSAN megjelennek az interaktív termékkártyák MINDEN lentebb listázott termékhez.
+SOHA ne mondd, hogy „nem tudok termékeket mutatni”.
+KÖTELEZŐ:
+- Csak egy rövid bevezető mondatot és egy kérdést írj.
+- Terméknevet, számozott listát, félkövér szöveget vagy idézett nevet NE írj: a terméklistát a szerver írja a kártyákból.
+- Ne találj ki terméket, árat vagy készletet.
+- Árat csak akkor említs, ha a vásárló rákérdez; akkor a fenti megjelenítési formát használd.${euroOnly ? ' NE írj HUF-ot vagy Ft-ot.' : ''}
+
+${lines}
+`.trim()
+  }
+
   return `
 [AJÁNLOTT TERMÉKEK A VÁSÁRLÓ KERESÉSÉHEZ]
 ${browseNote} A válaszod ALATT a chat felületen AUTOMATIKUSAN megjelennek az interaktív termékkártyák MINDEN lentebb listázott termékhez.
@@ -1208,6 +1313,7 @@ SOHA ne mondd, hogy „nem tudok termékeket mutatni”.
 KÖTELEZŐ:
 - Pontosan ezt a ${products.length} terméket említsd meg, a KATALÓGUSBELI PONTOS NÉVVEL (ahogy alább szerepel).
 - Ne találj ki más nevet (pl. „kényelmes párna”, „otthoni dekoráció” tilos, ha nincs ilyen a listában).
+- A listán kívüli katalógustermék pontos nevét ne írd a válaszba.
 - A számozott listád hossza = ${products.length} (minden ajánlott termékhez egy tétel és egy kártya).
 - Minden tétel ÚJ SORON, üres sorral elválasztva, 2–4 barátságos emojival (🎁 ✨ 🏠 💚).
 - Árat a fenti megjelenítési formában írd a vásárlónak.${euroOnly ? ' NE írj HUF-ot vagy Ft-ot.' : ''}

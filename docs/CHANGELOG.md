@@ -2,6 +2,13 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-28 (Chat: válasz csak a keresett termékneveket írhatja)
+
+- Ajándék, „helyette”, böngészés és hiányzó pontos találat esetén a szerver írja a termékkártyák listáját. A modell csak tiszta bevezetőt és kérdést adhat; lista, félkövér vagy idézett név esetén rögzített bevezető megy.
+- Egyéb kérdésnél a válasz megmarad. Csere csak akkor történik, ha a szöveg egy csatolt kártyán kívüli katalógustermék pontos nevét tartalmazza. A kötőjeles név (pl. „Szalvéta tartó – körök”), a szállítási lista és a „Kosárba teszem” gomb nem számít idegen terméknek.
+- A „helyette / instead / stattdessen / in loc” folytatás a korábban ajánlott termékeket kihagyja, ezért nem ugyanaz a három kártya jön vissza. A lemondás és a törött csomag továbbra sem kap termékkártyát.
+- Ajánláskérésnél a szerver írja a bevezetőt, a kártyalistát és a kérdést. A modell szövegét nem szűrjük szavas tiltólistával. Ha a vásárló a szállításról is kérdez, a bolti szállítási szöveg a lista után külön bekezdésben jön. Hiányzó találatnál a szabadkozás egyszer szerepel. Merge és deploy nincs.
+
 ## 2026-12-27 (Chat ajándékajánlás – saját rendelés tiltás)
 
 - A saját rendelésre utaló szavak (rendelésem, my order, lemond, módosít, számla, cancel, invoice) mindig tiltják a termékajánlást. A puszta „szeretnék / I want / I need / I would like” nem oldja fel a rendelés- vagy fizetéstiltást.
