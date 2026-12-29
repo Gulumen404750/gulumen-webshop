@@ -49,6 +49,7 @@ export async function POST(request: Request) {
     const stored = await uploadOptimizedImageFile(file, baseName, {
       clientOptimized,
       persistentOnly: true,
+      withDisplayVariants: false,
     })
     return NextResponse.json({ ok: true, url: stored.url, storage: stored.storage })
   } catch (err) {

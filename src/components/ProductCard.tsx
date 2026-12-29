@@ -5,14 +5,15 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Product } from '@/lib/data'
 import { getSourcingDealStatus, getProductName, getDisplayStock, isUnlimitedStock } from '@/lib/data'
 import { SafeProductImage } from '@/components/SafeProductImage'
-import { cdnCardUrl } from '@/lib/cdn'
+import { buildProductCardImageSources } from '@/lib/product-image-variants'
 import { getGalleryImagesForColor } from '@/lib/filamentColors'
 import { SourcingDealCardCountdown } from '@/components/SourcingDealCardCountdown'
 import { SaleCountdown } from '@/components/SaleCountdown'
 import { SoldImpactOverlay } from '@/components/SoldImpactOverlay'
 import { getSaleDiscountPercent } from '@/lib/storefront-config'
 import { useSaleActive } from '@/hooks/useSaleActive'
-import { useProductLikeToggle, likeFetchOpts } from '@/hooks/useProductLikeToggle'
+import { useProductLikeToggle } from '@/hooks/useProductLikeToggle'
+import { useProductLikesBatch } from '@/context/ProductLikesBatchContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useAuth } from '@/context/AuthContext'
 import { StorefrontPrice } from '@/components/StorefrontPrice'
@@ -94,6 +95,7 @@ export function ProductCard({
   const { userId } = useAuth()
   const { toast } = useToast()
   const { isInWishlist, applyOptimisticToggle } = useWishlist()
+  const likesBatch = useProductLikesBatch()
 
   /** Szív állapot: globális wishlist – nem helyi useState (Vissza gomb / remount után is helyes). */
   const isFavorite = isInWishlist(product.id)
@@ -123,31 +125,34 @@ export function ProductCard({
     onPointLimit: setPointLimitReached,
   })
 
-  // Publikus likesCount + pontlimit API-ból; liked státusz a globális store-ból jön
+  const ensureLikes = likesBatch?.ensure
+  const serverCount = likesBatch?.counts[product.id]
+  const serverLiked = likesBatch?.liked[product.id]
+  const serverPointLimit = likesBatch?.pointLimitReached
+
+  // A lista egy közös batch kérést indít; a kártya nem hív /api/products/[id]/like-ot.
   useEffect(() => {
-    if (!showLikes) return
-    let cancelled = false
-    fetch(`/api/products/${product.id}/like`, likeFetchOpts)
-      .then((r) => r.ok && r.json())
-      .then((data) => {
-        if (cancelled || !data) return
-        // Ne írjuk felül a számlálót, ha épp toggle POST fut (mobil race).
-        if (!shouldIgnoreExternalCount() && typeof data.likesCount === 'number' && Number.isFinite(data.likesCount)) {
-          setLikesCount(Math.max(0, Math.floor(data.likesCount)))
-        }
-        // Ha a szerver liked=true, de a store még nem tudja (hideg betöltés), szinkronizálunk
-        if (canAcceptExternalLike(data?.liked === true)) {
-          applyOptimisticToggle(product, true)
-        }
-        if (typeof data?.pointLimitReached === 'boolean') setPointLimitReached(data.pointLimitReached)
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
+    if (!showLikes || !ensureLikes) return
+    ensureLikes(product.id)
+  }, [ensureLikes, product.id, showLikes])
+
+  useEffect(() => {
+    if (!showLikes || serverCount == null) return
+    if (!shouldIgnoreExternalCount()) setLikesCount(serverCount)
+    if (serverLiked === true && canAcceptExternalLike(true)) {
+      applyOptimisticToggle(product, true)
     }
-    // favoriteIds változásakor ne spammeljük az API-t – csak termékváltáskor
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product.id, showLikes])
+    if (typeof serverPointLimit === 'boolean') setPointLimitReached(serverPointLimit)
+  }, [
+    applyOptimisticToggle,
+    canAcceptExternalLike,
+    product,
+    serverCount,
+    serverLiked,
+    serverPointLimit,
+    shouldIgnoreExternalCount,
+    showLikes,
+  ])
 
   const onWishlistLikeClick = useCallback(
     (e: React.MouseEvent | React.PointerEvent) => {
@@ -164,7 +169,9 @@ export function ProductCard({
   const priceHuf = saleActive && product.discountPriceHuf ? product.discountPriceHuf : product.priceHuf
   const hasDiscount = saleActive && !!product.discountPriceHuf
   const salePercent = saleActive ? getSaleDiscountPercent(product) : null
-  const imageSrc = cdnCardUrl(product.image || getGalleryImagesForColor(product)[0] || '')
+  const cardImage = buildProductCardImageSources(
+    product.image || getGalleryImagesForColor(product)[0] || ''
+  )
   const displayName = getProductName(product, locale)
   const cardAlt = buildProductImageAlt(displayName, { context: 'card' })
   const likesGlow = likesCount > 25 ? 'product-likes-glow-strong' : likesCount > 10 ? 'product-likes-glow' : ''
@@ -180,13 +187,16 @@ export function ProductCard({
       >
         <div className="relative w-full aspect-[3/4] bg-[var(--border)] overflow-hidden">
           <SafeProductImage
-            src={imageSrc}
+            src={cardImage.src}
+            srcSet={cardImage.srcSet}
+            fallbackSrc={cardImage.original}
             alt={cardAlt}
             fit="cover"
             fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            sizes={cardImage.sizes}
             priority={priority}
-            optimize
+            preferNative
+            placeholder
           />
           <div className="absolute top-3 right-3 z-10 flex items-center gap-1">
             <button

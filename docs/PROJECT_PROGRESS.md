@@ -10,7 +10,9 @@
 
 **Utolsó éles SHA:** `a680a13713e30a969780a459429dbcb63e1ac6e0` (Railway `gulumen-webshop`, `main` – megegyezik a build-infóval)
 
-**Dátum:** 2026-12-27
+**Dátum:** 2026-12-28
+
+**2026-12-28:** Webshop képbetöltés: 400/800/1200 WebP változatok feltöltéskor, dry-run backfill, kártya srcset Bunny-ról, 360 előtöltés, rövidebb stagger, kötegelt like-szám. Ág: `grok/kepsebesseg-20261228`. Merge és deploy nincs. Éles Bunny írás nincs.
 
 **2026-12-27:** Chat ajándékajánlás: a saját rendelés / számla / lemondás mindig tilt; a „szeretnék / I want / I need” önmagában nem oldja fel a tiltást; az „order a” vásárlási szándék marad. Ág: `cursor/chat-gift-recommendations-8fe9`. Merge és deploy nincs.
 

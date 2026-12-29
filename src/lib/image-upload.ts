@@ -10,7 +10,7 @@ export { isAllowedImageFile } from '@/lib/image-file-validation'
 export async function uploadOptimizedImageFile(
   file: File,
   filenameBase: string,
-  options: { clientOptimized?: boolean; persistentOnly?: boolean } = {}
+  options: { clientOptimized?: boolean; persistentOnly?: boolean; withDisplayVariants?: boolean } = {}
 ): Promise<{ url: string; storage: 'bunny' | 'local' }> {
   if (file.size > MAX_IMAGE_INPUT_SIZE) {
     throw new Error(`max_size:${MAX_IMAGE_INPUT_SIZE}`)
@@ -33,8 +33,14 @@ export async function uploadOptimizedImageFile(
     file.size <= 650_000 &&
     isWebpBuffer(buffer)
   ) {
-    return persistOptimizedWebp(filename, buffer, { allowLocalFallback })
+    return persistOptimizedWebp(filename, buffer, {
+      allowLocalFallback,
+      withDisplayVariants: options.withDisplayVariants,
+    })
   }
   const optimized = await optimizeImageToWebp(buffer)
-  return persistOptimizedWebp(filename, optimized, { allowLocalFallback })
+  return persistOptimizedWebp(filename, optimized, {
+    allowLocalFallback,
+    withDisplayVariants: options.withDisplayVariants,
+  })
 }

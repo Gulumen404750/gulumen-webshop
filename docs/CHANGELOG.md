@@ -2,6 +2,13 @@
 
 Formátum: dátum – rövid leírás.
 
+## 2026-12-28 (Webshop képbetöltés – méretváltozatok)
+
+- Termékfeltöltéskor az eredeti WebP mellé 400 / 800 / 1200 px változat készül. Az eredeti megmarad.
+- A `/shop` kártyák Bunny `srcset`-tel töltenek, `/_next/image` nélkül. Hiányzó változatnál az eredeti jelenik meg.
+- Kötegelt like-szám: `GET /api/products/likes?ids=…`. A 360° nézet csak az összes kocka előtöltése után pörög.
+- Backfill alapból dry-run. Ebben a körben nem futott éles Bunny-n, merge és deploy nincs. Studio `bunny.py` érintetlen.
+
 ## 2026-12-27 (Chat ajándékajánlás – saját rendelés tiltás)
 
 - A saját rendelésre utaló szavak (rendelésem, my order, lemond, módosít, számla, cancel, invoice) mindig tiltják a termékajánlást. A puszta „szeretnék / I want / I need / I would like” nem oldja fel a rendelés- vagy fizetéstiltást.

@@ -76,7 +76,7 @@ export function FeaturedProductsGrid({ initialProducts, newProducts, dealProduct
     <div className="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
       {displayed.map((p, i) => (
         <ProductStaggerItem key={`${i}-${p.id}`} index={i}>
-          <ProductCard product={p} priority={i < 3} />
+          <ProductCard product={p} priority={i < 2} />
         </ProductStaggerItem>
       ))}
     </div>

@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
   const baseName = `beta-feedback-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
   try {
-    const stored = await uploadOptimizedImageFile(file, baseName)
+    const stored = await uploadOptimizedImageFile(file, baseName, { withDisplayVariants: false })
     return NextResponse.json({ ok: true, url: stored.url })
   } catch (err) {
     console.error('[beta-feedback upload]', err)

@@ -21,6 +21,7 @@
     "qa:auction-staging": "npx tsx scripts/staging-auction-qa.ts",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:unarchive-products": "ALLOW_UNARCHIVE_PRODUCTS=1 npx tsx scripts/unarchive-products.ts",
+    "backfill:image-variants": "npx tsx scripts/backfill-product-image-variants.ts",
     "test": "vitest",
     "test:ci": "vitest run",
     "test:e2e": "playwright test",

@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SafeProductImage } from '@/components/SafeProductImage'
-import { cdnGalleryMainUrl } from '@/lib/cdn'
+import { frameDisplayUrl, playbackFrameUrl, resolveFrameUrl } from '@/lib/frame-url'
 import { useLocale } from '@/context/LocaleContext'
 
 const FRAME_MS = 80
+const PRELOAD_TIMEOUT_MS = 12_000
 
 type Props = {
   frames: string[]
@@ -15,6 +16,15 @@ type Props = {
   paused: boolean
   onPauseToggle?: () => void
   className?: string
+}
+
+function loadOne(url: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(true)
+    img.onerror = () => resolve(false)
+    img.src = url
+  })
 }
 
 export function ProductFrames360Spin({
@@ -29,6 +39,9 @@ export function ProductFrames360Spin({
   const { t } = useLocale()
   const [frameIndex, setFrameIndex] = useState(0)
   const [reduced, setReduced] = useState(false)
+  const [framesReady, setFramesReady] = useState(frames.length < 2)
+  // Kockánként a működő cím. Lejátszás közben így nem indul újra kérés a hiányzó változatra.
+  const [resolved, setResolved] = useState<Record<string, string>>({})
   const dragRef = useRef({ active: false, startX: 0, startIndex: 0 })
 
   useEffect(() => {
@@ -40,12 +53,40 @@ export function ProductFrames360Spin({
   }, [])
 
   useEffect(() => {
-    if (mode !== 'page' || paused || reduced || frames.length < 2) return
+    let cancelled = false
+    if (frames.length < 2) {
+      setFramesReady(true)
+      return
+    }
+    setFramesReady(false)
+    const found: Record<string, string> = {}
+    const timeout = window.setTimeout(() => {
+      if (cancelled) return
+      setResolved({ ...found })
+      setFramesReady(true)
+    }, PRELOAD_TIMEOUT_MS)
+    Promise.all(
+      frames.map(async (frame) => {
+        found[frame] = await resolveFrameUrl(frame, loadOne)
+      })
+    ).then(() => {
+      if (cancelled) return
+      setResolved({ ...found })
+      setFramesReady(true)
+    })
+    return () => {
+      cancelled = true
+      window.clearTimeout(timeout)
+    }
+  }, [frames])
+
+  useEffect(() => {
+    if (mode !== 'page' || paused || reduced || !framesReady || frames.length < 2) return
     const id = window.setInterval(() => {
       setFrameIndex((i) => (i + 1) % frames.length)
     }, FRAME_MS)
     return () => clearInterval(id)
-  }, [mode, paused, reduced, frames.length])
+  }, [mode, paused, reduced, framesReady, frames.length])
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (mode === 'card') return
@@ -66,8 +107,10 @@ export function ProductFrames360Spin({
     dragRef.current.active = false
   }
 
-  const src = frames[frameIndex] ?? poster
-
+  const raw = framesReady ? (frames[frameIndex] ?? poster) : poster
+  const playing = framesReady && frames.length > 1
+  const original = frameDisplayUrl(raw).fallback
+  const src = playing ? playbackFrameUrl(raw, resolved) : frameDisplayUrl(raw).src
   const showPause = mode === 'page' && onPauseToggle && !reduced
 
   return (
@@ -78,15 +121,17 @@ export function ProductFrames360Spin({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       data-testid="product-frames360-spin"
+      data-frames-ready={framesReady ? 'true' : 'false'}
     >
       <SafeProductImage
-        src={cdnGalleryMainUrl(src)}
+        src={src}
+        fallbackSrc={original}
         alt={alt}
         fit="contain"
         fill
         sizes={mode === 'card' ? '(max-width: 640px) 50vw' : '(max-width: 1024px) 100vw, 50vw'}
         priority={mode === 'page'}
-        optimize
+        preferNative
       />
       {showPause && (
         <button
