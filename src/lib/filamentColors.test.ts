@@ -30,6 +30,21 @@ describe('shouldShowStorefrontColorPicker', () => {
 })
 
 describe('getGalleryImagesForColor', () => {
+  it('keeps the four photographed angles in their original order for the selected color only', () => {
+    const mint = ['/mint-1.jpg', '/mint-2.jpg', '/mint-3.jpg', '/mint-4.jpg']
+    const blue = ['/blue-1.jpg', '/blue-2.jpg', '/blue-3.jpg', '/blue-4.jpg']
+    const product = {
+      image: '/legacy.jpg', images: ['/legacy.jpg'],
+      colorImages: [
+        { id: 'mint', name: 'Menta', hex: '#0ee2a0', images: mint, isBase: true },
+        { id: 'blue', name: 'Kék', hex: '#2850e0', images: blue },
+      ],
+    }
+    expect(getGalleryImagesForColor(product, 'mint')).toEqual(mint)
+    expect(getGalleryImagesForColor(product, 'blue')).toEqual(blue)
+    expect(getAvailableColorVariants(product.colorImages, true).map(v => v.name)).toEqual(['Menta', 'Kék'])
+  })
+
   it('falls back to base variant images when product.images is empty', () => {
     const gallery = getGalleryImagesForColor(
       {

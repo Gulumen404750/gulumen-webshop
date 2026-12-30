@@ -121,7 +121,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
       : Math.max(0, stockFromSource - cartQty)
   const [addQty, setAddQty] = useState(1)
   const [mainImageIndex, setMainImageIndex] = useState(0)
-  const [galleryMode, setGalleryMode] = useState<'model' | 'photo'>('model')
+  const [galleryMode, setGalleryMode] = useState<'model' | 'photo'>('photo')
   const [modelFailed, setModelFailed] = useState(false)
   const [arSupported, setArSupported] = useState(false)
   const arActionRef = useRef<(() => void) | null>(null)
@@ -159,7 +159,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
   const hasInteractiveSpin = productHasInteractiveSpin(product)
   const hasApprovedModel = Boolean(approvedProductModelUrl(product.modelUrl))
   const hasUsableModel = hasApprovedModel && !modelFailed && !showSoldOverlay
-  const showSpinHero = hasUsableModel && galleryMode === 'model'
+  const showSpinHero = hasUsableModel && (galleryMode === 'model' || images.length === 0)
   const hasNavigation = images.length + (hasUsableModel ? 1 : 0) > 1
 
   const selectPhoto = useCallback((index: number) => {
@@ -203,7 +203,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
     setMainImageIndex((index) => Math.max(0, Math.min(index, images.length - 1)))
   }, [images.length])
   useEffect(() => {
-    setModelFailed(false); setGalleryMode('model'); setMainImageIndex(0); setSpinPaused(false)
+    setModelFailed(false); setGalleryMode('photo'); setMainImageIndex(0); setSpinPaused(false)
   }, [product.id, product.modelUrl])
 
   const saleActive = useSaleActive(product)
@@ -381,13 +381,6 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
             </div>
             {hasNavigation && (
               <div className="flex sm:hidden flex-wrap items-center justify-center" data-testid="product-gallery-mobile-pager">
-                {hasUsableModel && (
-                  <button type="button" aria-label={t('product.view3D')} aria-pressed={showSpinHero}
-                    data-testid="product-gallery-mobile-model" onClick={() => setGalleryMode('model')}
-                    className="w-9 h-9 flex items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-                    <span aria-hidden className={`w-2.5 h-2.5 rounded-full ${showSpinHero ? 'bg-accent' : 'border border-muted bg-transparent'}`} />
-                  </button>
-                )}
                 {images.map((_, i) => (
                   <button key={i} type="button" aria-label={`${productName} ${i + 1}`} aria-pressed={!showSpinHero && photoIndex === i}
                     data-testid={`product-gallery-mobile-photo-${i}`} onClick={() => selectPhoto(i)}
@@ -395,6 +388,13 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                     <span aria-hidden className={`w-2.5 h-2.5 rounded-full ${!showSpinHero && photoIndex === i ? 'bg-accent' : 'border border-muted bg-transparent'}`} />
                   </button>
                 ))}
+                {hasUsableModel && (
+                  <button type="button" aria-label={t('product.view3D')} aria-pressed={showSpinHero}
+                    data-testid="product-gallery-mobile-model" onClick={() => setGalleryMode('model')}
+                    className="w-9 h-9 flex items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                    <span aria-hidden className={`w-2.5 h-2.5 rounded-full ${showSpinHero ? 'bg-accent' : 'border border-muted bg-transparent'}`} />
+                  </button>
+                )}
               </div>
             )}
             {showSpinHero && <p className="text-center text-sm text-muted">{t('product.view360Hint')}</p>}
@@ -445,12 +445,6 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
           </div>
           {(hasMultipleImages || hasApprovedModel) && (
             <div className="flex gap-2 overflow-x-auto items-center" data-testid="product-gallery-thumbnails">
-              {hasApprovedModel && !showSoldOverlay && (
-                <button type="button" onClick={() => { setModelFailed(false); setGalleryMode('model') }}
-                  className={`w-20 h-20 shrink-0 rounded-lg border-2 bg-[var(--card-bg)] flex flex-col items-center justify-center gap-1 text-xs font-medium ${showSpinHero ? 'border-accent ring-2 ring-accent/30' : 'border-[var(--border)] hover:border-accent/50'}`}
-                  aria-label={t('product.view3D')} aria-pressed={showSpinHero} data-testid="product-gallery-3d"
-                ><Box size={22} /><span>3D / 360°</span></button>
-              )}
               {images.slice(0, 12).map((img, i) => (
                 <button
                   key={`${img}-${i}`} type="button" onClick={() => selectPhoto(i)} data-testid={`product-gallery-photo-${i}`}
@@ -462,12 +456,18 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                   <SafeProductImage src={cdnThumbnailUrl(img)} alt={buildProductImageAlt(productName, { context: 'gallery-thumb', index: i + 1, colorName: selectedColorName })} fit="cover" fill sizes="80px" priority={i === 0} preferNative />
                 </button>
               ))}
-              {arSupported && hasUsableModel && (
-                <button type="button" onClick={openAr} aria-label={t('product.viewInRoom')} data-testid="product-gallery-ar"
-                  className="w-24 h-20 shrink-0 rounded-lg border-2 border-[var(--border)] bg-[var(--card-bg)] hover:border-accent/50 flex flex-col items-center justify-center gap-1 p-1 text-xs font-medium text-center"
-                ><Camera size={22} /><span>{t('product.viewInRoom')}</span></button>
+              {hasApprovedModel && !showSoldOverlay && (
+                <button type="button" onClick={() => { setModelFailed(false); setGalleryMode('model') }}
+                  className={`w-20 h-20 shrink-0 rounded-lg border-2 bg-[var(--card-bg)] flex flex-col items-center justify-center gap-1 text-xs font-medium ${showSpinHero ? 'border-accent ring-2 ring-accent/30' : 'border-[var(--border)] hover:border-accent/50'}`}
+                  aria-label={t('product.view3D')} aria-pressed={showSpinHero} data-testid="product-gallery-3d"
+                ><Box size={22} /><span>3D / 360°</span></button>
               )}
             </div>
+          )}
+          {arSupported && hasUsableModel && (
+            <button type="button" onClick={openAr} aria-label={t('product.viewInRoom')} data-testid="product-gallery-ar"
+              className="w-24 h-20 shrink-0 rounded-lg border-2 border-[var(--border)] bg-[var(--card-bg)] hover:border-accent/50 flex flex-col items-center justify-center gap-1 p-1 text-xs font-medium text-center"
+            ><Camera size={22} /><span>{t('product.viewInRoom')}</span></button>
           )}
           {lightboxOpen && (
             <Lightbox
