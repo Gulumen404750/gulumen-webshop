@@ -1,469 +1,305 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { Expand, Minus, Plus, RotateCcw, X } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { applyCspNonceToScript } from '@/lib/csp-nonce-browser'
+import { PRODUCT_SPIN_CAMERA_ORBIT } from '@/lib/product-turntable'
+import { arDimensionsMatch, type MeterDimensions, type VerifiedArModel } from '@/lib/product-3d-preview'
 import {
   MODEL_VIEWER_FILAMENT_SWATCHES,
   applyMaterialColorToAll,
   captureOriginalBaseColors,
-  findSwatchByHex,
   restoreOriginalBaseColors,
   type ModelViewerMaterial,
 } from '@/lib/product-model-viewer-colors'
 
 const MODEL_VIEWER_SCRIPT = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.1.0/model-viewer.min.js'
+const DEFAULT_FOV = '35deg'
+const LOAD_TIMEOUT = 18000
+let scriptReady: Promise<void> | null = null
 
-/** Model-viewer element típusa (model API a betöltés után). */
 interface ModelViewerElement extends HTMLElement {
-  model?: {
-    materials?: ModelViewerMaterial[]
-  }
+  model?: { materials?: ModelViewerMaterial[] }
+  getFieldOfView?: () => number
+  jumpCameraToGoal?: () => void
+  resetTurntableRotation?: () => void
+  getDimensions?: () => MeterDimensions
+  canActivateAR?: boolean
+  activateAR?: () => void | Promise<void>
 }
 
-function applyPreviewColor(
-  viewer: ModelViewerElement | null,
-  hex: string | undefined,
-  originals: (string | number[] | undefined)[]
-) {
-  if (!viewer?.model?.materials?.length) return
-  if (!hex) {
-    restoreOriginalBaseColors(viewer.model.materials, originals)
-    return
-  }
-  applyMaterialColorToAll(viewer.model.materials, hex)
+/** Shared, lazy script loader; failure/timeout resolves to the selected still, not a blank hero. */
+function ensureModelViewer(): Promise<void> {
+  if (customElements.get('model-viewer')) return Promise.resolve()
+  if (scriptReady) return scriptReady
+  scriptReady = new Promise<void>((resolve, reject) => {
+    let script = document.querySelector<HTMLScriptElement>(`script[src="${MODEL_VIEWER_SCRIPT}"]`)
+    const created = !script
+    if (!script) {
+      script = document.createElement('script')
+      script.type = 'module'
+      script.src = MODEL_VIEWER_SCRIPT
+      applyCspNonceToScript(script)
+    }
+    let finished = false
+    const cleanup = () => { clearTimeout(timeout); script?.removeEventListener('error', fail) }
+    const fail = () => {
+      if (finished) return
+      finished = true; cleanup()
+      if (created) script?.remove()
+      reject(new Error('model-viewer unavailable'))
+    }
+    const timeout = window.setTimeout(fail, 10000)
+    script.addEventListener('error', fail)
+    void customElements.whenDefined('model-viewer').then(() => {
+      if (finished) return
+      finished = true; cleanup(); resolve()
+    })
+    if (created) document.head.appendChild(script)
+  }).catch((err) => { scriptReady = null; throw err })
+  return scriptReady
+}
+
+function setModelColor(viewer: ModelViewerElement, hex: string | undefined, originals: (string | number[] | undefined)[]): boolean {
+  const materials = viewer.model?.materials
+  if (!hex) { restoreOriginalBaseColors(materials, originals); return true }
+  if (!materials?.length || materials.some((m) => typeof m.pbrMetallicRoughness?.setBaseColorFactor !== 'function')) return false
+  // Existing library helper changes material factors only. Background and geometry are never tinted.
+  return applyMaterialColorToAll(materials, hex)
 }
 
 type Props = {
   src: string
   alt: string
   className?: string
-  /** Hex szín (pl. #c41e3a); ha megadva, az anyagok base color-át állítja (szülő / kosár szín). */
+  mode?: 'card' | 'page'
+  active?: boolean
   selectedColorHex?: string
-  /** Filament szín sáv a viewerben (előnézet). */
   showFilamentColorSelector?: boolean
-  /** Teljes képernyős gomb megjelenítése. */
   enableFullscreen?: boolean
-  /** Mobil asztali-tip hint (pl. beágyazott teljes képernyős nézetben kapcsold ki). */
-  showMobileHint?: boolean
-  /** Betöltés után (szín alkalmazása előtt is meghívódik). */
-  onLoaded?: () => void
   rotationPaused?: boolean
   onRotationPauseToggle?: () => void
+  onModelError?: () => void
+  verifiedAr?: VerifiedArModel
+  onArActionChange?: (action: (() => void) | null) => void
 }
 
-export function ProductModelViewer({
-  src,
-  alt,
-  className = '',
-  selectedColorHex,
-  showFilamentColorSelector = true,
-  enableFullscreen = false,
-  showMobileHint = true,
-  onLoaded,
-  rotationPaused = false,
-  onRotationPauseToggle,
-}: Props) {
+export function ProductModelViewer({ src, alt, className = '', mode = 'page', active = true, selectedColorHex, showFilamentColorSelector = true, enableFullscreen = false, rotationPaused = false, onRotationPauseToggle, onModelError, verifiedAr, onArActionChange }: Props) {
+  const { t } = useLocale()
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<ModelViewerElement | null>(null)
-  const originalColorsRef = useRef<(string | number[] | undefined)[]>([])
-  const loadingRef = useRef(false)
-  const [ready, setReady] = useState(false)
-  const [modelLoaded, setModelLoaded] = useState(false)
-  const [modelError, setModelError] = useState(false)
-  const [showSlowLoadingHint, setShowSlowLoadingHint] = useState(false)
-  const [fullscreenOpen, setFullscreenOpen] = useState(false)
-  /** null = eredeti modell szín; egyébként swatch id */
-  const [activeSwatchId, setActiveSwatchId] = useState<string | null>(null)
-  const { t } = useLocale()
-
-  const previewHex =
-    selectedColorHex ??
-    (activeSwatchId ? MODEL_VIEWER_FILAMENT_SWATCHES.find((s) => s.id === activeSwatchId)?.hex : undefined)
+  const originals = useRef<(string | number[] | undefined)[]>([])
+  const colorRef = useRef(selectedColorHex)
+  const errorRef = useRef(onModelError)
+  const arRef = useRef(onArActionChange)
+  const arVerifiedRef = useRef(verifiedAr)
+  colorRef.current = selectedColorHex
+  errorRef.current = onModelError
+  arRef.current = onArActionChange
+  arVerifiedRef.current = verifiedAr
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [motionAllowed, setMotionAllowed] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(true)
+  const [fullscreen, setFullscreen] = useState(false)
+  const [arFailed, setArFailed] = useState(false)
+  const [internalSwatch, setInternalSwatch] = useState<string | undefined>()
+  const filamentSelectorLocked = !!selectedColorHex
+  const previewHex = selectedColorHex ?? internalSwatch
 
   useEffect(() => {
-    if (typeof document === 'undefined' || !containerRef.current) return
-    const existing = document.querySelector('script[src="' + MODEL_VIEWER_SCRIPT + '"]')
-    const onReady = () => {
-      if (customElements.get('model-viewer')) {
-        setReady(true)
-        return
-      }
-      customElements.whenDefined('model-viewer').then(() => setReady(true))
-    }
-    if (existing) {
-      onReady()
-      return
-    }
-    const script = document.createElement('script')
-    script.type = 'module'
-    script.src = MODEL_VIEWER_SCRIPT
-    applyCspNonceToScript(script)
-    script.onload = onReady
-    script.onerror = () => setModelError(true)
-    document.head.appendChild(script)
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => { setReducedMotion(mq.matches); setMotionAllowed(!mq.matches && !document.hidden) }
+    update()
+    mq.addEventListener('change', update)
+    document.addEventListener('visibilitychange', update)
+    return () => { mq.removeEventListener('change', update); document.removeEventListener('visibilitychange', update) }
   }, [])
 
+  // Deliberately only rebuild the model when its URL/mode changes; material updates preserve camera orbit.
   useEffect(() => {
-    if (!ready || !containerRef.current) return
-    setModelError(false)
-    setShowSlowLoadingHint(false)
-    setModelLoaded(false)
-    setActiveSwatchId(null)
-    originalColorsRef.current = []
-    loadingRef.current = true
-
-    const srcTrimmed = (src || '').trim()
-    const modelUrl = srcTrimmed.startsWith('http') ? srcTrimmed : `${window.location.origin}${srcTrimmed.startsWith('/') ? '' : '/'}${srcTrimmed}`
-
+    const container = containerRef.current
+    if (!container) return
     let cancelled = false
-    let loadFired = false
-
-    fetch(modelUrl, { method: 'GET', cache: 'no-store' })
-      .then((r) => {
-        if (cancelled) return
-        if (!r.ok) setModelError(true)
-      })
-      .catch(() => {
-        if (cancelled) return
-      })
-
-    const SLOW_HINT_DELAY_MS = 3000
-    const slowTimer = window.setTimeout(() => {
-      if (cancelled) return
-      if (loadingRef.current) setShowSlowLoadingHint(true)
-    }, SLOW_HINT_DELAY_MS)
-    const failTimer = window.setTimeout(() => {
-      if (cancelled || loadFired) return
-      setModelError(true)
-    }, 18000)
-
-    const el = document.createElement('model-viewer') as ModelViewerElement
-    el.setAttribute('src', modelUrl)
-    el.setAttribute('alt', alt)
-    el.setAttribute('camera-controls', '')
-    el.setAttribute('touch-action', 'pan-y')
-    el.setAttribute('shadow-intensity', '0.8')
-    el.setAttribute('auto-rotate', '')
-    el.setAttribute('camera-orbit', '0deg 75deg 105%')
-    el.setAttribute('min-camera-orbit', 'auto auto 90%')
-    el.setAttribute('max-camera-orbit', 'auto auto 300%')
-    el.setAttribute('field-of-view', '55deg')
-    el.setAttribute('min-field-of-view', '25deg')
-    el.setAttribute('max-field-of-view', '70deg')
-    el.setAttribute('interaction-prompt', 'auto')
-    el.setAttribute('exposure', '1')
-    el.setAttribute('environment-image', 'neutral')
-    el.setAttribute('style', 'width: 100%; height: 100%; background: transparent;')
-
-    const onLoad = () => {
-      loadFired = true
-      loadingRef.current = false
-      setModelError(false)
-      setShowSlowLoadingHint(false)
-      setModelLoaded(true)
-      viewerRef.current = el
-      const anyEl = el as ModelViewerElement & { updateFraming?: () => void }
+    let failed = false
+    let el: ModelViewerElement | undefined
+    let arPoll: number | undefined
+    let failTimer: number | undefined
+    setStatus('loading')
+    setArFailed(false)
+    arRef.current?.(null)
+    const fail = () => {
+      if (cancelled || failed) return
+      failed = true
+      clearTimeout(failTimer)
+      clearTimeout(arPoll)
+      el?.removeAttribute('auto-rotate')
+      el?.removeAttribute('src')
+      el?.remove()
+      viewerRef.current = null
+      setStatus('failed')
+      arRef.current?.(null)
+      errorRef.current?.()
+    }
+    const verifyAR = async () => {
+      const verified = arVerifiedRef.current
+      if (cancelled || failed || !el || !verified || verified.modelUrl !== src || !arDimensionsMatch(el.getDimensions?.(), verified.dimensionsMeters) || !window.isSecureContext) return
+      const xr = (navigator as Navigator & { xr?: { isSessionSupported: (mode: string) => Promise<boolean> } }).xr
+      if (!xr) return
       try {
-        anyEl.updateFraming?.()
-      } catch {
-        // ignore
-      }
-      originalColorsRef.current = captureOriginalBaseColors(el.model?.materials)
-      const externalHex = selectedColorHex?.trim()
-      if (externalHex) {
-        applyPreviewColor(el, externalHex, originalColorsRef.current)
-        const match = findSwatchByHex(externalHex)
-        setActiveSwatchId(match?.id ?? null)
-      } else {
-        applyPreviewColor(el, undefined, originalColorsRef.current)
-      }
-      onLoaded?.()
+        if (!await xr.isSessionSupported('immersive-ar') || cancelled || failed) return
+        // The Web Component's own capability check may complete just after the browser check.
+        const check = (remaining: number) => {
+          if (cancelled || failed || !el) return
+          if (el.canActivateAR && typeof el.activateAR === 'function') {
+            arRef.current?.(() => {
+              if (cancelled || failed || !el?.canActivateAR) return
+              try { void Promise.resolve(el.activateAR?.()).catch(() => setArFailed(true)) }
+              catch { setArFailed(true) }
+            })
+          } else if (remaining > 0) arPoll = window.setTimeout(() => check(remaining - 1), 100)
+        }
+        check(20)
+      } catch { /* unsupported or permission-policy prevented capability check */ }
     }
-    const onError = () => {
-      loadingRef.current = false
-      setShowSlowLoadingHint(false)
-      setModelError(true)
+    const onLoad = () => {
+      if (cancelled || failed || !el) return
+      clearTimeout(failTimer)
+      originals.current = captureOriginalBaseColors(el.model?.materials)
+      if (!setModelColor(el, colorRef.current, originals.current)) { fail(); return }
+      setStatus('ready')
+      void verifyAR()
     }
-
-    el.addEventListener('load', onLoad)
-    el.addEventListener('error', onError)
-
-    containerRef.current.innerHTML = ''
-    containerRef.current.appendChild(el)
-    viewerRef.current = el
-
+    const onArStatus = (event: Event) => { if ((event as CustomEvent<{ status?: string }>).detail?.status === 'failed') setArFailed(true) }
+    void ensureModelViewer().then(() => {
+      if (cancelled) return
+      const ctor = customElements.get('model-viewer') as (CustomElementConstructor & { modelCacheSize?: number }) | undefined
+      // Do not keep detached card GLBs in the component cache. Browser HTTP caching still applies.
+      if (mode === 'card' && ctor && typeof ctor.modelCacheSize === 'number') ctor.modelCacheSize = 0
+      el = document.createElement('model-viewer') as ModelViewerElement
+      el.setAttribute('alt', alt)
+      el.setAttribute('camera-orbit', PRODUCT_SPIN_CAMERA_ORBIT)
+      el.setAttribute('field-of-view', DEFAULT_FOV)
+      el.setAttribute('min-field-of-view', '15deg')
+      el.setAttribute('max-field-of-view', '70deg')
+      el.setAttribute('interaction-prompt', 'none')
+      el.setAttribute('touch-action', 'pan-y')
+      el.setAttribute('auto-rotate-delay', '0')
+      el.setAttribute('rotation-per-second', '20deg')
+      el.setAttribute('shadow-intensity', '0.45')
+      el.setAttribute('shadow-softness', '0.85')
+      el.setAttribute('environment-image', 'neutral')
+      el.setAttribute('exposure', '1')
+      el.setAttribute('loading', 'eager')
+      if (mode === 'page') el.setAttribute('camera-controls', '')
+      else el.setAttribute('disable-zoom', '')
+      el.style.cssText = 'height:100%;width:100%;background:transparent;'
+      if (mode === 'page' && arVerifiedRef.current?.modelUrl === src) {
+        el.setAttribute('ar', '')
+        el.setAttribute('ar-modes', 'webxr')
+        el.setAttribute('ar-scale', 'fixed')
+        // Gallery owns the only user-visible activation action, which is dimension/capability gated.
+        const hiddenButton = document.createElement('button')
+        hiddenButton.slot = 'ar-button'; hiddenButton.hidden = true; hiddenButton.style.display = 'none'
+        hiddenButton.setAttribute('aria-hidden', 'true'); hiddenButton.tabIndex = -1
+        el.appendChild(hiddenButton)
+        el.addEventListener('ar-status', onArStatus)
+      }
+      el.addEventListener('load', onLoad)
+      el.addEventListener('error', fail)
+      el.addEventListener('webglcontextlost', fail, true)
+      container.replaceChildren(el)
+      viewerRef.current = el
+      el.shadowRoot?.addEventListener('webglcontextlost', fail, true)
+      failTimer = window.setTimeout(fail, LOAD_TIMEOUT)
+      el.setAttribute('src', src)
+    }).catch(fail)
     return () => {
       cancelled = true
-      loadingRef.current = false
+      clearTimeout(failTimer); clearTimeout(arPoll)
+      arRef.current?.(null)
+      if (el) {
+        el.removeAttribute('auto-rotate')
+        el.removeEventListener('load', onLoad); el.removeEventListener('error', fail)
+        el.removeEventListener('webglcontextlost', fail, true)
+        el.shadowRoot?.removeEventListener('webglcontextlost', fail, true)
+        el.removeEventListener('ar-status', onArStatus)
+        el.removeAttribute('src'); el.remove()
+      }
       viewerRef.current = null
-      clearTimeout(slowTimer)
-      clearTimeout(failTimer)
-      el.removeEventListener('load', onLoad)
-      el.removeEventListener('error', onError)
-      containerRef.current?.replaceChildren()
     }
-  }, [ready, src, alt, onLoaded])
+  }, [src, mode, alt])
 
   useEffect(() => {
-    if (!modelLoaded) return
-    const hex = selectedColorHex?.trim()
-    if (hex) {
-      applyPreviewColor(viewerRef.current, hex, originalColorsRef.current)
-      const match = findSwatchByHex(hex)
-      setActiveSwatchId(match?.id ?? null)
-    } else if (!activeSwatchId) {
-      applyPreviewColor(viewerRef.current, undefined, originalColorsRef.current)
-    } else {
-      const swatch = MODEL_VIEWER_FILAMENT_SWATCHES.find((s) => s.id === activeSwatchId)
-      applyPreviewColor(viewerRef.current, swatch?.hex, originalColorsRef.current)
+    if (status !== 'ready' || !viewerRef.current) return
+    if (!setModelColor(viewerRef.current, previewHex, originals.current)) {
+      viewerRef.current.removeAttribute('auto-rotate'); viewerRef.current.removeAttribute('src'); viewerRef.current.remove()
+      viewerRef.current = null; setStatus('failed'); arRef.current?.(null); errorRef.current?.()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- activeSwatchId: csak selectedColorHex változásra szinkronizálunk
-  }, [modelLoaded, selectedColorHex])
+  }, [previewHex, status])
 
   useEffect(() => {
     const el = viewerRef.current
-    if (!el || !modelLoaded) return
-    if (rotationPaused) el.removeAttribute('auto-rotate')
-    else el.setAttribute('auto-rotate', '')
-  }, [modelLoaded, rotationPaused])
+    if (!el) return
+    if (status === 'ready' && active && motionAllowed && !rotationPaused) el.setAttribute('auto-rotate', '')
+    else el.removeAttribute('auto-rotate')
+  }, [status, active, motionAllowed, rotationPaused])
 
-  const handleSelectSwatch = useCallback(
-    (swatchId: string, hex: string) => {
-      if (selectedColorHex?.trim()) return
-      setActiveSwatchId(swatchId)
-      applyPreviewColor(viewerRef.current, hex, originalColorsRef.current)
-    },
-    [selectedColorHex]
-  )
+  useEffect(() => {
+    if (!fullscreen) return
+    const bodyOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFullscreen(false) }
+    window.addEventListener('keydown', handleKey)
+    return () => { document.body.style.overflow = bodyOverflow; window.removeEventListener('keydown', handleKey) }
+  }, [fullscreen])
 
-  const handleResetColor = useCallback(() => {
-    if (selectedColorHex?.trim()) return
-    setActiveSwatchId(null)
-    applyPreviewColor(viewerRef.current, undefined, originalColorsRef.current)
-  }, [selectedColorHex])
+  const zoom = useCallback((direction: number) => {
+    const el = viewerRef.current
+    if (!el) return
+    const fov = el.getFieldOfView?.() ?? 35
+    el.setAttribute('field-of-view', `${Math.min(70, Math.max(15, fov + direction * 7))}deg`)
+  }, [])
+  const reset = useCallback(() => {
+    const el = viewerRef.current
+    if (!el) return
+    el.setAttribute('camera-orbit', PRODUCT_SPIN_CAMERA_ORBIT)
+    el.setAttribute('camera-target', 'auto auto auto')
+    el.setAttribute('field-of-view', DEFAULT_FOV)
+    el.resetTurntableRotation?.(); el.jumpCameraToGoal?.()
+  }, [])
 
-  const srcTrimmed = (src || '').trim()
-  const attemptedUrl =
-    typeof window !== 'undefined' && srcTrimmed
-      ? srcTrimmed.startsWith('http')
-        ? srcTrimmed
-        : `${window.location.origin}${srcTrimmed.startsWith('/') ? '' : '/'}${srcTrimmed}`
-      : ''
-
-  const filamentSelectorLocked = Boolean(selectedColorHex?.trim())
-  const showSelector = showFilamentColorSelector && modelLoaded && !modelError
-
-  const filamentColorBar = showSelector ? (
+  const ready = status === 'ready'
+  const controlClass = 'rounded-full bg-black/65 p-2 text-white hover:bg-black/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white'
+  return (
     <div
-      className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-3"
-      data-testid="model-viewer-filament-colors"
+      data-testid="product-model-viewer"
+      data-model-mode={mode}
+      data-model-state={status}
+      aria-hidden={mode === 'card' || !active}
+      className={`${fullscreen ? 'fixed inset-0 z-[500] bg-[var(--card-bg)]' : className} ${!active ? 'invisible pointer-events-none' : ''} ${mode === 'card' ? 'pointer-events-none' : ''} ${ready && active ? (mode === 'card' ? 'bg-[var(--border)]' : 'bg-[var(--card-bg)]') : 'bg-transparent'}`}
     >
-      <p id="model-viewer-filament-label" className="text-sm font-medium text-foreground mb-2">
-        {t('product.modelFilamentPreview')}
-      </p>
-      <div
-        role="radiogroup"
-        aria-labelledby="model-viewer-filament-label"
-        className="flex flex-wrap gap-2"
-      >
-        <button
-          type="button"
-          role="radio"
-          aria-checked={activeSwatchId === null && !filamentSelectorLocked}
-          aria-label={t('product.modelFilamentReset')}
-          title={t('product.modelFilamentReset')}
-          disabled={filamentSelectorLocked}
-          onClick={handleResetColor}
-          className={`flex items-center gap-2 rounded-lg border-2 px-2.5 py-1.5 text-xs sm:text-sm transition-colors ${
-            activeSwatchId === null && !filamentSelectorLocked
-              ? 'border-accent bg-accent/10 text-foreground'
-              : 'border-[var(--border)] bg-background text-foreground hover:border-accent/50 disabled:opacity-60'
-          }`}
-        >
-          <span
-            className="w-5 h-5 rounded-full shrink-0 border border-[var(--border)] bg-gradient-to-br from-[var(--border)] to-background shadow-inner"
-            aria-hidden
-          />
-          <span>{t('product.modelFilamentReset')}</span>
-        </button>
-        {MODEL_VIEWER_FILAMENT_SWATCHES.map((swatch) => {
-          const isSelected = activeSwatchId === swatch.id
-          return (
-            <button
-              key={swatch.id}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              aria-label={swatch.name}
-              title={swatch.name}
-              disabled={filamentSelectorLocked}
-              onClick={() => handleSelectSwatch(swatch.id, swatch.hex)}
-              className={`flex items-center gap-2 rounded-lg border-2 px-2.5 py-1.5 text-xs sm:text-sm transition-colors ${
-                isSelected
-                  ? 'border-accent bg-accent/10 text-foreground'
-                  : 'border-[var(--border)] bg-background text-foreground hover:border-accent/50 disabled:opacity-60'
-              }`}
-            >
-              <span
-                className="w-5 h-5 rounded-full shrink-0 border border-[var(--border)] shadow-inner"
-                style={{ backgroundColor: swatch.hex }}
-                aria-hidden
-              />
-              <span className="hidden sm:inline">{swatch.name}</span>
-            </button>
-          )
-        })}
-      </div>
-      {filamentSelectorLocked ? (
-        <p className="mt-2 text-xs text-muted">{t('product.modelFilamentFromSelection')}</p>
-      ) : (
-        <p className="mt-2 text-xs text-muted">{t('product.modelFilamentHint')}</p>
+      <div ref={containerRef} className={`absolute inset-0 w-full h-full ${ready ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} />
+      {mode === 'page' && active && status === 'loading' && <span role="status" className="absolute bottom-3 left-3 right-3 z-10 rounded bg-[var(--card-bg)]/90 p-2 text-center text-xs">{t('product.loadingModel')}</span>}
+      {ready && active && mode === 'page' && (
+        <div className="absolute bottom-3 right-3 z-10 flex flex-wrap items-center justify-end gap-1.5">
+          {!reducedMotion && onRotationPauseToggle && <button type="button" className={`${controlClass} px-3 text-xs`} onClick={onRotationPauseToggle}>{rotationPaused ? t('product.spinResume') : t('product.spinPause')}</button>}
+          <button type="button" className={controlClass} aria-label={t('product.zoomIn')} onClick={() => zoom(-1)}><Plus size={18} /></button>
+          <button type="button" className={controlClass} aria-label={t('product.zoomOut')} onClick={() => zoom(1)}><Minus size={18} /></button>
+          <button type="button" className={controlClass} aria-label={t('product.zoomReset')} onClick={reset}><RotateCcw size={18} /></button>
+          {enableFullscreen && <button type="button" className={controlClass} aria-label={fullscreen ? t('buttons.close') : t('product.fullscreen3D')} onClick={() => setFullscreen((v) => !v)}>{fullscreen ? <X size={18} /> : <Expand size={18} />}</button>}
+        </div>
+      )}
+      {arFailed && active && <p role="status" className="absolute top-2 left-2 right-2 z-10 rounded bg-[var(--card-bg)] p-2 text-sm text-center">{t('product.arLaunchFailed')}</p>}
+      {ready && active && mode === 'page' && showFilamentColorSelector && (
+        <div className="absolute top-2 left-2 right-2 z-10 rounded bg-[var(--card-bg)]/90 p-2" data-testid="model-viewer-filament-colors">
+          <p className="text-xs">{t('product.modelFilamentPreview')}</p>
+          <div role="radiogroup" aria-label={t('product.modelFilamentPreview')} className="flex flex-wrap gap-1">
+            <button type="button" role="radio" aria-checked={!previewHex} disabled={filamentSelectorLocked} onClick={() => setInternalSwatch(undefined)}>{t('product.modelFilamentReset')}</button>
+            {MODEL_VIEWER_FILAMENT_SWATCHES.map((swatch) => <button key={swatch.id} type="button" role="radio" aria-checked={previewHex?.toLowerCase() === swatch.hex.toLowerCase()} disabled={filamentSelectorLocked} aria-label={swatch.name} title={swatch.name} className="w-6 h-6 rounded-full border" style={{ backgroundColor: swatch.hex }} onClick={() => setInternalSwatch(swatch.hex)} />)}
+          </div>
+        </div>
       )}
     </div>
-  ) : null
-
-  const renderViewerArea = useCallback(
-    (isFullscreen = false) => (
-      <div className={isFullscreen ? 'relative w-full h-full min-h-[60vh]' : 'absolute inset-0'}>
-        <div ref={isFullscreen ? undefined : containerRef} className="absolute inset-0 w-full h-full" />
-        {enableFullscreen && !isFullscreen && (
-          <button
-            type="button"
-            onClick={() => setFullscreenOpen(true)}
-            className="absolute top-2 right-2 z-10 flex w-10 h-10 rounded-lg border border-[var(--border)] bg-[var(--card-bg)]/90 text-foreground items-center justify-center hover:bg-[var(--border)] transition-colors shadow-sm"
-            aria-label={t('product.fullscreen3D')}
-            title={t('product.fullscreen3D')}
-          >
-            <ExpandIcon className="w-5 h-5" />
-          </button>
-        )}
-        {onRotationPauseToggle && modelLoaded && !isFullscreen && (
-          <button
-            type="button"
-            onClick={onRotationPauseToggle}
-            className="absolute bottom-3 right-3 z-10 rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium text-white hover:bg-black/70"
-          >
-            {rotationPaused ? t('product.spinResume') : t('product.spinPause')}
-          </button>
-        )}
-      </div>
-    ),
-    [enableFullscreen, t, onRotationPauseToggle, modelLoaded, rotationPaused]
-  )
-
-  if (modelError) {
-    return (
-      <div
-        className={`${className} min-h-[280px] rounded-xl border border-[var(--border)] bg-[var(--card-bg)] flex flex-col items-center justify-center gap-3 p-6 text-center`}
-      >
-        <span className="text-destructive font-medium">{t('product.modelLoadError')}</span>
-        <p className="text-sm text-muted max-w-sm">{t('product.modelLoadErrorHint')}</p>
-        {process.env.NODE_ENV === 'development' && attemptedUrl ? (
-          <p className="text-xs text-muted max-w-md break-all">
-            URL:{' '}
-            <a href={attemptedUrl} target="_blank" rel="noopener noreferrer" className="underline">
-              {attemptedUrl}
-            </a>
-          </p>
-        ) : null}
-      </div>
-    )
-  }
-
-  return (
-    <>
-      <div className={`${className} w-full flex flex-col`}>
-        <div className="relative w-full aspect-[3/4] sm:aspect-square min-h-[240px] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card-bg)]">
-          {renderViewerArea(false)}
-          {!ready && (
-            <div className="absolute inset-0 flex items-center justify-center text-muted z-[1]">
-              {t('product.loadingModel')}
-            </div>
-          )}
-          {ready && showSlowLoadingHint && (
-            <div className="absolute bottom-2 left-2 right-2 z-10 text-center text-sm text-muted bg-[var(--card-bg)]/90 rounded py-1">
-              {t('product.modelStillLoading')}
-            </div>
-          )}
-        </div>
-        {filamentColorBar}
-      </div>
-
-      {showMobileHint && (
-        <div className="md:hidden mt-3 rounded-lg border border-[var(--border)] bg-[var(--card-bg)] px-3 py-2.5 text-center space-y-2">
-          <p className="text-sm text-muted leading-relaxed">{t('product.view3DMobileHint')}</p>
-          {enableFullscreen && (
-            <button
-              type="button"
-              onClick={() => setFullscreenOpen(true)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[var(--border)] bg-background text-foreground text-sm font-medium hover:bg-[var(--border)] transition-colors"
-            >
-              <ExpandIcon className="w-4 h-4 shrink-0" aria-hidden />
-              {t('product.openFullscreen3D')}
-            </button>
-          )}
-        </div>
-      )}
-
-      {fullscreenOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('product.fullscreen3D')}
-        >
-          <div className="w-full max-w-4xl max-h-[90vh] rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--card-bg)] flex flex-col">
-            <div className="flex justify-end p-2 border-b border-[var(--border)]">
-              <button
-                type="button"
-                onClick={() => setFullscreenOpen(false)}
-                className="p-2 rounded-lg text-foreground hover:bg-[var(--border)] transition-colors"
-                aria-label={t('buttons.close')}
-              >
-                <CloseIcon className="w-6 h-6" />
-              </button>
-            </div>
-            <div className="flex-1 min-h-0 relative p-2 flex flex-col">
-              <ProductModelViewer
-                src={src}
-                alt={alt}
-                selectedColorHex={previewHex}
-                showFilamentColorSelector={showFilamentColorSelector}
-                className="flex-1 min-h-[50vh]"
-                showMobileHint={false}
-              />
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFullscreenOpen(false)}
-            className="mt-4 px-6 py-2 rounded-lg bg-[var(--card-bg)] text-foreground border border-[var(--border)] hover:bg-[var(--border)]"
-          >
-            {t('buttons.close')}
-          </button>
-        </div>
-      )}
-    </>
-  )
-}
-
-function ExpandIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"
-      />
-    </svg>
-  )
-}
-function CloseIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-    </svg>
   )
 }

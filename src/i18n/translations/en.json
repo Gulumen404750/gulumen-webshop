@@ -674,6 +674,9 @@
     "tabReturns": "Returns",
     "sizeVariant": "Size / variant",
     "baseVariant": "Base",
+    "viewInRoom": "View in your room",
+    "arLaunchFailed": "The room view could not start on this device.",
+    "modelPhotoFallback": "Showing the selected product photo instead.",
     "modelLoadError": "The 3D model could not be loaded.",
     "modelLoadErrorHint": "The file is missing or temporarily unavailable. Please try again later.",
     "modelStillLoading": "Large model, still loading…"

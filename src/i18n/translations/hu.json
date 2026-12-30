@@ -677,6 +677,9 @@
     "tabReturns": "Visszaküldés",
     "sizeVariant": "Méret / változat",
     "baseVariant": "Alap",
+    "viewInRoom": "Nézd meg a szobádban",
+    "arLaunchFailed": "A szobanézet nem indítható ezen az eszközön.",
+    "modelPhotoFallback": "A kiválasztott termékfotót mutatjuk helyette.",
     "modelLoadError": "A 3D modell nem tölthető be.",
     "modelLoadErrorHint": "A fájl hiányzik vagy átmenetileg nem érhető el. Próbáld újra később.",
     "modelStillLoading": "Nagy modell, még tölt…"

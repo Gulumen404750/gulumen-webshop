@@ -10,9 +10,12 @@ describe('ProductPageContent 3D wiring', () => {
     'utf-8'
   )
 
-  it('uses productHasInteractiveSpin on the product page', () => {
+  it('uses only explicit approved model URLs for product page 3D while preserving stock handling', () => {
     expect(src).toMatch(/productHasInteractiveSpin\(product\)/)
     expect(src).toContain('ProductInteractiveMedia')
+    expect(src).toContain('approvedProductModelUrl(product.modelUrl)')
+    expect(src).not.toContain("t('product.baseVariant')")
+    expect(src).toContain('aria-checked={isSelected}')
   })
 
   it('recognizes newer 3d-* categories and valid model URLs', () => {

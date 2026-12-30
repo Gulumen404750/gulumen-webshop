@@ -42,17 +42,19 @@ export function captureOriginalBaseColors(materials: ModelViewerMaterial[] | und
   })
 }
 
-export function applyMaterialColorToAll(materials: ModelViewerMaterial[] | undefined, hex: string | undefined): void {
-  if (!materials?.length || !hex) return
+export function applyMaterialColorToAll(materials: ModelViewerMaterial[] | undefined, hex: string | undefined): boolean {
+  if (!materials?.length || !hex || !/^#[0-9a-f]{6}$/i.test(hex)) return false
+  let applied = true
   for (const mat of materials) {
     const pbr = mat.pbrMetallicRoughness
-    if (!pbr) continue
+    if (!pbr) { applied = false; continue }
     try {
       pbr.setBaseColorFactor(hex)
     } catch {
-      // ignore
+      applied = false
     }
   }
+  return applied
 }
 
 export function restoreOriginalBaseColors(

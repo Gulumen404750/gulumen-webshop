@@ -674,6 +674,9 @@
     "tabReturns": "Rückgabe",
     "sizeVariant": "Größe / Variante",
     "baseVariant": "Basis",
+    "viewInRoom": "In deinem Raum ansehen",
+    "arLaunchFailed": "Die Raumansicht konnte auf diesem Gerät nicht gestartet werden.",
+    "modelPhotoFallback": "Stattdessen zeigen wir das ausgewählte Produktfoto.",
     "modelLoadError": "Das 3D-Modell konnte nicht geladen werden.",
     "modelLoadErrorHint": "Die Datei fehlt oder ist vorübergehend nicht verfügbar. Bitte später erneut versuchen.",
     "modelStillLoading": "Großes Modell, lädt noch…"
