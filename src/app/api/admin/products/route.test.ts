@@ -135,7 +135,7 @@ describe('POST /api/admin/products image ingest', () => {
     expect(body.error).toMatch(/nem tölthető le/i)
   })
 
-  const validProduct = { name: 'Test product', category: 'hatizsak', priceHuf: 12000, priceEur: 30 }
+  const validProduct = { slug: 'test-product', name: 'Test product', category: 'hatizsak', priceHuf: 12000, priceEur: 30 }
   const nullableFields = {
     discountPriceHuf: null, discountPriceEur: null, stock: null,
     dealStartAt: null, dealEndAt: null, previewFrom: null, maxOrders: null,
