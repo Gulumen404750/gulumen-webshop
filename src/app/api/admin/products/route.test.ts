@@ -170,4 +170,15 @@ describe('POST /api/admin/products image ingest', () => {
     expect((await createProduct(fields)).status).toBe(400)
     expect(create).not.toHaveBeenCalled()
   })
+  it('stores a valid modelUrl without treating it as a product image', async () => {
+    const modelUrl = 'https://cdn.example.com/model.glb'
+    expect((await createProduct({ modelUrl })).status).toBe(200)
+    expect(create).toHaveBeenCalledWith({ data: expect.objectContaining({ modelUrl }) })
+    expect(ingestRemoteImageUrl).not.toHaveBeenCalled()
+  })
+  it.each(['http://example.com/model.glb', 'data:text/html,test', 'https://u:p@example.com/model.glb', 'https://example.com/model.glb?AccessKey=secret'])('rejects invalid model URL %s', async (modelUrl) => {
+    expect((await createProduct({ modelUrl })).status).toBe(400)
+    expect(create).not.toHaveBeenCalled()
+  })
+
 })

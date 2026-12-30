@@ -16,6 +16,7 @@ import { isValidProductSku, normalizeProductSku, skuZodMessage } from '@/lib/pro
 import { allocateNextProductSku, isSkuUniqueConstraintError } from '@/lib/product-sku-db'
 import { resolveProductMaterials } from '@/lib/filamentMaterials'
 import { sanitizeMediaUrl } from '@/lib/sanitize-media-url'
+import { isValidProductModelUrlOrEmpty } from '@/lib/admin-model-url'
 
 async function uniqueProductSlug(base: string): Promise<string> {
   const root = slugifyProduct(base)
@@ -126,7 +127,7 @@ const createProductSchema = z.object({
     ])
     .optional()
     .nullable(),
-  modelUrl: z.string().optional(),
+  modelUrl: z.string().refine(isValidProductModelUrlOrEmpty, 'Érvénytelen modellhivatkozás. HTTPS-es GLB/glTF URL szükséges.').optional(),
   priceHuf: z.number().int().min(0),
   priceEur: z.number().int().min(0),
   discountPriceHuf: z.number().int().min(0).optional().nullable(),
