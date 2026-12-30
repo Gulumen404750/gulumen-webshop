@@ -188,17 +188,21 @@ export function ProductCard({
         onPointerCancel={preview.stop}
         className={`bg-[var(--card-bg)] rounded-xl border border-[var(--border)] overflow-hidden w-full min-w-0 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:border-accent/25 ${showSoldImpact ? 'sold-impact-card-vanish' : ''}`}
       >
-        <div className="relative w-full aspect-[3/4] bg-[var(--border)] overflow-hidden">
-          <SafeProductImage
-            src={imageSrc}
-            alt={cardAlt}
-            fit="cover"
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            priority={priority}
-            optimize
-          />
-          {preview.active && <ProductInteractiveMedia product={product} productName={displayName} mode="card" selectedColorHex={previewColor?.hex} className="absolute inset-0 z-[1] w-full h-full" />}
+        <div className="relative w-full aspect-[3/4] bg-[var(--border)] overflow-hidden" data-product-card-media>
+          {/* Keep the complete product in view, regardless of the source image aspect ratio.
+              The still and optional rotating model share a responsive safe area. */}
+          <div className="absolute inset-[5%]" data-product-card-safe-area>
+            <SafeProductImage
+              src={imageSrc}
+              alt={cardAlt}
+              fit="contain"
+              fill
+              sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 30vw"
+              priority={priority}
+              optimize
+            />
+            {preview.active && <ProductInteractiveMedia product={product} productName={displayName} mode="card" selectedColorHex={previewColor?.hex} className="absolute inset-0 z-[1] w-full h-full" />}
+          </div>
           <div className="absolute top-3 right-3 z-10 flex items-center gap-1">
             <button
               type="button"
