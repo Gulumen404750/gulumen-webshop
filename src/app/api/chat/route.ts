@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getResponse } from '@/lib/ai-assistant'
+import { getResponse, neutralChatFallback, neutralChatGreeting } from '@/lib/ai-assistant'
 import { getTranslations, t } from '@/i18n/translations'
 import type { Locale } from '@/i18n/locales'
 import { rateLimit } from '@/lib/rate-limit'
@@ -25,6 +25,10 @@ import {
   buildRecommendedProductsChatBlock,
   isReferringToPriorProductRecommendation,
   isPriorRecommendationCartRequest,
+  hasActivePriorCatalogContext,
+  isProductSearchQueryInContext,
+  isNonProductChatQuestion,
+  shouldConsultPriorChatMessages,
   searchProductsForChat,
   verifyChatCatalogProductIds,
   verifyChatCatalogProducts,
@@ -38,6 +42,7 @@ import {
   assistantReplyIgnoresLocale,
   wrapUserMessageForLocale,
 } from '@/lib/chat-language'
+import { isCatalogPropertyFollowUp, isContextualProductQuestion } from '@/lib/chat-shopping-intent'
 import { applyPointsCopyPlaceholders } from '@/lib/display-money'
 import { fetchEuroToHufRate } from '@/lib/euro-rate'
 import { formatChatAssistantText } from '@/lib/chat-message-format'
@@ -118,9 +123,8 @@ export async function POST(request: Request) {
     }
 
     if (isCasualChatGreeting(message)) {
-      const dict = getTranslations(locale)
       return chatJsonResponse({
-        text: t(dict, 'ai.greeting'),
+        text: neutralChatGreeting(locale),
         escalate: false,
         matchKind: 'none',
         missingExactMatch: false,
@@ -135,27 +139,48 @@ export async function POST(request: Request) {
     const priorUserMessages = history
       .filter((m: { role: 'user' | 'assistant'; content: string }) => m.role === 'user')
       .map((m: { role: 'user' | 'assistant'; content: string }) => m.content)
-      .slice(-2)
+      .slice(-6)
     const lastAssistantText =
       [...history]
         .reverse()
         .find((m: { role: 'user' | 'assistant'; content: string }) => m.role === 'assistant')
         ?.content ?? ''
 
-    let search = await searchProductsForChat(message, {
-      excludeProductIds,
-      locale,
-      priorUserMessages,
-    })
+    const wantsPageProductFacts = Boolean(productId || productSlug) && isContextualProductQuestion(message)
+    const activePriorCatalog = hasActivePriorCatalogContext(priorUserMessages)
+    const explicitCatalogIntent = isProductSearchQueryInContext(message, priorUserMessages)
+    const contextualRecommendation = shouldConsultPriorChatMessages(message, priorUserMessages)
+    const priorProductReference =
+      !isNonProductChatQuestion(message) &&
+      activePriorCatalog &&
+      priorProductIds.length > 0 &&
+      (isReferringToPriorProductRecommendation(message) || isCatalogPropertyFollowUp(message))
+    // A concrete question about the current item is answered from that item's
+    // authoritative context, never by resurrecting a different prior suggestion.
+    const allowProductSuggestions = !wantsPageProductFacts &&
+      (explicitCatalogIntent || contextualRecommendation || priorProductReference)
+
+    // Fail closed on conversational turns. Don't query or revive the catalog,
+    // even if the UI sent old recommendations or the visitor is on a product page.
+    let search = allowProductSuggestions
+      ? await searchProductsForChat(message, {
+          excludeProductIds,
+          locale,
+          priorUserMessages,
+        })
+      : { products: [], matchKind: 'none' as const, missingExactMatch: false }
 
     if (
       (search.products.length === 0 ||
         search.matchKind === 'alternatives' ||
         isPriorRecommendationCartRequest(message)) &&
-      isReferringToPriorProductRecommendation(message) &&
-      priorProductIds.length > 0
+      allowProductSuggestions &&
+      priorProductReference
     ) {
-      const revived = await verifyChatCatalogProductIds(priorProductIds, locale)
+      const revived = await verifyChatCatalogProductIds(
+        priorProductIds.filter((id) => !excludeProductIds.includes(id)),
+        locale
+      )
       if (revived.length > 0) {
         search = {
           products: revived,
@@ -179,10 +204,12 @@ export async function POST(request: Request) {
       const nowContext = await getAiVisitorDateTimeContext(visitorTime)
       const fx = await fetchEuroToHufRate()
       const moneyDisplay = { locale, rate: fx.rate }
-      const product = await loadChatProductContext({
-        productId: productId || null,
-        productSlug: productSlug || null,
-      })
+      const product = wantsPageProductFacts
+        ? await loadChatProductContext({
+            productId: productId || null,
+            productSlug: productSlug || null,
+          })
+        : null
       const productContext = product
         ? buildProductChatContextBlock(product, new Date(), moneyDisplay)
         : ''
@@ -209,16 +236,18 @@ export async function POST(request: Request) {
         settings,
         userId: chatUserId,
         ragQuery: message,
+        includeCatalogKnowledge: allowProductSuggestions,
         extraSystemBlocks: [
           languageLock,
           nowContext,
           visitorNameContext,
           productContext,
           recommendationsContext,
-          search.matchKind === 'catalog_browse' || isGiftOrRecommendationQuery(message)
+          allowProductSuggestions && (search.matchKind === 'catalog_browse' || isGiftOrRecommendationQuery(message))
             ? 'Ha a vásárló ajándékot vagy általános ajánlást kért, ajánlj a megadott katalógustermékekből, és tegyél fel egy rövid kérdést: kinek szánja, és nagyjából milyen keretben gondolkodik. Soha ne találj ki terméket, árat vagy készletet.'
             : '',
           'Az árakat a kontextusban megadott megjelenítési formában írd (HU: Ft, egyéb: €). Ha az ár euróban van, ne írj HUF-ot vagy Ft-ot.',
+          buildChatRecommendationPolicy(allowProductSuggestions, Boolean(product)),
           languageLock,
         ],
         messages: [
@@ -230,6 +259,7 @@ export async function POST(request: Request) {
       if (ai.ok) {
         let formatted = formatChatAssistantText(ai.text)
         if (
+          allowProductSuggestions &&
           assistantAlreadyUsedMissingProduct(lastAssistantText, locale) &&
           assistantAlreadyUsedMissingProduct(formatted, locale)
         ) {
@@ -247,7 +277,9 @@ export async function POST(request: Request) {
             recommendedProducts,
             search.missingExactMatch,
             search.matchKind,
-            lastAssistantText
+            lastAssistantText,
+            allowProductSuggestions,
+            wantsPageProductFacts
           )
         }
         const escalate = /emberi ügyintéző|továbbítom|chargeback|jogi ügy/i.test(formatted)
@@ -275,7 +307,9 @@ export async function POST(request: Request) {
       recommendedProducts,
       search.missingExactMatch,
       search.matchKind,
-      lastAssistantText
+      lastAssistantText,
+      allowProductSuggestions,
+      wantsPageProductFacts
     )
   } catch {
     return NextResponse.json(
@@ -283,6 +317,24 @@ export async function POST(request: Request) {
       { status: 500 }
     )
   }
+}
+
+/**
+ * Turn-local policy goes after the handbook and knowledge blocks without
+ * resetting any administrator-managed settings or global prompt revisions.
+ */
+function buildChatRecommendationPolicy(allowProductSuggestions: boolean, hasPageProduct: boolean): string {
+  if (allowProductSuggestions) {
+    return '[CURRENT TURN: EXPLICIT SHOPPING REQUEST] Answer the customer’s actual request. Use only verified catalog facts and the supplied recommendation list; no extra or invented products, prices, stock, deals, or unsolicited cross-sell. If the customer asks about an item, answer the question first.'
+  }
+  return [
+    '[CURRENT TURN: CONVERSATION / NO PRODUCT RECOMMENDATIONS — REQUIRED]',
+    'The latest customer message does NOT request shopping recommendations. Answer its actual topic naturally and helpfully, including everyday conversation, general questions, feedback and customer service. Do not recommend, promote, list, sell or offer products, discounts, related items, new arrivals, shop-browsing or checkout calls to action. Do not ask shopping-preference questions or add a sales pitch to the closing. Earlier product suggestions, catalog knowledge, the current page and handbook sales examples do not override this rule. If the customer explicitly asks not to receive recommendations, respect it. Ask a neutral clarifying question only if needed. Do not invent catalog facts.',
+    hasPageProduct
+      ? 'The customer asked about the current item; answer that factual question from the supplied item context, without recommending other items or promoting a purchase.'
+      : 'Do not interpret the absence of a recommendation list as a missing product; it is a normal conversation turn.',
+    'Keep all existing safety, privacy, order, support, accuracy and language rules.',
+  ].join('\\n')
 }
 
 function isDateTimeQuestion(message: string): boolean {
@@ -356,7 +408,9 @@ async function fallbackResponse(
   recommendedProducts: ChatRecommendedProduct[] = [],
   missingExactMatch = false,
   matchKind = 'none',
-  lastAssistantText = ''
+  lastAssistantText = '',
+  allowProductSuggestions = false,
+  wantsPageProductFacts = false
 ) {
   if (isDateTimeQuestion(userMessage)) {
     const local = await resolveVisitorLocalTime(visitorTime)
@@ -403,7 +457,16 @@ async function fallbackResponse(
     })
   }
 
-  const { textKey, escalate } = getResponse(userMessage)
+  const { textKey, escalate } = getResponse(userMessage, {
+    allowProductSuggestions,
+    productName: wantsPageProductFacts ? 'current product' : undefined,
+  })
+  const neutral = neutralChatFallback(
+    userMessage, locale, textKey, allowProductSuggestions, wantsPageProductFacts
+  )
+  if (neutral !== null) {
+    return chatJsonResponse({ text: neutral, escalate, matchKind: 'none', missingExactMatch: false })
+  }
   const rate = (await fetchEuroToHufRate()).rate
   if (textKey === 'ai.default') {
     const text = applyPointsCopyPlaceholders(

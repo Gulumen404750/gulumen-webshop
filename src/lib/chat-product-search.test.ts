@@ -68,7 +68,7 @@ describe('resolveChatProductSearchIntent', () => {
       resolveChatProductSearchIntent('Kéne egy ajándék az aszon szulinapjara').recommendOnly
     ).toBe(true)
     expect(resolveChatProductSearchIntent('ajándék a feleségemnek').recommendOnly).toBe(true)
-    expect(resolveChatProductSearchIntent('Mit tudsz adni ehljettte').recommendOnly).toBe(true)
+    expect(resolveChatProductSearchIntent('Mit tudsz adni ehljettte').isProductSearch).toBe(false)
   })
 })
 

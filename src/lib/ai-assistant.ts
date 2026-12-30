@@ -4,6 +4,9 @@
  * Never asks for card/ID/passwords. Handover to human on: legal threats, aggression, authenticity accusations.
  */
 
+import type { Locale } from '@/i18n/locales'
+import { hasExplicitCatalogIntent, isContextualProductQuestion, declinesProductRecommendations } from '@/lib/chat-shopping-intent'
+
 export type AIResponseKey =
   | 'ai.handover'
   | 'ai.noCard'
@@ -20,9 +23,10 @@ export type AIResponseKey =
 
 export function getResponse(
   userMessage: string,
-  context?: { productName?: string }
+  context?: { productName?: string; allowProductSuggestions?: boolean }
 ): { textKey: AIResponseKey; escalate?: boolean } {
   const msg = userMessage.toLowerCase().trim()
+  const allowProductSuggestions = context?.allowProductSuggestions ?? hasExplicitCatalogIntent(userMessage)
 
   // Escalate: legal, aggressive, authenticity accusation
   if (
@@ -67,7 +71,7 @@ export function getResponse(
     return { textKey: 'ai.complaint' }
   }
 
-  if (/\b(ajánl|javasol|recommend|empfehl|mit vegyek|what to buy)\b/i.test(msg)) {
+  if (allowProductSuggestions && /\b(ajánl|javasol|recommend|empfehl|mit vegyek|what to buy)\b/i.test(msg)) {
     return { textKey: 'ai.recommend' }
   }
 
@@ -78,7 +82,7 @@ export function getResponse(
     return { textKey: 'ai.productQuestion' }
   }
 
-  if (/\b(ár|price|preis|állapot|condition|raktáron|méret|size)\b/i.test(msg)) {
+  if (allowProductSuggestions && /\b(ár|price|preis|állapot|condition|raktáron|méret|size)\b/i.test(msg)) {
     return { textKey: 'ai.productQuestion' }
   }
 
@@ -87,4 +91,52 @@ export function getResponse(
   }
 
   return { textKey: 'ai.default' }
+}
+
+
+/** Neutral greeting and degraded-network/AI-free text, with no unsolicited CTA. */
+const CONVERSATION_COPY: Record<Locale, { greeting: string; fallback: string; decline: string }> = {
+  hu: {
+    greeting: 'Szia! Miben segíthetek?',
+    fallback: 'Szívesen beszélgetek veled. Most csak korlátozottan tudok válaszolni; mondd el, miben segíthetek.',
+    decline: 'Rendben, nem ajánlok termékeket. Miben segíthetek?',
+  },
+  en: {
+    greeting: 'Hi! How can I help?',
+    fallback: 'I’m happy to chat. My replies are limited right now; tell me what you would like help with.',
+    decline: 'Of course, I won’t recommend products. How can I help?',
+  },
+  de: {
+    greeting: 'Hallo! Wobei kann ich dir helfen?',
+    fallback: 'Ich unterhalte mich gern mit dir. Meine Antworten sind gerade eingeschränkt; sag mir, wobei ich dir helfen kann.',
+    decline: 'Klar, ich empfehle keine Produkte. Wobei kann ich dir helfen?',
+  },
+  ro: {
+    greeting: 'Bună! Cu ce te pot ajuta?',
+    fallback: 'Cu drag stau de vorbă cu tine. Momentan pot răspunde doar limitat; spune-mi cu ce te pot ajuta.',
+    decline: 'Sigur, nu îți recomand produse. Cu ce te pot ajuta?',
+  },
+}
+
+export function neutralChatGreeting(locale: Locale): string {
+  return CONVERSATION_COPY[locale].greeting
+}
+
+/** Preserve existing support responses; generic fallback never promotes the shop. */
+export function neutralChatFallback(
+  message: string,
+  locale: Locale,
+  textKey: AIResponseKey,
+  allowProductSuggestions = hasExplicitCatalogIntent(message),
+  hasProductContext = false
+): string | null {
+  if (textKey !== 'ai.default' && textKey !== 'ai.recommend' && textKey !== 'ai.productQuestion') {
+    return null
+  }
+  if (allowProductSuggestions || (hasProductContext && isContextualProductQuestion(message))) {
+    return null
+  }
+  return declinesProductRecommendations(message)
+    ? CONVERSATION_COPY[locale].decline
+    : CONVERSATION_COPY[locale].fallback
 }
