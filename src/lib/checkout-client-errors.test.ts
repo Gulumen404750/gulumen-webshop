@@ -10,6 +10,7 @@ describe('checkoutErrorI18nKey', () => {
     expect(checkoutErrorI18nKey('points_promo_stack_disabled', 400)).toBe(
       'payment.pointsPromoStackDisabled'
     )
+    expect(checkoutErrorI18nKey('product_unavailable', 409)).toBe('payment.errorProductUnavailable')
     expect(checkoutErrorI18nKey('out_of_stock', 409)).toBe('payment.errorOutOfStock')
     expect(checkoutErrorI18nKey(undefined, 429)).toBe('payment.errorRateLimited')
     expect(checkoutErrorI18nKey(undefined, 500)).toBe('payment.errorCreateSession')

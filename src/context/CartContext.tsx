@@ -1,6 +1,8 @@
 'use client'
 
 import { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { usePathname } from 'next/navigation'
+import { isAvailableCartProduct, removeUnavailableCartLines } from '@/lib/cart-availability'
 import { useAuth } from './AuthContext'
 import { useCatCoupon } from './CatCouponContext'
 import { useSourcingDealOrders } from './SourcingDealOrdersContext'
@@ -83,6 +85,7 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null)
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname()
   const { isLoggedIn, authChecked } = useAuth()
   const { isDiscountActive, discountPercent } = useCatCoupon()
   const { syncFromCart } = useSourcingDealOrders()
@@ -103,6 +106,45 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const sourcingItems = loaded.filter((item) => getProductById(item.productId)?.type === 'sourcing_deal')
     if (sourcingItems.length > 0) syncFromCart(sourcingItems)
   }, [syncFromCart, getProductById])
+
+  // Check persisted carts on mount, navigation, product-ID changes and returning to the tab.
+  // Never infer deletion from a stale/failed catalog fetch. The checkout API is still the final gate.
+  const cartIdsKey = JSON.stringify([...new Set(items.map((item) => item.productId))].sort())
+  useEffect(() => {
+    if (!mounted) return
+    const productIds: string[] = JSON.parse(cartIdsKey)
+    if (productIds.length === 0) return
+    const controller = new AbortController()
+    const validate = async () => {
+      try {
+        const unavailable: string[] = []
+        for (let offset = 0; offset < productIds.length; offset += 500) {
+          const batch = productIds.slice(offset, offset + 500)
+          const res = await fetch('/api/cart/validate', {
+            method: 'POST', credentials: 'include', cache: 'no-store', signal: controller.signal,
+            headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productIds: batch }),
+          })
+          if (!res.ok) return
+          const data = await res.json()
+          if (!Array.isArray(data.unavailableProductIds) || !data.unavailableProductIds.every(
+            (id: unknown) => typeof id === 'string' && batch.includes(id)
+          )) return
+          unavailable.push(...data.unavailableProductIds)
+        }
+        if (!controller.signal.aborted && unavailable.length > 0) {
+          setItems((prev) => removeUnavailableCartLines(prev, unavailable))
+        }
+      } catch {
+        // Offline / server unavailable: retain the cart and retry on the next visit.
+      }
+    }
+    void validate()
+    window.addEventListener('focus', validate)
+    return () => {
+      controller.abort()
+      window.removeEventListener('focus', validate)
+    }
+  }, [mounted, cartIdsKey, pathname])
 
   /** Régi kosár sorok (snapshot nélkül) feltöltése, ha a terméklista megérkezett. */
   useEffect(() => {
@@ -176,7 +218,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (productId: string, qty = 1, options?: CartItemOptions, productSnapshot?: Product) => {
     setItems((prev) => {
       const product = productSnapshot ?? getProductById(productId)
-      if (!product) return prev
+      if (!product || !isAvailableCartProduct(product)) return prev
       const normalizedOptions = hasOptions(options) ? options : defaultShopColorOptions(product)
       const existingLine = prev.find((x) => sameCartLine(x, productId, normalizedOptions))
       const currentQty = existingLine?.qty ?? 0
