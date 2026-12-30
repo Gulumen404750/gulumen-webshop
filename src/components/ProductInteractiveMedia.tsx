@@ -2,86 +2,45 @@
 
 import dynamic from 'next/dynamic'
 import type { Product } from '@/lib/data'
-import { resolveProductInteractiveMedia } from '@/lib/product-interactive-media'
-import { ProductFrames360Spin } from '@/components/ProductFrames360Spin'
-import { ModelLoadingPlaceholder } from '@/components/ModelLoadingPlaceholder'
-
-const ProductGlbSpin = dynamic(
-  () => import('@/components/ProductGlbSpin').then((m) => m.ProductGlbSpin),
-  { ssr: false, loading: () => <ModelLoadingPlaceholder /> }
-)
+import { approvedProductModelUrl, verifiedArModelForProduct } from '@/lib/product-3d-preview'
 
 const ProductModelViewer = dynamic(
   () => import('@/components/ProductModelViewer').then((m) => m.ProductModelViewer),
-  { ssr: false, loading: () => <ModelLoadingPlaceholder /> }
+  { ssr: false, loading: () => null }
 )
 
 type Props = {
   product: Product
   productName: string
-  posterUrl: string
   mode: 'card' | 'page'
+  active?: boolean
   paused?: boolean
   onPauseToggle?: () => void
   selectedColorHex?: string
+  onModelError?: () => void
+  onArActionChange?: (action: (() => void) | null) => void
   className?: string
 }
 
-export function ProductInteractiveMedia({
-  product,
-  productName,
-  posterUrl,
-  mode,
-  paused = false,
-  onPauseToggle,
-  selectedColorHex,
-  className = '',
-}: Props) {
-  const media = resolveProductInteractiveMedia(product)
-
-  if (media.kind === 'glb') {
-    if (product.isColorable && mode === 'page') {
-      return (
-        <ProductModelViewer
-          src={media.glbUrl}
-          alt={productName}
-          className={className}
-          selectedColorHex={selectedColorHex}
-          showFilamentColorSelector={false}
-          enableFullscreen
-          showMobileHint={false}
-          rotationPaused={paused}
-          onRotationPauseToggle={onPauseToggle}
-        />
-      )
-    }
-    return (
-      <ProductGlbSpin
-        glbUrl={media.glbUrl}
-        alt={productName}
-        mode={mode}
-        productName={productName}
-        className={className}
-        rotationPaused={paused}
-        onRotationPauseToggle={mode === 'page' ? onPauseToggle : undefined}
-        enableLightbox={mode === 'page'}
-      />
-    )
-  }
-
-  if (media.kind === 'frames360') {
-    return (
-      <ProductFrames360Spin
-        frames={media.frames}
-        alt={productName}
-        poster={posterUrl}
-        mode={mode}
-        paused={paused}
-        onPauseToggle={onPauseToggle}
-        className={className}
-      />
-    )
-  }
-
-  return null
+/** The caller always keeps its selected-color still beneath this optional 3D layer. */
+export function ProductInteractiveMedia({ product, productName, mode, active = true, paused = false, onPauseToggle, selectedColorHex, onModelError, onArActionChange, className = '' }: Props) {
+  const url = approvedProductModelUrl(product.modelUrl)
+  if (!url) return null
+  return (
+    <ProductModelViewer
+      src={url}
+      alt={productName}
+      className={className}
+      mode={mode}
+      active={active}
+      selectedColorHex={selectedColorHex}
+      showFilamentColorSelector={false}
+      enableFullscreen={mode === 'page'}
+      rotationPaused={paused}
+      onRotationPauseToggle={mode === 'page' ? onPauseToggle : undefined}
+      onModelError={onModelError}
+      verifiedAr={mode === 'page' ? verifiedArModelForProduct(product) : undefined}
+      onArActionChange={onArActionChange}
+    />
+  )
 }

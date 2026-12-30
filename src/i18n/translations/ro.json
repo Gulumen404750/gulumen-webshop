@@ -659,6 +659,9 @@
     "tabReturns": "Returnare",
     "sizeVariant": "Mărime / variantă",
     "baseVariant": "Bază",
+    "viewInRoom": "Vezi în camera ta",
+    "arLaunchFailed": "Vizualizarea în cameră nu a putut porni pe acest dispozitiv.",
+    "modelPhotoFallback": "Afișăm în schimb fotografia produsului selectat.",
     "modelLoadError": "Modelul 3D nu a putut fi încărcat.",
     "modelLoadErrorHint": "Fișierul lipsește sau este temporar indisponibil. Încearcă din nou mai târziu.",
     "modelStillLoading": "Model mare, încă se încarcă…"

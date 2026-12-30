@@ -20,6 +20,9 @@ import { useToast } from '@/context/ToastContext'
 import { useWishlist } from '@/context/WishlistContext'
 import { Lock } from 'lucide-react'
 import { buildProductImageAlt } from '@/lib/product-image-alt'
+import { ProductInteractiveMedia } from '@/components/ProductInteractiveMedia'
+import { approvedProductModelUrl, productCardPreviewColor } from '@/lib/product-3d-preview'
+import { useProductCard3DHover } from '@/hooks/useProductCard3DHover'
 
 /** Elérhető készlet: stock = product.stock (getDisplayStock); sourcing_deal = maxOrders - ordersCount (0 ha nem vehető). serverNow = hydration egyezés listán. */
 function getAvailableStock(product: Product, serverNow?: number): number {
@@ -164,18 +167,25 @@ export function ProductCard({
   const priceHuf = saleActive && product.discountPriceHuf ? product.discountPriceHuf : product.priceHuf
   const hasDiscount = saleActive && !!product.discountPriceHuf
   const salePercent = saleActive ? getSaleDiscountPercent(product) : null
-  const imageSrc = cdnCardUrl(product.image || getGalleryImagesForColor(product)[0] || '')
+  const previewColor = productCardPreviewColor(product)
+  const colorPhoto = previewColor?.images[0]
+  const imageSrc = cdnCardUrl(colorPhoto || product.image || getGalleryImagesForColor(product)[0] || '')
+  const cardHref = `/termek/${product.slug}${colorPhoto && previewColor ? `?color=${encodeURIComponent(previewColor.hex)}` : ''}`
+  const preview = useProductCard3DHover(Boolean(approvedProductModelUrl(product.modelUrl)) && !showSoldImpact && wishlistAvailability !== 'unavailable')
   const displayName = getProductName(product, locale)
   const cardAlt = buildProductImageAlt(displayName, { context: 'card' })
   const likesGlow = likesCount > 25 ? 'product-likes-glow-strong' : likesCount > 10 ? 'product-likes-glow' : ''
 
   return (
     <Link
-      href={`/termek/${product.slug}`}
+      href={cardHref}
       className={`group block min-w-0 w-full ${showSoldImpact ? 'pointer-events-none sold-impact-card-wrapper' : ''}`}
       aria-disabled={showSoldImpact}
     >
       <article
+        onPointerEnter={preview.start}
+        onPointerLeave={preview.stop}
+        onPointerCancel={preview.stop}
         className={`bg-[var(--card-bg)] rounded-xl border border-[var(--border)] overflow-hidden w-full min-w-0 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:border-accent/25 ${showSoldImpact ? 'sold-impact-card-vanish' : ''}`}
       >
         <div className="relative w-full aspect-[3/4] bg-[var(--border)] overflow-hidden">
@@ -188,6 +198,7 @@ export function ProductCard({
             priority={priority}
             optimize
           />
+          {preview.active && <ProductInteractiveMedia product={product} productName={displayName} mode="card" selectedColorHex={previewColor?.hex} className="absolute inset-0 z-[1] w-full h-full" />}
           <div className="absolute top-3 right-3 z-10 flex items-center gap-1">
             <button
               type="button"

@@ -2,16 +2,15 @@
 
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { flushSync } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
-import { Share2 } from 'lucide-react'
+import { Box, Camera, ChevronLeft, ChevronRight, Share2 } from 'lucide-react'
 import { getDisplayStock, getProductName, getSourcingDealStatus, isUnlimitedStock } from '@/lib/data'
 import { isValidImageUrl, normalizeImageUrl } from '@/lib/product-images'
 import {
   cleanCdnUrls,
-  cdnGalleryMainUrl,
   cdnThumbnailUrl,
-  resolveImageUrl,
 } from '@/lib/cdn'
 import { SafeProductImage } from '@/components/SafeProductImage'
 import { ProductPageMainGalleryImage } from '@/components/ProductPageMainGalleryImage'
@@ -24,6 +23,8 @@ import { ProductStaggerItem } from '@/components/ProductStaggerItem'
 import { Lightbox } from '@/components/Lightbox'
 import { ProductInteractiveMedia } from '@/components/ProductInteractiveMedia'
 import { productHasInteractiveSpin } from '@/lib/product-interactive-media'
+import { approvedProductModelUrl } from '@/lib/product-3d-preview'
+import { gallerySwipeDirection, nextGallerySelection } from '@/lib/product-gallery-navigation'
 import { SoldImpactOverlay } from '@/components/SoldImpactOverlay'
 
 import {
@@ -120,15 +121,22 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
       : Math.max(0, stockFromSource - cartQty)
   const [addQty, setAddQty] = useState(1)
   const [mainImageIndex, setMainImageIndex] = useState(0)
+  const [galleryMode, setGalleryMode] = useState<'model' | 'photo'>('model')
+  const [modelFailed, setModelFailed] = useState(false)
+  const [arSupported, setArSupported] = useState(false)
+  const arActionRef = useRef<(() => void) | null>(null)
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const suppressPhotoClickUntil = useRef(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [spinPaused, setSpinPaused] = useState(false)
   const isColorable = !!product.isColorable
   const availableColors = getAvailableColorVariants(product.colorImages, isColorable)
   const usesColorGalleries = hasAnyColorImages(product.colorImages)
   /** Alapértelmezés: az Alaptermék (isBase) – a Kosárba gomb azonnal aktív. */
-  const [selectedColor, setSelectedColor] = useState<ColorVariant | null>(() =>
-    getBaseColorVariant(availableColors) ?? availableColors[0] ?? null
-  )
+  const [selectedColor, setSelectedColor] = useState<ColorVariant | null>(() => {
+    const hex = normalizeHexColor(searchParams.get('color') ?? '', '')
+    return (hex ? availableColors.find((c) => c.hex.toLowerCase() === hex) : null) ?? getBaseColorVariant(availableColors) ?? availableColors[0] ?? null
+  })
   const sourcingStatus =
     product.type === 'sourcing_deal'
       ? getSourcingDealStatus(product, new Date(serverNow ?? Date.now()), effectiveOrdersCount)
@@ -138,36 +146,77 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
   )
   const safeAddQty = maxAddable > 0 ? Math.min(Math.max(1, addQty), maxAddable) : 1
 
+  /** Separate still-photo index and 3D selection; the first real photo is no longer hidden by 3D. */
+  const showColorPicker = shouldShowStorefrontColorPicker(product.colorImages, isColorable)
+  const effectiveColor = selectedColor ?? (!showColorPicker ? getBaseColorVariant(availableColors) ?? availableColors[0] ?? null : null)
   const images = useMemo(
-    () =>
-      cleanCdnUrls(
-        getGalleryImagesForColor(product, selectedColor?.id)
-          .map(normalizeImageUrl)
-          .filter(isValidImageUrl)
-      ),
-    [product, selectedColor?.id]
+    () => cleanCdnUrls(getGalleryImagesForColor(product, effectiveColor?.id).map(normalizeImageUrl).filter(isValidImageUrl)),
+    [product, effectiveColor?.id]
   )
-  const mainImage = resolveImageUrl(
-    images[mainImageIndex] || images[0] || (isValidImageUrl(normalizeImageUrl(product.image || '')) ? normalizeImageUrl(product.image) : '')
-  )
+  const photoIndex = Math.max(0, Math.min(mainImageIndex, images.length - 1))
   const hasMultipleImages = images.length > 1
+  // Keep the existing stock/business calculations unchanged; the viewer only trusts explicit GLB URLs.
   const hasInteractiveSpin = productHasInteractiveSpin(product)
-  const showSpinHero = hasInteractiveSpin && mainImageIndex === 0
+  const hasApprovedModel = Boolean(approvedProductModelUrl(product.modelUrl))
+  const hasUsableModel = hasApprovedModel && !modelFailed && !showSoldOverlay
+  const showSpinHero = hasUsableModel && galleryMode === 'model'
+  const hasNavigation = images.length + (hasUsableModel ? 1 : 0) > 1
+
+  const selectPhoto = useCallback((index: number) => {
+    setGalleryMode('photo')
+    setMainImageIndex(index)
+  }, [])
+  const changeGallery = useCallback((direction: -1 | 1) => {
+    const selection = nextGallerySelection(showSpinHero ? 'model' : photoIndex, direction, images.length, hasUsableModel)
+    if (selection === 'model') setGalleryMode('model')
+    else if (selection != null) selectPhoto(selection)
+  }, [showSpinHero, photoIndex, images.length, hasUsableModel, selectPhoto])
+  const onModelError = useCallback(() => { setModelFailed(true); setGalleryMode('photo') }, [])
+  const onArActionChange = useCallback((action: (() => void) | null) => {
+    arActionRef.current = action; setArSupported(Boolean(action))
+  }, [])
+  const openAr = useCallback(() => {
+    // Stay in the user's tap gesture and keep the already loaded model/material.
+    if (!arActionRef.current) return
+    flushSync(() => setGalleryMode('model'))
+    arActionRef.current?.()
+  }, [])
+  const onPhotoTouchStart = (event: React.TouchEvent) => {
+    if (event.touches.length !== 1) { touchStart.current = null; suppressPhotoClickUntil.current = Date.now() + 450; return }
+    touchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }
+  }
+  const onPhotoTouchMove = (event: React.TouchEvent) => {
+    if (event.touches.length !== 1) { touchStart.current = null; suppressPhotoClickUntil.current = Date.now() + 450 }
+  }
+  const onPhotoTouchEnd = (event: React.TouchEvent) => {
+    const start = touchStart.current; touchStart.current = null
+    if (!start || event.touches.length !== 0 || !event.changedTouches.length) return
+    const dx = event.changedTouches[0].clientX - start.x
+    const dy = event.changedTouches[0].clientY - start.y
+    const direction = gallerySwipeDirection(dx, dy)
+    if (Math.abs(dx) > 15 || Math.abs(dy) > 15) suppressPhotoClickUntil.current = Date.now() + 450
+    if (direction) changeGallery(direction)
+  }
+  const onPhotoTouchCancel = () => { touchStart.current = null; suppressPhotoClickUntil.current = Date.now() + 450 }
+
+  useEffect(() => {
+    setMainImageIndex((index) => Math.max(0, Math.min(index, images.length - 1)))
+  }, [images.length])
+  useEffect(() => {
+    setModelFailed(false); setGalleryMode('model'); setMainImageIndex(0); setSpinPaused(false)
+  }, [product.id, product.modelUrl])
 
   const saleActive = useSaleActive(product)
   const priceHuf = saleActive && product.discountPriceHuf ? product.discountPriceHuf : product.priceHuf
   const hasDiscount = saleActive && !!product.discountPriceHuf
 
-  /** Színválasztó csak több színvariációnál; egyszínű / „Nincs szín” terméknél rejtve. */
-  const showColorPicker = shouldShowStorefrontColorPicker(product.colorImages, isColorable)
-  const effectiveColor = selectedColor ?? (!showColorPicker ? getBaseColorVariant(availableColors) ?? availableColors[0] ?? null : null)
   const canAddToCart = !showColorPicker || selectedColor !== null
   const canShareConfiguration = showColorPicker && selectedColor !== null
   const adminMaterial = defaultMaterialForProduct(product.materials)
   const selectedColorName = effectiveColor ? getFilamentColorName(effectiveColor, locale) : undefined
   const galleryMainAlt = buildProductImageAlt(productName, {
     context: 'gallery-main',
-    index: mainImageIndex + 1,
+    index: photoIndex + 1,
     colorName: selectedColorName,
   })
 
@@ -191,7 +240,6 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
         const fromUrl = colors.find((c) => c.hex.toLowerCase() === normalized)
         if (fromUrl) {
           setSelectedColor(fromUrl)
-          setMainImageIndex(0)
           return
         }
       }
@@ -206,7 +254,6 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
 
   const handleSelectColor = (color: ColorVariant) => {
     setSelectedColor(color)
-    setMainImageIndex(0)
   }
 
   const handleShareConfiguration = useCallback(async () => {
@@ -300,43 +347,39 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
           <div className="space-y-2">
             <div
               data-product-gallery-main
-              className={`w-full aspect-[3/4] rounded-xl border border-[var(--border)] bg-[var(--card-bg)] relative overflow-hidden ${
-                showSpinHero ? '' : 'cursor-zoom-in'
-              }`}
-              {...(showSpinHero
-                ? {}
-                : {
-                    onClick: () => setLightboxOpen(true),
-                    role: 'button' as const,
-                    tabIndex: 0,
-                    onKeyDown: (e: React.KeyboardEvent) => e.key === 'Enter' && setLightboxOpen(true),
-                    'aria-label': t('product.openGallery'),
-                  })}
+              className="w-full aspect-[3/4] rounded-xl border border-[var(--border)] bg-[var(--card-bg)] relative overflow-hidden"
             >
-              {showSpinHero && !showSoldOverlay ? (
-                <ProductInteractiveMedia
-                  product={product}
-                  productName={productName}
-                  posterUrl={cdnGalleryMainUrl(mainImage)}
-                  mode="page"
-                  paused={spinPaused}
-                  onPauseToggle={() => setSpinPaused((p) => !p)}
-                  selectedColorHex={selectedColor?.hex}
-                  className="absolute inset-0 w-full h-full"
-                />
-              ) : (
-                <ProductPageMainGalleryImage
-                  images={images}
-                  activeIndex={mainImageIndex}
-                  alt={galleryMainAlt}
-                  priority
-                />
-              )}
+              <ProductPageMainGalleryImage images={images} activeIndex={photoIndex} alt={galleryMainAlt} priority />
+              {!showSpinHero && <button
+                type="button"
+                data-testid="product-photo-swipe"
+                className="absolute inset-0 z-[2] w-full h-full cursor-zoom-in"
+                style={{ touchAction: 'pan-y pinch-zoom' }}
+                onClick={() => { if (Date.now() >= suppressPhotoClickUntil.current && images.length > 0) setLightboxOpen(true) }}
+                onTouchStart={onPhotoTouchStart} onTouchMove={onPhotoTouchMove} onTouchEnd={onPhotoTouchEnd} onTouchCancel={onPhotoTouchCancel}
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); changeGallery(event.key === 'ArrowLeft' ? -1 : 1) }
+                }}
+                aria-label={t('product.openGallery')}
+              />}
+              {hasUsableModel && <ProductInteractiveMedia
+                product={product} productName={productName}
+                mode="page" active={showSpinHero}
+                paused={spinPaused} onPauseToggle={() => setSpinPaused((p) => !p)}
+                selectedColorHex={effectiveColor?.hex}
+                onModelError={onModelError} onArActionChange={onArActionChange}
+                className="absolute inset-0 z-[3] w-full h-full"
+              />}
+              {hasNavigation && ([-1, 1] as const).map((direction) => (
+                <button key={direction} type="button" onClick={() => changeGallery(direction)}
+                  className={`absolute ${direction < 0 ? 'left-2' : 'right-2'} top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/55 text-white p-2 hover:bg-black/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white`}
+                  aria-label={t(direction < 0 ? 'product.prevImage' : 'product.nextImage')}
+                >{direction < 0 ? <ChevronLeft size={22} /> : <ChevronRight size={22} />}</button>
+              ))}
               {showSoldOverlay && <SoldImpactOverlay className="rounded-xl" label={t('status.expired')} />}
             </div>
-            {showSpinHero && (
-              <p className="text-center text-sm text-muted">{t('product.view360Hint')}</p>
-            )}
+            {showSpinHero && <p className="text-center text-sm text-muted">{t('product.view360Hint')}</p>}
+            {modelFailed && <p role="status" className="text-center text-sm text-muted">{t('product.modelLoadError')} {t('product.modelPhotoFallback')}</p>}
             {showColorPicker && (
               <div className="rounded-xl border border-accent/40 bg-accent/5 p-3 lg:hidden">
                 <p className="text-sm font-medium text-foreground mb-2">
@@ -371,62 +414,39 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                           aria-hidden
                         />
                         <span>{colorName}</span>
-                        {color.isBase && (
-                          <span className="text-[10px] uppercase tracking-wide font-semibold text-accent">
-                            {t('product.baseVariant')}
-                          </span>
-                        )}
                       </button>
                     )
                   })}
                 </div>
                 <p className="mt-2 text-xs text-muted">
-                  {t('product.tapColorToTint')}
+                  {usesColorGalleries ? t('product.selectColorHintWithPhotos') : t('product.selectColorHint')}
                 </p>
               </div>
             )}
           </div>
-          {(hasMultipleImages || hasInteractiveSpin) && (
-            <div className="flex gap-2 overflow-x-auto items-center">
+          {(hasMultipleImages || hasApprovedModel) && (
+            <div className="flex gap-2 overflow-x-auto items-center" data-testid="product-gallery-thumbnails">
+              {hasApprovedModel && !showSoldOverlay && (
+                <button type="button" onClick={() => { setModelFailed(false); setGalleryMode('model') }}
+                  className={`w-20 h-20 shrink-0 rounded-lg border-2 bg-[var(--card-bg)] flex flex-col items-center justify-center gap-1 text-xs font-medium ${showSpinHero ? 'border-accent ring-2 ring-accent/30' : 'border-[var(--border)] hover:border-accent/50'}`}
+                  aria-label={t('product.view3D')} aria-pressed={showSpinHero} data-testid="product-gallery-3d"
+                ><Box size={22} /><span>3D / 360°</span></button>
+              )}
               {images.slice(0, 12).map((img, i) => (
                 <button
-                  key={`${img}-${i}`}
-                  type="button"
-                  onClick={() => setMainImageIndex(i)}
+                  key={`${img}-${i}`} type="button" onClick={() => selectPhoto(i)} data-testid={`product-gallery-photo-${i}`}
                   className={`w-20 h-20 shrink-0 rounded-lg border-2 bg-[var(--card-bg)] relative overflow-hidden transition-colors ${
-                    mainImageIndex === i ? 'border-accent ring-2 ring-accent/30' : 'border-[var(--border)] hover:border-accent/50'
+                    !showSpinHero && photoIndex === i ? 'border-accent ring-2 ring-accent/30' : 'border-[var(--border)] hover:border-accent/50'
                   }`}
-                  aria-label={`${productName} ${i + 1}`}
-                  aria-pressed={mainImageIndex === i}
+                  aria-label={`${productName} ${i + 1}`} aria-pressed={!showSpinHero && photoIndex === i}
                 >
-                  {/* Csak 80px thumbnail (~KB) – a nagy kép a kattintáskor töltődik a főnézetbe */}
-                  <SafeProductImage
-                    src={cdnThumbnailUrl(img)}
-                    alt={buildProductImageAlt(productName, {
-                      context: 'gallery-thumb',
-                      index: i + 1,
-                    })}
-                    fit="cover"
-                    fill
-                    sizes="80px"
-                    priority={i === 0}
-                    preferNative
-                  />
+                  <SafeProductImage src={cdnThumbnailUrl(img)} alt={buildProductImageAlt(productName, { context: 'gallery-thumb', index: i + 1, colorName: selectedColorName })} fit="cover" fill sizes="80px" priority={i === 0} preferNative />
                 </button>
               ))}
-              {hasInteractiveSpin && mainImageIndex !== 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMainImageIndex(0)
-                    setSpinPaused(false)
-                  }}
-                  className="w-20 h-20 shrink-0 rounded-lg border-2 border-[var(--border)] bg-[var(--card-bg)] hover:border-accent/50 flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-foreground"
-                  aria-label={t('product.spin360')}
-                >
-                  <span className="text-lg leading-none">360°</span>
-                  <span>{t('product.spin360')}</span>
-                </button>
+              {arSupported && hasUsableModel && (
+                <button type="button" onClick={openAr} aria-label={t('product.viewInRoom')} data-testid="product-gallery-ar"
+                  className="w-24 h-20 shrink-0 rounded-lg border-2 border-[var(--border)] bg-[var(--card-bg)] hover:border-accent/50 flex flex-col items-center justify-center gap-1 p-1 text-xs font-medium text-center"
+                ><Camera size={22} /><span>{t('product.viewInRoom')}</span></button>
               )}
             </div>
           )}
@@ -434,9 +454,9 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
             <Lightbox
               images={images}
               productName={productName}
-              currentIndex={mainImageIndex}
+              currentIndex={photoIndex}
               onClose={() => setLightboxOpen(false)}
-              onIndexChange={setMainImageIndex}
+              onIndexChange={selectPhoto}
             />
           )}
         </div>
@@ -528,11 +548,6 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                             aria-hidden
                           />
                           <span>{colorName}</span>
-                          {color.isBase && (
-                            <span className="text-[10px] uppercase tracking-wide font-semibold text-accent">
-                              {t('product.baseVariant')}
-                            </span>
-                          )}
                         </button>
                       )
                     })}
