@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getProductsByIdsAsync, getTimedPurchaseStatus } from '@/lib/data'
 import type { Product } from '@/lib/data'
+import { unavailableCartProductIds } from '@/lib/cart-availability'
+import { ProductUnavailableException } from '@/lib/inventory'
 import {
   generateOrderGroupId,
   createCheckoutOrders,
@@ -243,6 +245,23 @@ export async function POST(request: Request) {
     locale: bodyLocale,
     shippingCarrier: bodyShippingCarrier,
   } = parsed.data
+  // Check availability before claiming any rewards, reserving stock, creating orders or payments.
+  const productIds = Array.from(new Set(items.map((i) => i.productId)))
+  let products: Product[]
+  try {
+    products = await getProductsByIdsAsync(productIds)
+  } catch {
+    return NextResponse.json({ error: 'Product database unavailable', code: 'db_unavailable' }, { status: 503 })
+  }
+  const unavailable = unavailableCartProductIds(productIds, products)
+  if (unavailable.length > 0) {
+    return NextResponse.json(
+      { error: 'One or more products are no longer available. Please update your cart.', code: 'product_unavailable', productIds: unavailable },
+      { status: 409 }
+    )
+  }
+  const productMap = new Map<string, Product>(products.map((p) => [p.id, p]))
+
   const freeShippingRules = await getFreeShippingRulesFromDb()
   const destinationCountry = (customer.shipping.country ?? 'HU').trim().toUpperCase() || 'HU'
   const shippingQuote = {
@@ -338,10 +357,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Login required to use points' }, { status: 401 })
     }
   }
-
-  const productIds = Array.from(new Set(items.map((i) => i.productId)))
-  const products = await getProductsByIdsAsync(productIds)
-  const productMap = new Map<string, Product>(products.map((p) => [p.id, p]))
 
   const now = new Date()
 
@@ -788,6 +803,12 @@ export async function POST(request: Request) {
       } catch {
         // ignore cleanup errors
       }
+    }
+    if (err instanceof ProductUnavailableException) {
+      return NextResponse.json(
+        { error: 'One or more products are no longer available. Please update your cart.', code: 'product_unavailable', productIds: [err.productId] },
+        { status: 409 }
+      )
     }
     if (err instanceof OutOfStockException) {
       return NextResponse.json(

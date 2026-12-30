@@ -1292,26 +1292,17 @@ export async function getProductsByIdsAsync(ids: string[]): Promise<Product[]> {
   const unique = Array.from(new Set(ids.filter(Boolean)))
   if (unique.length === 0) return []
 
-  const fromDb = await loadFromDbOrMock(
-    async () => {
-      const { getProductsByIdsFromDb } = await import('@/lib/products')
-      return getProductsByIdsFromDb(unique)
-    },
-    () => unique.map((id) => getProductById(id)).filter((p): p is Product => p != null),
-    [] as Product[]
-  )
-
-  if (fromDb.length >= unique.length) return fromDb
-
-  // DB részleges találat: hiányzó ID-k mock/fallback-ből
-  const byId = new Map(fromDb.map((p) => [p.id, p]))
-  for (const id of unique) {
-    if (!byId.has(id)) {
-      const p = getProductById(id)
-      if (p) byId.set(id, p)
-    }
+  // Checkout/cart validation: a real DB miss must never resurrect a demo product.
+  // A DB error is distinct from a missing product; let callers fail safely.
+  const { isDbConfigured, shouldUseMockProductsFallback } = await import('@/lib/prisma')
+  if (isDbConfigured()) {
+    const { getProductsByIdsFromDb } = await import('@/lib/products')
+    return getProductsByIdsFromDb(unique)
   }
-  return unique.map((id) => byId.get(id)).filter((p): p is Product => p != null)
+  if (shouldUseMockProductsFallback()) {
+    return unique.map((id) => getProductById(id)).filter((p): p is Product => p != null)
+  }
+  throw new Error('Product database unavailable')
 }
 
 /** Async: beszerzésre rendelhető termékek – kikapcsolva. */

@@ -510,6 +510,7 @@
     "errorCreateSession": "A pénztár indítása sikertelen. Próbáld újra.",
     "errorStripeNotConfigured": "A kártyás fizetés jelenleg nem elérhető. Próbáld újra később, vagy írj az ügyfélszolgálatnak.",
     "errorStripeSession": "A Stripe biztonságos fizetési felületet nem sikerült elindítani. Próbáld újra.",
+    "errorProductUnavailable": "Egy vagy több termék már nem rendelhető. A nem elérhető termékeket eltávolítottuk a kosárból; ellenőrizd a rendelésed.",
     "errorOutOfStock": "Ez a termék nincs raktáron, vagy egy korábbi fizetési kísérlet foglalja a készletet. Próbáld újra.",
     "errorKlarnaMinAmount": "A részletfizetés {min} felett érhető el.",
     "errorRateLimited": "Túl sok kérés. Próbáld újra később.",

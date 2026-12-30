@@ -507,6 +507,7 @@
     "errorCreateSession": "Could not start checkout. Please try again.",
     "errorStripeNotConfigured": "Card payment is temporarily unavailable. Please try again later or contact support.",
     "errorStripeSession": "Could not open the secure Stripe payment page. Please try again.",
+    "errorProductUnavailable": "One or more products are no longer available. They have been removed from your cart; please review your order.",
     "errorOutOfStock": "This product is out of stock, or a previous payment attempt is holding it. Please try again.",
     "errorKlarnaMinAmount": "Instalments are available from {min}.",
     "errorRateLimited": "Too many requests. Please try again later.",

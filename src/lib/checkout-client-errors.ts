@@ -26,6 +26,8 @@ export function checkoutErrorI18nKey(code: string | undefined, status: number): 
       return 'payment.pointsPromoStackDisabled'
     case 'timed_offer_unavailable':
       return 'payment.timedOfferNoLongerAvailable'
+    case 'product_unavailable':
+      return 'payment.errorProductUnavailable'
     case 'insufficient_stock':
     case 'out_of_stock':
       return 'payment.errorOutOfStock'

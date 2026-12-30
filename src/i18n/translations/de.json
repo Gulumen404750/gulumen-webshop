@@ -507,6 +507,7 @@
     "errorCreateSession": "Kasse konnte nicht gestartet werden. Bitte erneut versuchen.",
     "errorStripeNotConfigured": "Kartenzahlung ist gerade nicht verfügbar. Bitte später erneut versuchen oder den Support kontaktieren.",
     "errorStripeSession": "Die sichere Stripe-Zahlungsseite konnte nicht geöffnet werden. Bitte erneut versuchen.",
+    "errorProductUnavailable": "Ein oder mehrere Produkte sind nicht mehr verfügbar. Sie wurden aus dem Warenkorb entfernt; bitte prüfe deine Bestellung.",
     "errorOutOfStock": "Dieser Artikel ist nicht auf Lager oder durch einen vorherigen Zahlungsversuch reserviert. Bitte erneut versuchen.",
     "errorKlarnaMinAmount": "Ratenzahlung ist ab {min} verfügbar.",
     "errorRateLimited": "Zu viele Anfragen. Bitte später erneut versuchen.",

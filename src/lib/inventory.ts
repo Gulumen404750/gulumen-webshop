@@ -13,6 +13,26 @@ export class OutOfStockException extends Error {
   }
 }
 
+export class ProductUnavailableException extends Error {
+  constructor(public productId: string) {
+    super('Product no longer available')
+    this.name = 'ProductUnavailableException'
+  }
+}
+
+/** Lock every checkout product until the order transaction commits; covers stock and sourcing. */
+export async function assertProductsAvailableForCheckout(
+  productIds: readonly string[],
+  tx: { $queryRaw: typeof prisma.$queryRaw }
+): Promise<void> {
+  for (const productId of [...new Set(productIds)].sort()) {
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Product" WHERE id = ${productId} AND active = TRUE AND archived = FALSE FOR UPDATE
+    `
+    if (rows.length === 0) throw new ProductUnavailableException(productId)
+  }
+}
+
 export type StockItem = { productId: string; qty: number }
 
 type TxClient = {
@@ -36,6 +56,7 @@ export async function decrementStockAtomic(
         stock = CASE WHEN stock < 0 THEN stock ELSE stock - ${qty} END,
         "updatedAt" = NOW()
       WHERE id = ${productId}
+        AND active = TRUE AND archived = FALSE
         AND (stock < 0 OR stock >= ${qty})
     `
     if (Number(updated) === 0) {

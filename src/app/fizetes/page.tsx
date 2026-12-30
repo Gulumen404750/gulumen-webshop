@@ -84,7 +84,7 @@ export default function PaymentPage() {
   const { money, copy, hufToEur, formatEur } = useDisplayMoney()
   const { savedCountry, detectedCountry } = useVisitorDisplayCurrency()
   const { userId } = useAuth()
-  const { items, clearCart, cartReady } = useCart()
+  const { items, clearCart, removeItem, cartReady } = useCart()
   const { getProductById: getProductByIdFromContext } = useProducts()
   const getProductById = (id: string) => getProductByIdFromContext(id) ?? getProductByIdFromData(id)
   const { catStatus, registrationStatus } = useCatCoupon()
@@ -946,11 +946,17 @@ export default function PaymentPage() {
         const detail = typeof data.error === 'string' ? data.error.trim() : ''
         const resolvedCode =
           code || (detail.includes('timed') ? 'timed_offer_unavailable' : undefined)
+        if (resolvedCode === 'product_unavailable' && Array.isArray(data.productIds)) {
+          for (const id of data.productIds) {
+            if (typeof id === 'string' && items.some((item) => item.productId === id)) removeItem(id)
+          }
+        }
         const resolvedKey = checkoutErrorI18nKey(resolvedCode, res.status)
         const hideDetail =
           resolvedKey === 'payment.errorKlarnaMinAmount' ||
           resolvedKey === 'payment.timedOfferNoLongerAvailable' ||
           resolvedKey === 'payment.errorOutOfStock' ||
+          resolvedKey === 'payment.errorProductUnavailable' ||
           resolvedKey === 'payment.errorMixedCart' ||
           resolvedKey === 'payment.errorCryptoSplitCart' ||
           detail === 'Validation failed'
@@ -1095,6 +1101,7 @@ export default function PaymentPage() {
     refreshWallet,
     router,
     clearCart,
+    removeItem,
   ])
 
   let checkoutHoldActive = Boolean(checkoutResult)

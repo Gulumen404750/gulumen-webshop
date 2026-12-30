@@ -5,7 +5,7 @@
 import { randomBytes } from 'crypto'
 import { logger } from '@/lib/logger'
 import { prisma, isDbConfigured } from '@/lib/prisma'
-import { decrementStockAtomic, OutOfStockException } from '@/lib/inventory'
+import { assertProductsAvailableForCheckout, decrementStockAtomic, OutOfStockException } from '@/lib/inventory'
 import type { OrderCustomerSnapshot } from '@/lib/checkout-customer'
 import type { OrderItemParameters } from '@/lib/production-payload'
 import { parseOrderItemParameters, withGyartasiRecept } from '@/lib/production-payload'
@@ -732,6 +732,11 @@ export async function createCheckoutOrders(params: {
   if (isDbConfigured()) {
     // Atomi tranzakció: in_stock stock decrement + rendelés létrehozás (oversell védelem).
     await prisma.$transaction(async (tx) => {
+      // A product may be removed between cart validation and this transaction.
+      await assertProductsAvailableForCheckout([
+        ...(params.inStock?.items ?? []).map((item) => item.productId),
+        ...(params.sourcing?.items ?? []).map((item) => item.productId),
+      ], tx)
       if (params.inStock && params.inStock.items.length > 0) {
         const id = generateOrderId()
         const inStockItems = attachReceptek(
