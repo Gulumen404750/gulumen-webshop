@@ -486,6 +486,19 @@ describe('chat conversation never revives or injects product suggestions', () =>
     expect(getAllProductsAsync).toHaveBeenCalled()
   })
 
+  it.each([
+    ['hu', 'Ajánlj termékeket'],
+    ['hu', 'Mutass termékeket'],
+    ['en', 'Show me products'],
+  ] as const)('explicit product browse overrides previous neutral conversation (%s: %s)', async (locale, message) => {
+    const reply = await postChat(message, locale, [
+      { role: 'user', text: 'Beszéljünk a fociról.' },
+      { role: 'assistant', text: 'Rendben.' },
+    ])
+    expectRealCatalogCards(reply.products, locale)
+    expect(getAllProductsAsync).toHaveBeenCalled()
+  })
+
   it('a current factual follow-up can refer to a verified previous item', async () => {
     const reply = await postChat('Mennyibe kerül?', 'hu', prior, ['p-lamp'])
     expect(reply.productIds).toEqual(['p-lamp'])

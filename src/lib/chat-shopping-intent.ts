@@ -11,7 +11,7 @@ export function normalizeChatIntent(message: string): string {
 const PRODUCT_NOUN = /\b(?:termek\w*|aru\w*|ajandek(?!pont)\w*|lampa\w*|taska\w*|vaza\w*|kepkeret\w*|tarto\w*|allvany\w*|polc\w*|akaszto\w*|rendezo\w*|disz\w*|dekor\w*|kaspo\w*|cserep\w*|doboz\w*|lapato?\w*|kiszuro\w*|kekszvago\w*|vizibicikli\w*|karora\w*|asztali ora\w*|kulcstarto\w*|telefon\w*|kabel\w*|tolto\w*|product\w*|item\w*|gift(?! points?)\w*|lamp\w*|bag\w*|vase\w*|frame\w*|holder\w*|stand\w*|organizer\w*|shelf|shelves|hook\w*|decor\w*|pot\w*|box\w*|scoop\w*|cutter\w*|charger\w*|cable\w*|watch\w*|produkt\w*|geschenk\w*|\w*lampe\w*|tasche\w*|vasen?|rahmen\w*|halter\w*|regal\w*|haken\w*|deko\w*|schachtel\w*|produs\w*|cadou\w*|lamp\w*|geanta\w*|vaz\w*|rama\w*|suport\w*|raft\w*|carlig\w*|decor\w*|cuti\w*)\b/
 
 const EXPLICIT_PURCHASE = /\b(?:vasarolni|venni|vegyek|vegyunk|rendelni|megvenni|megvasarolni|mit vegyek|mit adjak|buy|purchase|order (?:a|an|some|the)|kaufen|bestellen|cumpar\w*|comand\w*)\b/
-const ACQUIRE = /\b(?:keresek|keresunk|keresnek|szeretnek|szeretnem|kell|kellene|kene|mutass\w*|mutatnal|nezek|neznek|ajanlj\w*|ajanlanal|ajanlasz|javasolj\w*|javasolnal|looking for|searching for|i need|i want|i would like|show me|find me|recommend\w*|suggest\w*|(?:ich )?(?:suche|brauche|mochte)|zeig\w*|empfeh\w*|caut|vreau|am nevoie|arata\w*|recomand\w*|gaseste)\b/
+const ACQUIRE = /\b(?:keresek|keresunk|keresnek|szeretnek|szeretnem|kell|kellene|kene|mutass\w*|mutasd|mutatnal|nezek|neznek|ajanlj\w*|ajanlanal|ajanlasz|javasolj\w*|javasolnal|looking for|searching for|i need|i want|i would like|show me|find me|recommend\w*|suggest\w*|(?:ich )?(?:suche|brauche|mochte)|zeig\w*|empfeh\w*|caut|vreau|am nevoie|arata\w*|recomand\w*|gaseste)\b/
 const CATALOG_REFERENCE = /\b(?:van nalatok|kaphato nalatok|nalatok kaphato|mit arultok|mit forgalmaztok|mit kinaltok|mi van a kinalatban|milyen termek\w* (?:van\w*|kaphato|arultok)|a boltban (?:kaphato|van)|do you (?:sell|stock|carry)|what (?:products|items) do you (?:have|sell)|what(?:'s| is) (?:in your store|available in your shop)|verkauft ihr|welche produkte (?:habt|verkauft) ihr|vindeti|ce produse (?:aveti|vindeti))\b/
 const PRODUCT_PROPERTY = /\b(?:mennyibe kerul|mennyi az ara|ar(?:a|at)?|meret\w*|mekkora|hany (?:cm|mm)|anyag\w*|mibol keszult|mibol van|szin\w*|raktaron|keszleten|elerheto|kaphato|mekkora|how (?:much|big|large|tall|wide|heavy)|price|cost|size|dimension\w*|material|made of|colou?r\w*|in stock|available|was kostet|preis|grosse|masse|abmessung\w*|material|farbe\w*|auf lager|verfugbar|cat costa|pret\w*|dimensiun\w*|marime|culoar\w*|material|pe stoc|disponibil\w*)\b/
 const PROPERTY_QUESTION = /\b(?:mennyibe kerul|mennyi az ara|mekkora|milyen (?:a |az )?(?:meret|szin|anyag)|mibol (?:keszult|van)|hany (?:cm|mm)|van (?:belole|ebbol|abbol)|raktaron van|keszleten van|elerheto|kaphato|how (?:much|big|large|tall|wide|heavy)|what (?:size|colou?r|material|price)|is (?:it|this|that) (?:available|in stock)|was kostet|wie (?:gross|viel|schwer)|welche (?:farbe|grosse)|auf lager|cat costa|ce (?:dimensiune|culoare|material)|este (?:disponibil|pe stoc))\b/
@@ -42,7 +42,8 @@ export function hasExplicitCatalogIntent(message: string): boolean {
   if (/\bgul-\d{3,}\b/.test(s) && !isDiscussionOrAdvice(s)) return true
   if (CATALOG_REFERENCE.test(s) && !isDiscussionOrAdvice(s)) return true
   if (isDiscussionOrAdvice(s)) return false
-  if (GENERIC_SHOP_REQUEST.test(s) || EXPLICIT_BUY_REQUEST.test(s)) return true
+  if (GENERIC_SHOP_REQUEST.test(s) || EXPLICIT_BUY_REQUEST.test(s) ||
+      /\b(?:kerek|kernek|szeretnek) (?:egy |nehany )?termekajanlas\w*\b/.test(s)) return true
   const noun = PRODUCT_NOUN.test(s)
   if (noun && (ACQUIRE.test(s) || EXPLICIT_PURCHASE.test(s) || PROPERTY_QUESTION.test(s) ||
       /\b(?:do you have|what (?:\w+ ){0,4}do you have|habt ihr|haben sie|aveti|(?:van|vannak) (?:\w+ ){0,4}nalatok|van (?:lampa|vaza|taska|kepkeret|polc)tok)\b/.test(s))) return true
@@ -55,7 +56,11 @@ export function hasExplicitCatalogIntent(message: string): boolean {
 }
 
 export function isAmbiguousGenericShopRequest(message: string): boolean {
-  return GENERIC_SHOP_REQUEST.test(normalizeChatIntent(message))
+  const s = normalizeChatIntent(message)
+  // "Show me products" or "ajánlj termékeket" explicitly switches to the
+  // shop, even after an unrelated discussion. Only unspecific advice is ambiguous.
+  return GENERIC_SHOP_REQUEST.test(s) &&
+    !/\b(?:termek\w*|products?\b|produkte\w*|produse\w*)\b/.test(s)
 }
 
 /** Factual questions that clearly refer to the current or just-shown item. */
