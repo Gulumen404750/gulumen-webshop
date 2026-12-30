@@ -1101,6 +1101,7 @@ export default function PaymentPage() {
     refreshWallet,
     router,
     clearCart,
+    removeItem,
   ])
 
   let checkoutHoldActive = Boolean(checkoutResult)
