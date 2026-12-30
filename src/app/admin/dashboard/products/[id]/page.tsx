@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { categories, threeDSubcategories } from '@/lib/data'
@@ -19,6 +19,8 @@ import { UNLIMITED_STOCK_VALUE } from '@/lib/data'
 import { slugifyProduct } from '@/lib/slug'
 import { AdminShopVariantsEditor } from '@/components/admin/AdminShopVariantsEditor'
 import { AdminBudapestDateTimeFields } from '@/components/admin/AdminBudapestDateTimeFields'
+import { adminFetch } from '@/lib/admin-fetch'
+import { validateProductModelFile, validateProductModelUrl } from '@/lib/admin-model-url'
 
 type Product = {
   id: string
@@ -38,6 +40,7 @@ type Product = {
   image: string
   images: string[]
   images360: string[]
+  modelUrl: string | null
   colorImages: ColorVariant[] | Record<string, string[]> | null
   priceHuf: number
   priceEur: number
@@ -80,6 +83,64 @@ export default function AdminProductEditPage() {
   const [slugTouched, setSlugTouched] = useState(false)
   const [skuGenerating, setSkuGenerating] = useState(false)
   const [saleDateError, setSaleDateError] = useState<string | null>(null)
+  // undefined = untouched (omit from PATCH), null = explicit unlink, string = edited URL.
+  const [modelUrlDraft, setModelUrlDraft] = useState<string | null | undefined>(undefined)
+  const [modelError, setModelError] = useState<string | null>(null)
+  const [modelUploading, setModelUploading] = useState(false)
+  const modelUploadRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    setModelUrlDraft(undefined)
+    setModelError(null)
+    setModelUploading(false)
+    return () => modelUploadRef.current?.abort()
+  }, [id])
+
+  const uploadModel = async (file: File) => {
+    if (modelUploadRef.current || saving) return
+    const controller = new AbortController()
+    modelUploadRef.current = controller
+    setModelUploading(true)
+    setModelError(null)
+    try {
+      const validationError = await validateProductModelFile(file)
+      if (controller.signal.aborted) return
+      if (validationError) {
+        setModelError(validationError)
+        return
+      }
+      const formData = new FormData()
+      formData.set('file', file)
+      const response = await adminFetch('/api/admin/upload-model', {
+        method: 'POST',
+        credentials: 'include',
+        body: formData,
+        signal: controller.signal,
+      })
+      const data = await response.json().catch(() => ({}))
+      if (controller.signal.aborted) return
+      if (!response.ok || data.success !== true || typeof data.url !== 'string') {
+        if (response.status === 401) setModelError('Nincs jogosultság. Jelentkezz be újra.')
+        else if (response.status === 403) setModelError('A modellfeltöltéshez nincs jogosultság, vagy a munkamenet lejárt.')
+        else setModelError(typeof data.error === 'string' ? data.error : 'A modell feltöltése sikertelen.')
+        return
+      }
+      const validated = validateProductModelUrl(data.url)
+      if (!validated.ok) {
+        setModelError('A feltöltés nem adott érvényes, nyilvános modellhivatkozást.')
+        return
+      }
+      // Do not change the existing association until a successful upload and explicit save.
+      setModelUrlDraft(validated.url)
+    } catch {
+      if (!controller.signal.aborted) setModelError('A modell feltöltése sikertelen. Ellenőrizd a fájlt és a hálózati kapcsolatot.')
+    } finally {
+      if (modelUploadRef.current === controller) {
+        modelUploadRef.current = null
+        if (!controller.signal.aborted) setModelUploading(false)
+      }
+    }
+  }
 
   useEffect(() => {
     if (isNew) return
@@ -149,7 +210,22 @@ export default function AdminProductEditPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!product) return
+    if (!product || modelUploadRef.current) return
+    let modelUrlForSave: string | null | undefined
+    if (modelUrlDraft === null) modelUrlForSave = null
+    else if (modelUrlDraft !== undefined) {
+      const raw = modelUrlDraft.trim()
+      if (!raw && !product.modelUrl) modelUrlForSave = undefined
+      else {
+        const validated = validateProductModelUrl(raw)
+        if (!validated.ok) {
+          setModelError(!raw ? 'A meglévő modell eltávolításához használd a Hozzárendelés eltávolítása gombot.' : validated.error)
+          setMessage({ type: 'error', text: 'Ellenőrizd a 3D modell hivatkozását.' })
+          return
+        }
+        modelUrlForSave = validated.url
+      }
+    }
     if (saleDateError) {
       setMessage({ type: 'error', text: saleDateError })
       return
@@ -210,6 +286,7 @@ export default function AdminProductEditPage() {
             image: mainImage,
             images: gallery,
             images360: cleanCdnUrls(normalizeImageUrls(product.images360)),
+            ...(typeof modelUrlForSave === 'string' && { modelUrl: modelUrlForSave }),
             colorImages: colorVariants.length > 0 ? colorVariants : null,
             priceHuf: product.priceHuf ?? 0,
             priceEur: product.priceEur ?? 0,
@@ -248,6 +325,7 @@ export default function AdminProductEditPage() {
             image: mainImage,
             images: gallery,
             images360: cleanCdnUrls(normalizeImageUrls(product.images360)),
+            ...(modelUrlForSave !== undefined && { modelUrl: modelUrlForSave }),
             colorImages: colorVariants.length > 0 ? colorVariants : null,
             priceHuf: product.priceHuf ?? 0,
             priceEur: product.priceEur ?? 0,
@@ -301,6 +379,8 @@ export default function AdminProductEditPage() {
         return
       }
       await reloadProduct()
+      setModelUrlDraft(undefined)
+      setModelError(null)
       setMessage({ type: 'ok', text: 'Mentve.' })
     } finally {
       setSaving(false)
@@ -833,10 +913,82 @@ export default function AdminProductEditPage() {
           }
         />
 
+        <fieldset className="space-y-3 rounded-lg border border-[var(--border)] p-4" data-testid="admin-product-model-editor" disabled={saving || modelUploading}>
+          <legend className="px-1 text-sm font-medium">3D modell (GLB)</legend>
+          <p className="text-sm text-muted">
+            Csak jóváhagyott, nyilvánosan megjeleníthető, optimalizált vizuális modellt használj.
+            Az eredeti STL/3MF vagy szeletelt nyomtatófájl nem való ide.
+          </p>
+          <div>
+            <label htmlFor="admin-model-url" className="mb-1 block text-sm font-medium">3D modell URL</label>
+            <input
+              id="admin-model-url"
+              value={modelUrlDraft === undefined ? product?.modelUrl ?? '' : modelUrlDraft ?? ''}
+              onChange={(e) => {
+                setModelUrlDraft(e.target.value)
+                const candidate = e.target.value.trim()
+                const validation = candidate ? validateProductModelUrl(candidate) : null
+                setModelError(validation && !validation.ok ? validation.error : null)
+              }}
+              placeholder="https://…/modell.glb"
+              aria-invalid={Boolean(modelError)}
+              aria-describedby="admin-model-hint"
+              className="w-full rounded-lg border border-[var(--border)] bg-background px-3 py-2 text-foreground"
+            />
+            <p id="admin-model-hint" className="mt-1 text-xs text-muted">
+              Közvetlen, hozzáférési kulcs nélküli HTTPS-es GLB/glTF hivatkozás vagy /models/ útvonal.
+              A modell nyilvánosan elérhető lesz; a gazdagépnek engednie kell a böngészős betöltést.
+            </p>
+            {product?.modelUrl && modelUrlDraft !== undefined && (
+              <p className="mt-1 break-all text-xs text-muted">Jelenleg mentett modell: {product.modelUrl}</p>
+            )}
+          </div>
+          <div>
+            <label htmlFor="admin-model-file" className="mb-1 block text-sm font-medium">3D modell feltöltése</label>
+            <input
+              id="admin-model-file"
+              type="file"
+              accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) void uploadModel(file)
+              }}
+              className="w-full text-sm file:mr-3 file:rounded-md file:border file:border-[var(--border)] file:bg-background file:px-3 file:py-2 file:text-foreground"
+            />
+            <p className="mt-1 text-xs text-muted">Maximum 50 MB. Egyetlen, önálló GLB vagy beágyazott erőforrású glTF fájl. A GLB ajánlott.</p>
+          </div>
+          {modelUploading && <p role="status" className="text-sm text-muted">Modell feltöltése…</p>}
+          {modelError && <p role="alert" className="text-sm text-red-600">{modelError}</p>}
+          {modelUrlDraft !== null && (product?.modelUrl || modelUrlDraft) && (
+            <button
+              type="button"
+              onClick={() => {
+                setModelUrlDraft(null)
+                setModelError(null)
+              }}
+              className="rounded-lg border border-red-500/50 px-3 py-2 text-sm text-red-600 hover:bg-red-500/10"
+            >
+              Hozzárendelés eltávolítása
+            </button>
+          )}
+          {modelUrlDraft !== undefined && (
+            <div className="flex flex-wrap items-center gap-3">
+              <p role="status" className="text-xs text-muted">
+                {modelUrlDraft === null ? 'Mentéskor a hozzárendelés megszűnik; a tárolt fájl nem törlődik.' : 'A módosítás a termék mentésekor lép érvénybe.'}
+              </p>
+              <button type="button" className="text-sm underline" onClick={() => {
+                setModelUrlDraft(undefined)
+                setModelError(null)
+              }}>Modellmódosítás visszavonása</button>
+            </div>
+          )}
+        </fieldset>
+
         <div className="flex gap-4 pt-4">
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || modelUploading}
             className="rounded-lg bg-accent px-4 py-2 text-white font-medium hover:opacity-90 disabled:opacity-60"
           >
             {saving ? 'Mentés…' : 'Mentés'}
