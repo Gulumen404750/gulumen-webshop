@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback, useMemo, type MouseEvent } fr
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { getResponse } from '@/lib/ai-assistant'
+import { getResponse, neutralChatFallback, neutralChatGreeting } from '@/lib/ai-assistant'
 import { extractProductSlugFromPathname } from '@/lib/chat-product-context'
 import {
   MOBILE_FAB_Z,
@@ -223,7 +223,9 @@ export function AIAssistant() {
       const priorProductIds = (() => {
         for (let i = messagesRef.current.length - 1; i >= 0; i--) {
           const row = messagesRef.current[i]
-          if (row.role === 'assistant' && row.productIds?.length) return row.productIds
+          // Only the most recent assistant turn can carry actionable cards.
+          // An intervening normal conversation turn must not revive old cards.
+          if (row.role === 'assistant') return row.productIds?.length ? row.productIds : undefined
         }
         return undefined
       })()
@@ -262,7 +264,7 @@ export function AIAssistant() {
         }
       }
       const { textKey, escalate } = getResponse(trimmed)
-      const fallbackText = t(textKey)
+      const fallbackText = neutralChatFallback(trimmed, locale, textKey, false) ?? t(textKey)
       const errorNote = !res.ok && data?.error ? ` (${t('ai.serviceError')})` : ''
       return { role: 'assistant' as const, text: fallbackText + errorNote, escalate }
     },
@@ -286,12 +288,12 @@ export function AIAssistant() {
       } catch {
         if (chatGenerationRef.current !== generation) return
         const { textKey, escalate } = getResponse(trimmed)
-        setMessages((m) => [...m, { role: 'assistant', text: t(textKey), escalate }])
+        setMessages((m) => [...m, { role: 'assistant', text: neutralChatFallback(trimmed, locale, textKey, false) ?? t(textKey), escalate }])
       } finally {
         if (chatGenerationRef.current === generation) setLoading(false)
       }
     },
-    [fetchChatReply, loading, t]
+    [fetchChatReply, loading, locale, t]
   )
 
   const onVoiceAutoEnd = useCallback((reason: VoiceAutoEndReason) => {
@@ -338,7 +340,7 @@ export function AIAssistant() {
         }
         if (chatGenerationRef.current !== generation || !voiceConversationActiveRef.current) return
         const { textKey, escalate } = getResponse(trimmed)
-        const fallback = t(textKey)
+        const fallback = neutralChatFallback(trimmed, locale, textKey, false) ?? t(textKey)
         setMessages((m) => [...m, { role: 'assistant', text: fallback, escalate }])
         if (chatGenerationRef.current === generation) setLoading(false)
         if (!voiceConversationActiveRef.current) return
@@ -350,7 +352,7 @@ export function AIAssistant() {
         }
       }
     },
-    [fetchChatReply, t]
+    [fetchChatReply, locale, t]
   )
 
   const voiceConversation = useChatVoiceConversation({
@@ -646,7 +648,7 @@ export function AIAssistant() {
             )}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {messages.length === 0 && !voiceConversationActive && (
-                <p className="text-sm text-muted">{t('ai.greeting')}</p>
+                <p className="text-sm text-muted">{neutralChatGreeting(locale)}</p>
               )}
               {messages.map((m, i) => (
                 <div

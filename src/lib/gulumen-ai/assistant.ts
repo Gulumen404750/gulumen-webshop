@@ -18,11 +18,13 @@ export async function buildGulumenChatSystemContent(input: {
   locale: string
   extraBlocks: string[]
   ragQuery?: string
+  includeCatalogKnowledge?: boolean
 }): Promise<string> {
   const knowledge = await getApprovedKnowledgeForAssistant({
     locale: input.locale,
     scopes: ['global', 'chat', 'shop', 'auction'],
     query: input.ragQuery,
+    includeCatalogProducts: input.includeCatalogKnowledge,
   })
   return [GULUMEN_ASSISTANT_IDENTITY, input.settings.systemPrompt, knowledge, ...input.extraBlocks]
     .filter(Boolean)
@@ -40,6 +42,7 @@ export async function runGulumenAssistantChat(input: {
   temperature?: number
   userId?: string | null
   ragQuery?: string
+  includeCatalogKnowledge?: boolean
 }): Promise<{ ok: true; text: string; model: string } | { ok: false; error: string }> {
   const config = await getGulumenAiConfig()
   const models = resolveOpenAiModels(input.settings.openaiModel)
@@ -48,6 +51,7 @@ export async function runGulumenAssistantChat(input: {
     locale: input.locale,
     extraBlocks: input.extraSystemBlocks,
     ragQuery: input.ragQuery,
+    includeCatalogKnowledge: input.includeCatalogKnowledge,
   })
 
   const started = Date.now()

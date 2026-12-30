@@ -54,6 +54,7 @@ export async function getApprovedKnowledgeForAssistant(params: {
   locale?: string
   scopes?: string[]
   query?: string
+  includeCatalogProducts?: boolean
 }): Promise<string> {
   const { searchApprovedKnowledgeRag, formatRagHitsForPrompt } = await import('@/lib/gulumen-ai/rag')
   const { embedTextOpenAi } = await import('@/lib/gulumen-ai/embeddings')
@@ -68,7 +69,7 @@ export async function getApprovedKnowledgeForAssistant(params: {
       KNOWLEDGE_KIND.instruction,
       KNOWLEDGE_KIND.fact,
       KNOWLEDGE_KIND.qaFix,
-      KNOWLEDGE_KIND.catalogProduct,
+      ...(params.includeCatalogProducts !== false ? [KNOWLEDGE_KIND.catalogProduct] : []),
     ],
     maxChars: MAX_CHAT_KNOWLEDGE_CHARS,
   })

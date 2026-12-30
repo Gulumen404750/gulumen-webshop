@@ -85,6 +85,18 @@ const CATALOG: Product[] = [
 ]
 
 const runGulumenAssistantChat = vi.fn()
+const getAllProductsAsync = vi.fn(async () => CATALOG)
+const loadChatProductContext = vi.fn(async () => ({
+  ...CATALOG[0], discountPriceHuf: null, onSale: false,
+  saleStartAt: null, saleEndAt: null, description_hu: CATALOG[0].description,
+  aiKnowledgeBase: null, active: true, archived: false,
+}))
+
+vi.mock('@/lib/rate-limit', () => ({ rateLimit: async () => ({ ok: true }) }))
+vi.mock('@/lib/chat-product-context', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/lib/chat-product-context')>(),
+  loadChatProductContext: (...args: unknown[]) => loadChatProductContext(...args as []),
+}))
 
 vi.mock('@/lib/prisma', () => ({
   prisma: {},
@@ -96,7 +108,7 @@ vi.mock('@/lib/data', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/data')>()
   return {
     ...actual,
-    getAllProductsAsync: async () => CATALOG,
+    getAllProductsAsync: () => getAllProductsAsync(),
   }
 })
 
@@ -115,7 +127,8 @@ async function postChat(
   message: string,
   locale: string,
   messages: ChatTurn[] = [],
-  priorProductIds: string[] = []
+  priorProductIds: string[] = [],
+  productSlug?: string
 ): Promise<{
   status: number
   text: string
@@ -134,6 +147,7 @@ async function postChat(
         locale,
         messages,
         ...(priorProductIds.length > 0 ? { priorProductIds } : {}),
+        ...(productSlug ? { productSlug } : {}),
       }),
     })
   )
@@ -400,5 +414,143 @@ describe('chat ajándékajánlás AI válasszal', () => {
     expect(reply.text).toContain('Szívesen segítek ajándékot választani')
     expect(reply.text).not.toBe(hu.ai.missingProduct)
     expectRealCatalogCards(reply.products)
+  })
+})
+
+describe('chat conversation never revives or injects product suggestions', () => {
+  const prior: ChatTurn[] = [
+    { role: 'user', text: 'lámpát keresek' },
+    { role: 'assistant', text: 'Egy asztali lámpát találtam.' },
+  ]
+  const cases = [
+    ['hu', 'Csak beszélgetni akarok veled.'],
+    ['hu', 'Szeretnék beszélni a termékekről.'],
+    ['hu', 'Ne ajánlj terméket!'],
+    ['hu', 'Ezt szeretném megbeszélni veled.'],
+    ['hu', 'Mit ajánlasz vacsorára?'],
+    ['hu', 'Ma van a születésnapom.'],
+    ['hu', 'Mennyibe kerül a buszjegy?'],
+    ['hu', 'Helyette beszéljünk a fociról.'],
+    ['hu', 'Köszönöm!'],
+    ['en', 'I just want to chat about gifts.'],
+    ['en', 'Do not recommend products.'],
+    ['de', 'Ich möchte mich über Produkte unterhalten.'],
+    ['ro', 'Nu vreau produse, doar să vorbim.'],
+  ] as const
+
+  beforeEach(() => {
+    vi.stubEnv('OPENAI_API_KEY', '')
+    getAllProductsAsync.mockClear()
+    runGulumenAssistantChat.mockReset()
+    loadChatProductContext.mockClear()
+  })
+  afterEach(() => vi.unstubAllEnvs())
+
+  it.each(cases)('no cards, catalog query or missing-product fallback (%s: %s)', async (locale, message) => {
+    const reply = await postChat(message, locale, prior, ['p-lamp'], 'asztali-lampa')
+    expect(reply.status).toBe(200)
+    expect(reply.productIds ?? []).toEqual([])
+    expect(reply.products ?? []).toEqual([])
+    expect(reply.matchKind).toBe('none')
+    expect(reply.missingExactMatch).toBe(false)
+    expect(reply.text).not.toMatch(/kínálatunkból|current range|aktuellen Sortiment|oferta noastră|néhány ötlet|few ideas/i)
+    expect(getAllProductsAsync).not.toHaveBeenCalled()
+  })
+
+  it('no old recommendation after the customer changed topics', async () => {
+    const reply = await postChat('Mennyibe kerül?', 'hu', [
+      ...prior,
+      { role: 'user', text: 'Beszéljünk a buszjegyekről.' },
+      { role: 'assistant', text: 'Rendben, beszéljünk a buszjegyekről.' },
+    ], ['p-lamp'])
+    expect(reply.productIds ?? []).toEqual([])
+    expect(getAllProductsAsync).not.toHaveBeenCalled()
+  })
+
+  it('generic recommendation wording after a non-shopping topic does not trigger products', async () => {
+    const reply = await postChat('Mit ajánlasz?', 'hu', [
+      { role: 'user', text: 'Beszéljünk a vacsora ötletekről.' },
+      { role: 'assistant', text: 'Mit szeretnél készíteni?' },
+    ], ['p-lamp'])
+    expect(reply.productIds).toBeUndefined()
+    expect(reply.matchKind).toBe('none')
+    expect(getAllProductsAsync).not.toHaveBeenCalled()
+  })
+
+  it('an explicit current request still finds verified catalog items after a neutral turn', async () => {
+    const reply = await postChat('lámpát keresek', 'hu', [
+      { role: 'user', text: 'Beszéljünk a fociról.' },
+      { role: 'assistant', text: 'Rendben.' },
+    ])
+    expect(reply.productIds).toEqual(['p-lamp'])
+    expect(getAllProductsAsync).toHaveBeenCalled()
+  })
+
+  it.each([
+    ['hu', 'Ajánlj termékeket'],
+    ['hu', 'Mutass termékeket'],
+    ['en', 'Show me products'],
+  ] as const)('explicit product browse overrides previous neutral conversation (%s: %s)', async (locale, message) => {
+    const reply = await postChat(message, locale, [
+      { role: 'user', text: 'Beszéljünk a fociról.' },
+      { role: 'assistant', text: 'Rendben.' },
+    ])
+    expectRealCatalogCards(reply.products, locale)
+    expect(getAllProductsAsync).toHaveBeenCalled()
+  })
+
+  it('a current factual follow-up can refer to a verified previous item', async () => {
+    const reply = await postChat('Mennyibe kerül?', 'hu', prior, ['p-lamp'])
+    expect(reply.productIds).toEqual(['p-lamp'])
+    expect(reply.matchKind).toBe('keyword')
+  })
+
+  it.each([
+    ['hu', 'Szeretnék beszélgetni veled.', 'Persze, miről szeretnél beszélgetni?'],
+    ['en', 'I just want to chat about gifts.', 'Of course, what is on your mind?'],
+    ['de', 'Ich möchte mich über Produkte unterhalten.', 'Gern, was interessiert dich?'],
+    ['ro', 'Nu vreau produse, doar să vorbim.', 'Sigur, despre ce vrei să vorbim?'],
+  ] as const)('AI receives a strict conversational policy in %s', async (locale, message, answer) => {
+    vi.stubEnv('OPENAI_API_KEY', 'test-openai-key')
+    runGulumenAssistantChat.mockResolvedValue({ ok: true, model: 'gpt-test', text: answer })
+    const reply = await postChat(message, locale, prior, ['p-lamp'], 'asztali-lampa')
+    expect(reply.status).toBe(200)
+    expect(reply.text).toBe(answer)
+    expect(reply.productIds).toBeUndefined()
+    expect(loadChatProductContext).not.toHaveBeenCalled()
+    const input = runGulumenAssistantChat.mock.calls[0][0]
+    expect(input.includeCatalogKnowledge).toBe(false)
+    const blocks: string = input.extraSystemBlocks.join('\n')
+    expect(blocks).toContain('CONVERSATION / NO PRODUCT RECOMMENDATIONS')
+    expect(blocks).toContain('Do not recommend, promote, list, sell or offer products')
+    expect(blocks).not.toContain('[AJÁNLOTT TERMÉKEK')
+    expect(blocks).not.toContain('[NINCS PONTOS TERMÉKTALÁLAT')
+    expect(blocks).not.toContain('[AKTUÁLIS TERMÉK ÉLES ADATAI]')
+  })
+
+  it.each(['Mennyibe kerül?', 'Mennyibe kerül ez a termék?', 'Mekkora a termék?', 'Ne ajánlj semmit, mennyibe kerül?'])('product page facts are available without recommending other items: %s', async (question) => {
+    vi.stubEnv('OPENAI_API_KEY', 'test-openai-key')
+    runGulumenAssistantChat.mockResolvedValue({ ok: true, model: 'gpt-test', text: '8 990 Ft.' })
+    const reply = await postChat(question, 'hu', prior, ['p-frame'], 'asztali-lampa')
+    expect(reply.text).toBe('8 990 Ft.')
+    expect(reply.productIds).toBeUndefined()
+    expect(loadChatProductContext).toHaveBeenCalledWith({ productId: null, productSlug: 'asztali-lampa' })
+    const input = runGulumenAssistantChat.mock.calls[0][0]
+    expect(input.includeCatalogKnowledge).toBe(false)
+    const blocks: string = input.extraSystemBlocks.join('\n')
+    expect(blocks).toContain('[AKTUÁLIS TERMÉK ÉLES ADATAI]')
+    expect(blocks).toContain('CONVERSATION / NO PRODUCT RECOMMENDATIONS')
+    expect(blocks).toContain('without recommending other items')
+  })
+
+  it('the AI gets verified hits only for explicit shopping and can use product knowledge', async () => {
+    vi.stubEnv('OPENAI_API_KEY', 'test-openai-key')
+    runGulumenAssistantChat.mockResolvedValue({ ok: true, model: 'gpt-test', text: 'Egy asztali lámpát találtam.' })
+    const reply = await postChat('lámpát keresek', 'hu')
+    expect(reply.productIds).toEqual(['p-lamp'])
+    const input = runGulumenAssistantChat.mock.calls[0][0]
+    expect(input.includeCatalogKnowledge).toBe(true)
+    expect(input.extraSystemBlocks.join('\n')).toContain('EXPLICIT SHOPPING REQUEST')
+    expect(input.extraSystemBlocks.join('\n')).toContain('[AJÁNLOTT TERMÉKEK')
   })
 })
