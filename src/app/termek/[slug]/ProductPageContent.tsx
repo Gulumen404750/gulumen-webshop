@@ -372,12 +372,31 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
               />}
               {hasNavigation && ([-1, 1] as const).map((direction) => (
                 <button key={direction} type="button" onClick={() => changeGallery(direction)}
-                  className={`absolute ${direction < 0 ? 'left-2' : 'right-2'} top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/55 text-white p-2 hover:bg-black/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white`}
+                  data-testid={direction < 0 ? 'product-gallery-prev' : 'product-gallery-next'}
+                  className={`hidden sm:flex absolute ${direction < 0 ? 'left-2' : 'right-2'} top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/55 text-white p-2 hover:bg-black/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white`}
                   aria-label={t(direction < 0 ? 'product.prevImage' : 'product.nextImage')}
                 >{direction < 0 ? <ChevronLeft size={22} /> : <ChevronRight size={22} />}</button>
               ))}
               {showSoldOverlay && <SoldImpactOverlay className="rounded-xl" label={t('status.expired')} />}
             </div>
+            {hasNavigation && (
+              <div className="flex sm:hidden flex-wrap items-center justify-center" data-testid="product-gallery-mobile-pager">
+                {hasUsableModel && (
+                  <button type="button" aria-label={t('product.view3D')} aria-pressed={showSpinHero}
+                    data-testid="product-gallery-mobile-model" onClick={() => setGalleryMode('model')}
+                    className="w-9 h-9 flex items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                    <span aria-hidden className={`w-2.5 h-2.5 rounded-full ${showSpinHero ? 'bg-accent' : 'border border-muted bg-transparent'}`} />
+                  </button>
+                )}
+                {images.map((_, i) => (
+                  <button key={i} type="button" aria-label={`${productName} ${i + 1}`} aria-pressed={!showSpinHero && photoIndex === i}
+                    data-testid={`product-gallery-mobile-photo-${i}`} onClick={() => selectPhoto(i)}
+                    className="w-9 h-9 flex items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                    <span aria-hidden className={`w-2.5 h-2.5 rounded-full ${!showSpinHero && photoIndex === i ? 'bg-accent' : 'border border-muted bg-transparent'}`} />
+                  </button>
+                ))}
+              </div>
+            )}
             {showSpinHero && <p className="text-center text-sm text-muted">{t('product.view360Hint')}</p>}
             {modelFailed && <p role="status" className="text-center text-sm text-muted">{t('product.modelLoadError')} {t('product.modelPhotoFallback')}</p>}
             {showColorPicker && (
