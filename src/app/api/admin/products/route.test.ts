@@ -134,4 +134,40 @@ describe('POST /api/admin/products image ingest', () => {
     const body = await res.json()
     expect(body.error).toMatch(/nem tölthető le/i)
   })
+
+  const validProduct = { name: 'Test product', category: 'hatizsak', priceHuf: 12000, priceEur: 30 }
+  const nullableFields = {
+    discountPriceHuf: null, discountPriceEur: null, stock: null,
+    dealStartAt: null, dealEndAt: null, previewFrom: null, maxOrders: null,
+  }
+  async function createProduct(fields: Record<string, unknown> = {}) {
+    const { POST } = await import('@/app/api/admin/products/route')
+    return POST(new Request('http://localhost/api/admin/products', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...validProduct, ...fields }),
+    }))
+  }
+  it('accepts explicit nulls from the new-product form and stores the existing defaults', async () => {
+    const res = await createProduct(nullableFields)
+    expect(res.status).toBe(200)
+    expect(create).toHaveBeenCalledWith({ data: expect.objectContaining({ ...nullableFields, stock: -1 }) })
+  })
+  it('preserves the defaults when optional fields are omitted', async () => {
+    expect((await createProduct()).status).toBe(200)
+    expect(create).toHaveBeenCalledWith({ data: expect.objectContaining({ ...nullableFields, stock: -1 }) })
+  })
+  it('preserves explicit zero stock, discount values and valid deal dates', async () => {
+    const date = '2027-01-01T10:00:00.000Z'
+    expect((await createProduct({ stock: 0, maxOrders: 0, discountPriceHuf: 10000, discountPriceEur: 25,
+      dealStartAt: date, dealEndAt: date, previewFrom: date })).status).toBe(200)
+    expect(create).toHaveBeenCalledWith({ data: expect.objectContaining({ stock: 0, maxOrders: 0,
+      discountPriceHuf: 10000, discountPriceEur: 25, dealStartAt: new Date(date),
+      dealEndAt: new Date(date), previewFrom: new Date(date) }) })
+  })
+  it.each([{ stock: -2 }, { stock: 1.5 }, { discountPriceHuf: -1 }, { discountPriceEur: '25' },
+    { maxOrders: -1 }, { dealStartAt: 'invalid' }, { dealEndAt: 'invalid' }, { previewFrom: 'invalid' },
+    { priceHuf: null }, { priceEur: null }])('rejects invalid input %j without creating a product', async (fields) => {
+    expect((await createProduct(fields)).status).toBe(400)
+    expect(create).not.toHaveBeenCalled()
+  })
 })
