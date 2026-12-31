@@ -42,7 +42,8 @@ test('photos first, 3D last; camera and photo index survive view and color switc
   await expect(readyViewer).toBeAttached({ timeout: 60_000 })
   await hero.click()
   await expect(readyViewer).toBeVisible()
-  await expect(model).toHaveAttribute('auto-rotate', '')
+  // Legacy fixture has no verified first-photo registration; manual controls remain.
+  await expect(model).not.toHaveAttribute('auto-rotate', '')
   await model.evaluate((el) => { el.dataset.identity = 'unchanged'; el.setAttribute('camera-orbit', '10deg 50deg 1m') })
   await page.getByTestId('product-gallery-photo-0').click()
   await expect(hero).toHaveAttribute('aria-pressed', 'false')

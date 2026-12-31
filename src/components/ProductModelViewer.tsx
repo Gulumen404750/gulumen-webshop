@@ -5,7 +5,7 @@ import { Expand, Minus, Plus, RotateCcw, X } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { applyCspNonceToScript } from '@/lib/csp-nonce-browser'
 import { PRODUCT_SPIN_CAMERA_ORBIT } from '@/lib/product-turntable'
-import { arDimensionsMatch, type MeterDimensions, type VerifiedArModel } from '@/lib/product-3d-preview'
+import { arDimensionsMatch, type MeterDimensions, type VerifiedArModel, type VerifiedProductCamera } from '@/lib/product-3d-preview'
 import {
   MODEL_VIEWER_FILAMENT_SWATCHES,
   applyMaterialColorToAll,
@@ -69,6 +69,13 @@ function setModelColor(viewer: ModelViewerElement, hex: string | undefined, orig
   return applyMaterialColorToAll(materials, hex)
 }
 
+/** Use numeric captured camera values; no guessed generic orbit for verified auto-rotation. */
+function applyInitialCamera(viewer: ModelViewerElement, camera?: VerifiedProductCamera) {
+  viewer.setAttribute('camera-orbit', camera ? `${camera.thetaDeg}deg ${camera.phiDeg}deg ${camera.radiusMeters}m` : PRODUCT_SPIN_CAMERA_ORBIT)
+  viewer.setAttribute('camera-target', camera ? camera.targetMeters.map((v) => `${v}m`).join(' ') : 'auto auto auto')
+  viewer.setAttribute('field-of-view', camera ? `${camera.fieldOfViewDeg}deg` : DEFAULT_FOV)
+}
+
 type Props = {
   src: string
   alt: string
@@ -82,10 +89,11 @@ type Props = {
   onRotationPauseToggle?: () => void
   onModelError?: () => void
   verifiedAr?: VerifiedArModel
+  verifiedCamera?: VerifiedProductCamera
   onArActionChange?: (action: (() => void) | null) => void
 }
 
-export function ProductModelViewer({ src, alt, className = '', mode = 'page', active = true, selectedColorHex, showFilamentColorSelector = true, enableFullscreen = false, rotationPaused = false, onRotationPauseToggle, onModelError, verifiedAr, onArActionChange }: Props) {
+export function ProductModelViewer({ src, alt, className = '', mode = 'page', active = true, selectedColorHex, showFilamentColorSelector = true, enableFullscreen = false, rotationPaused = false, onRotationPauseToggle, onModelError, verifiedAr, verifiedCamera, onArActionChange }: Props) {
   const { t } = useLocale()
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<ModelViewerElement | null>(null)
@@ -125,6 +133,7 @@ export function ProductModelViewer({ src, alt, className = '', mode = 'page', ac
     let el: ModelViewerElement | undefined
     let arPoll: number | undefined
     let failTimer: number | undefined
+    let frame: number | undefined
     setStatus('loading')
     setArFailed(false)
     arRef.current?.(null)
@@ -133,6 +142,7 @@ export function ProductModelViewer({ src, alt, className = '', mode = 'page', ac
       failed = true
       clearTimeout(failTimer)
       clearTimeout(arPoll)
+      if (frame !== undefined) cancelAnimationFrame(frame)
       el?.removeAttribute('auto-rotate')
       el?.removeAttribute('src')
       el?.remove()
@@ -167,8 +177,12 @@ export function ProductModelViewer({ src, alt, className = '', mode = 'page', ac
       clearTimeout(failTimer)
       originals.current = captureOriginalBaseColors(el.model?.materials)
       if (!setModelColor(el, colorRef.current, originals.current)) { fail(); return }
-      setStatus('ready')
-      void verifyAR()
+      // Commit the verified first camera before revealing the canvas.
+      el.resetTurntableRotation?.(); el.jumpCameraToGoal?.()
+      frame = requestAnimationFrame(() => {
+        if (cancelled || failed) return
+        setStatus('ready'); void verifyAR()
+      })
     }
     const onArStatus = (event: Event) => { if ((event as CustomEvent<{ status?: string }>).detail?.status === 'failed') setArFailed(true) }
     void ensureModelViewer().then(() => {
@@ -178,13 +192,12 @@ export function ProductModelViewer({ src, alt, className = '', mode = 'page', ac
       if (mode === 'card' && ctor && typeof ctor.modelCacheSize === 'number') ctor.modelCacheSize = 0
       el = document.createElement('model-viewer') as ModelViewerElement
       el.setAttribute('alt', alt)
-      el.setAttribute('camera-orbit', PRODUCT_SPIN_CAMERA_ORBIT)
-      el.setAttribute('field-of-view', DEFAULT_FOV)
+      applyInitialCamera(el, verifiedCamera)
       el.setAttribute('min-field-of-view', '15deg')
       el.setAttribute('max-field-of-view', '70deg')
       el.setAttribute('interaction-prompt', 'none')
       el.setAttribute('touch-action', 'pan-y')
-      el.setAttribute('auto-rotate-delay', '0')
+      el.setAttribute('auto-rotate-delay', '900')
       el.setAttribute('rotation-per-second', '20deg')
       el.setAttribute('shadow-intensity', '0.45')
       el.setAttribute('shadow-softness', '0.85')
@@ -217,6 +230,7 @@ export function ProductModelViewer({ src, alt, className = '', mode = 'page', ac
     return () => {
       cancelled = true
       clearTimeout(failTimer); clearTimeout(arPoll)
+      if (frame !== undefined) cancelAnimationFrame(frame)
       arRef.current?.(null)
       if (el) {
         el.removeAttribute('auto-rotate')
@@ -228,7 +242,7 @@ export function ProductModelViewer({ src, alt, className = '', mode = 'page', ac
       }
       viewerRef.current = null
     }
-  }, [src, mode, alt])
+  }, [src, mode, alt, verifiedCamera])
 
   useEffect(() => {
     if (status !== 'ready' || !viewerRef.current) return
@@ -241,9 +255,9 @@ export function ProductModelViewer({ src, alt, className = '', mode = 'page', ac
   useEffect(() => {
     const el = viewerRef.current
     if (!el) return
-    if (status === 'ready' && active && motionAllowed && !rotationPaused) el.setAttribute('auto-rotate', '')
+    if (verifiedCamera && status === 'ready' && active && motionAllowed && !rotationPaused) el.setAttribute('auto-rotate', '')
     else el.removeAttribute('auto-rotate')
-  }, [status, active, motionAllowed, rotationPaused])
+  }, [status, active, motionAllowed, rotationPaused, verifiedCamera])
 
   useEffect(() => {
     if (!fullscreen) return
@@ -263,11 +277,9 @@ export function ProductModelViewer({ src, alt, className = '', mode = 'page', ac
   const reset = useCallback(() => {
     const el = viewerRef.current
     if (!el) return
-    el.setAttribute('camera-orbit', PRODUCT_SPIN_CAMERA_ORBIT)
-    el.setAttribute('camera-target', 'auto auto auto')
-    el.setAttribute('field-of-view', DEFAULT_FOV)
+    applyInitialCamera(el, verifiedCamera)
     el.resetTurntableRotation?.(); el.jumpCameraToGoal?.()
-  }, [])
+  }, [verifiedCamera])
 
   const ready = status === 'ready'
   const controlClass = 'rounded-full bg-black/65 p-2 text-white hover:bg-black/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white'
@@ -277,13 +289,13 @@ export function ProductModelViewer({ src, alt, className = '', mode = 'page', ac
       data-model-mode={mode}
       data-model-state={status}
       aria-hidden={mode === 'card' || !active}
-      className={`${fullscreen ? 'fixed inset-0 z-[500] bg-[var(--card-bg)]' : className} ${!active ? 'invisible pointer-events-none' : ''} ${mode === 'card' ? 'pointer-events-none' : ''} ${ready && active ? (mode === 'card' ? 'bg-[var(--border)]' : 'bg-[var(--card-bg)]') : 'bg-transparent'}`}
+      className={`${fullscreen ? 'fixed inset-0 z-[500] bg-[var(--card-bg)]' : className} ${!active ? 'invisible pointer-events-none' : ''} ${mode === 'card' ? `pointer-events-none motion-safe:transition-opacity motion-safe:duration-300 ${ready ? 'opacity-100' : 'opacity-0'}` : ''} ${ready && active ? (mode === 'card' ? 'bg-[var(--border)]' : 'bg-[var(--card-bg)]') : 'bg-transparent'}`}
     >
-      <div ref={containerRef} className={`absolute inset-0 w-full h-full ${ready ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} />
+      <div ref={containerRef} className={`absolute ${verifiedCamera ? 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 aspect-square w-full max-h-full' : 'inset-0 w-full h-full'} ${ready ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} />
       {mode === 'page' && active && status === 'loading' && <span role="status" className="absolute bottom-3 left-3 right-3 z-10 rounded bg-[var(--card-bg)]/90 p-2 text-center text-xs">{t('product.loadingModel')}</span>}
       {ready && active && mode === 'page' && (
         <div className="absolute bottom-3 right-3 z-10 flex flex-wrap items-center justify-end gap-1.5">
-          {!reducedMotion && onRotationPauseToggle && <button type="button" className={`${controlClass} px-3 text-xs`} onClick={onRotationPauseToggle}>{rotationPaused ? t('product.spinResume') : t('product.spinPause')}</button>}
+          {verifiedCamera && !reducedMotion && onRotationPauseToggle && <button type="button" className={`${controlClass} px-3 text-xs`} onClick={onRotationPauseToggle}>{rotationPaused ? t('product.spinResume') : t('product.spinPause')}</button>}
           <button type="button" className={controlClass} aria-label={t('product.zoomIn')} onClick={() => zoom(-1)}><Plus size={18} /></button>
           <button type="button" className={controlClass} aria-label={t('product.zoomOut')} onClick={() => zoom(1)}><Minus size={18} /></button>
           <button type="button" className={controlClass} aria-label={t('product.zoomReset')} onClick={reset}><RotateCcw size={18} /></button>

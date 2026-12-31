@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { approvedProductModelUrl, arDimensionsMatch, productCardPreviewColor, verifiedArModelForProduct, type VerifiedArModel } from './product-3d-preview'
+import { approvedProductModelUrl, arDimensionsMatch, productCardPreviewColor, verifiedArModelForProduct, type VerifiedArModel, verifiedProductCamera, VERIFIED_PRODUCT_CAMERAS } from './product-3d-preview'
 
 const white = { id: 'white', name: 'White', hex: '#FFFFFF', images: ['/white1.png'], isBase: true }
 const red = { id: 'red', name: 'Red', hex: '#F72323', images: ['/red1.png'] }
@@ -32,5 +32,31 @@ describe('verified AR scale gate', () => {
     expect(arDimensionsMatch({x:0,y:.1,z:.2}, model.dimensionsMeters)).toBe(false)
     expect(arDimensionsMatch({x:.1,y:.1,z:.25}, model.dimensionsMeters)).toBe(false)
     expect(arDimensionsMatch(undefined, model.dimensionsMeters)).toBe(false)
+  })
+})
+
+
+describe('exact first-photo camera registration', () => {
+  const profile = VERIFIED_PRODUCT_CAMERAS[0]
+  const product = { sku: profile.sku, modelUrl: profile.modelUrl }
+  it('only enables verified color-photo and model tuples; new colors share the same camera', () => {
+    for (const poster of profile.posterColors) {
+      expect(verifiedProductCamera(product, poster.url, poster.hex.toUpperCase())).toBe(profile)
+    }
+    expect(profile.thetaDeg).toBe(150)
+    expect(profile.phiDeg).toBe(44)
+    expect(profile.radiusMeters).toBeCloseTo(0.507402811889, 10)
+    expect(profile.fieldOfViewDeg).toBeCloseTo(28.841546255022, 10)
+  })
+  it('fails closed for stale photo, changed model, wrong color, missing verification, or invalid camera', () => {
+    const poster = profile.posterColors[0]
+    expect(verifiedProductCamera(product, poster.url+'?v=2', poster.hex)).toBeUndefined()
+    expect(verifiedProductCamera({...product, modelUrl: profile.modelUrl+'?v=2'}, poster.url, poster.hex)).toBeUndefined()
+    expect(verifiedProductCamera({...product, sku:'GUL-FAKE'}, poster.url, poster.hex)).toBeUndefined()
+    expect(verifiedProductCamera(product, poster.url, '#ffffff')).toBeUndefined()
+    expect(verifiedProductCamera(product, undefined, poster.hex)).toBeUndefined()
+    expect(verifiedProductCamera(product, poster.url, poster.hex, [])).toBeUndefined()
+    expect(verifiedProductCamera(product, poster.url, poster.hex, [{...profile, radiusMeters:NaN}])).toBeUndefined()
+    expect(verifiedProductCamera(product, poster.url, poster.hex, [{...profile, targetMeters:[0,Infinity,0]}])).toBeUndefined()
   })
 })

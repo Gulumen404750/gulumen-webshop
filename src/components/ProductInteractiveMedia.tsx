@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import type { Product } from '@/lib/data'
-import { approvedProductModelUrl, verifiedArModelForProduct } from '@/lib/product-3d-preview'
+import { approvedProductModelUrl, verifiedArModelForProduct, verifiedProductCamera } from '@/lib/product-3d-preview'
 
 const ProductModelViewer = dynamic(
   () => import('@/components/ProductModelViewer').then((m) => m.ProductModelViewer),
@@ -17,15 +17,17 @@ type Props = {
   paused?: boolean
   onPauseToggle?: () => void
   selectedColorHex?: string
+  posterUrl?: string
   onModelError?: () => void
   onArActionChange?: (action: (() => void) | null) => void
   className?: string
 }
 
 /** The caller always keeps its selected-color still beneath this optional 3D layer. */
-export function ProductInteractiveMedia({ product, productName, mode, active = true, paused = false, onPauseToggle, selectedColorHex, onModelError, onArActionChange, className = '' }: Props) {
+export function ProductInteractiveMedia({ product, productName, mode, active = true, paused = false, onPauseToggle, selectedColorHex, posterUrl, onModelError, onArActionChange, className = '' }: Props) {
   const url = approvedProductModelUrl(product.modelUrl)
-  if (!url) return null
+  const camera = verifiedProductCamera(product, posterUrl, selectedColorHex)
+  if (!url || (mode === 'card' && !camera)) return null
   return (
     <ProductModelViewer
       src={url}
@@ -34,6 +36,7 @@ export function ProductInteractiveMedia({ product, productName, mode, active = t
       mode={mode}
       active={active}
       selectedColorHex={selectedColorHex}
+      verifiedCamera={camera}
       showFilamentColorSelector={false}
       enableFullscreen={mode === 'page'}
       rotationPaused={paused}

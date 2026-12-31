@@ -366,7 +366,7 @@ export function ProductPageContent({ product, slug, serverNow, similarProducts }
                 product={product} productName={productName}
                 mode="page" active={showSpinHero}
                 paused={spinPaused} onPauseToggle={() => setSpinPaused((p) => !p)}
-                selectedColorHex={effectiveColor?.hex}
+                selectedColorHex={effectiveColor?.hex} posterUrl={images[0]}
                 onModelError={onModelError} onArActionChange={onArActionChange}
                 className="absolute inset-0 z-[3] w-full h-full"
               />}

@@ -21,7 +21,7 @@ import { useWishlist } from '@/context/WishlistContext'
 import { Lock } from 'lucide-react'
 import { buildProductImageAlt } from '@/lib/product-image-alt'
 import { ProductInteractiveMedia } from '@/components/ProductInteractiveMedia'
-import { approvedProductModelUrl, productCardPreviewColor } from '@/lib/product-3d-preview'
+import { verifiedProductCamera, productCardPreviewColor } from '@/lib/product-3d-preview'
 import { useProductCard3DHover } from '@/hooks/useProductCard3DHover'
 
 /** Elérhető készlet: stock = product.stock (getDisplayStock); sourcing_deal = maxOrders - ordersCount (0 ha nem vehető). serverNow = hydration egyezés listán. */
@@ -169,9 +169,10 @@ export function ProductCard({
   const salePercent = saleActive ? getSaleDiscountPercent(product) : null
   const previewColor = productCardPreviewColor(product)
   const colorPhoto = previewColor?.images[0]
-  const imageSrc = cdnCardUrl(colorPhoto || product.image || getGalleryImagesForColor(product)[0] || '')
+  const rawPoster = colorPhoto || product.image || getGalleryImagesForColor(product)[0] || ''
+  const imageSrc = cdnCardUrl(rawPoster)
   const cardHref = `/termek/${product.slug}${colorPhoto && previewColor ? `?color=${encodeURIComponent(previewColor.hex)}` : ''}`
-  const preview = useProductCard3DHover(Boolean(approvedProductModelUrl(product.modelUrl)) && !showSoldImpact && wishlistAvailability !== 'unavailable')
+  const preview = useProductCard3DHover(Boolean(verifiedProductCamera(product, rawPoster, previewColor?.hex)) && !showSoldImpact && wishlistAvailability !== 'unavailable')
   const displayName = getProductName(product, locale)
   const cardAlt = buildProductImageAlt(displayName, { context: 'card' })
   const likesGlow = likesCount > 25 ? 'product-likes-glow-strong' : likesCount > 10 ? 'product-likes-glow' : ''
@@ -201,7 +202,7 @@ export function ProductCard({
               priority={priority}
               optimize
             />
-            {preview.active && <ProductInteractiveMedia product={product} productName={displayName} mode="card" selectedColorHex={previewColor?.hex} className="absolute inset-0 z-[1] w-full h-full" />}
+            {preview.active && <ProductInteractiveMedia product={product} productName={displayName} mode="card" posterUrl={rawPoster} selectedColorHex={previewColor?.hex} className="absolute inset-0 z-[1] w-full h-full" />}
           </div>
           <div className="absolute top-3 right-3 z-10 flex items-center gap-1">
             <button
