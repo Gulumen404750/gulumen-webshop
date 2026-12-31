@@ -12,6 +12,7 @@ describe('ProductGlbSpin wiring', () => {
     expect(card).toContain('cdnCardUrl')
     expect(card).toContain('{preview.active && <ProductInteractiveMedia')
     expect(card).toContain('onPointerLeave={preview.stop}')
+    expect(card).toContain('verifiedProductCamera(product, rawPoster, previewColor?.hex)')
     expect(page).toContain('approvedProductModelUrl(product.modelUrl)')
     expect(card).not.toContain('ProductSpinVideo')
     expect(page).toContain('ProductInteractiveMedia')
