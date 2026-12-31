@@ -71,6 +71,14 @@ function setModelColor(viewer: ModelViewerElement, hex: string | undefined, orig
 
 /** Use numeric captured camera values; no guessed generic orbit for verified auto-rotation. */
 function applyInitialCamera(viewer: ModelViewerElement, camera?: VerifiedProductCamera) {
+  // model-viewer defaults clamp the native Studio distance to its own bounding-sphere fit.
+  // Allow safe zoom on both sides of the captured distance; retain normal defaults for legacy models.
+  if (camera) {
+    viewer.setAttribute('min-camera-orbit', `auto auto ${camera.radiusMeters * 0.5}m`)
+    viewer.setAttribute('max-camera-orbit', `auto auto ${camera.radiusMeters * 2}m`)
+  } else {
+    viewer.removeAttribute('min-camera-orbit'); viewer.removeAttribute('max-camera-orbit')
+  }
   viewer.setAttribute('camera-orbit', camera ? `${camera.thetaDeg}deg ${camera.phiDeg}deg ${camera.radiusMeters}m` : PRODUCT_SPIN_CAMERA_ORBIT)
   viewer.setAttribute('camera-target', camera ? camera.targetMeters.map((v) => `${v}m`).join(' ') : 'auto auto auto')
   viewer.setAttribute('field-of-view', camera ? `${camera.fieldOfViewDeg}deg` : DEFAULT_FOV)
@@ -291,7 +299,7 @@ export function ProductModelViewer({ src, alt, className = '', mode = 'page', ac
       aria-hidden={mode === 'card' || !active}
       className={`${fullscreen ? 'fixed inset-0 z-[500] bg-[var(--card-bg)]' : className} ${!active ? 'invisible pointer-events-none' : ''} ${mode === 'card' ? `pointer-events-none motion-safe:transition-opacity motion-safe:duration-300 ${ready ? 'opacity-100' : 'opacity-0'}` : ''} ${ready && active ? (mode === 'card' ? 'bg-[var(--border)]' : 'bg-[var(--card-bg)]') : 'bg-transparent'}`}
     >
-      <div ref={containerRef} className={`absolute ${verifiedCamera ? 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 aspect-square w-full max-h-full' : 'inset-0 w-full h-full'} ${ready ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} />
+      <div ref={containerRef} className={`absolute ${verifiedCamera ? 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 aspect-square w-full max-w-[100vh] max-h-full' : 'inset-0 w-full h-full'} ${ready ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} />
       {mode === 'page' && active && status === 'loading' && <span role="status" className="absolute bottom-3 left-3 right-3 z-10 rounded bg-[var(--card-bg)]/90 p-2 text-center text-xs">{t('product.loadingModel')}</span>}
       {ready && active && mode === 'page' && (
         <div className="absolute bottom-3 right-3 z-10 flex flex-wrap items-center justify-end gap-1.5">

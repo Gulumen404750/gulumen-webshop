@@ -21,6 +21,8 @@ describe('ProductModelViewer wiring', () => {
     expect(src).toContain("el.setAttribute('auto-rotate-delay', '900')")
     expect(src).toContain("if (verifiedCamera && status === 'ready'")
     expect(src).toContain('motion-safe:transition-opacity')
+    expect(src).toContain("viewer.setAttribute('max-camera-orbit'")
+    expect(src).toContain('camera.radiusMeters * 2')
   })
 
   it('keeps selectedColorHex compatibility from parent', () => {
