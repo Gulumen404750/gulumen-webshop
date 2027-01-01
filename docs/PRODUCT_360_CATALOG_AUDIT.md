@@ -1,7 +1,7 @@
 # 360° katalógus audit
 
 Forrás: https://www.gulumen.com/api/products
-Generálva: 2026-12-06T16:23:37.480Z
+Generálva: 2026-12-06T17:20:37.254Z
 
 ## Használható 360° / GLB (5)
 
