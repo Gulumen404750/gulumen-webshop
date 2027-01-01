@@ -70,6 +70,54 @@ describe.runIf(run)('auction-service integration', () => {
     expect(ending.notified).toBeGreaterThanOrEqual(0)
   })
 
+  it('parallel bids on same listing leave one consistent high price', async () => {
+    const seller = await prisma.user.create({
+      data: { email: `par-${Date.now()}@t`, name: 'S', passwordHash: 'x' },
+    })
+    const b1 = await prisma.user.create({
+      data: { email: `par-b1-${Date.now()}@t`, name: 'B1', passwordHash: 'x' },
+    })
+    const b2 = await prisma.user.create({
+      data: { email: `par-b2-${Date.now()}@t`, name: 'B2', passwordHash: 'x' },
+    })
+    const listing = await createAuctionListing({
+      userId: seller.id,
+      displayName: 'S',
+      title: 'Parallel',
+      description: 'd',
+      startPriceHuf: 1000,
+      durationDays: 2,
+      bidIncrementHuf: 100,
+    })
+
+    await placeAuctionBid({
+      listingId: listing.id,
+      bidderUserId: b1.id,
+      amountHuf: 1000,
+    })
+
+    const [r1, r2] = await Promise.all([
+      placeAuctionBid({ listingId: listing.id, bidderUserId: b1.id, amountHuf: 1300 }),
+      placeAuctionBid({ listingId: listing.id, bidderUserId: b2.id, amountHuf: 1400 }),
+    ])
+
+    const okCount = [r1, r2].filter((r) => r.ok).length
+    expect(okCount).toBeGreaterThanOrEqual(1)
+
+    const updated = await prisma.auctionListing.findUnique({
+      where: { id: listing.id },
+      include: { bids: { orderBy: { amountHuf: 'desc' } } },
+    })
+    expect(updated!.currentPriceHuf).toBeGreaterThanOrEqual(1000)
+    expect(updated!.bids[0]!.amountHuf).toBe(updated!.currentPriceHuf)
+    expect(new Set(updated!.bids.map((b) => b.id)).size).toBe(updated!.bids.length)
+
+    await prisma.auctionBid.deleteMany({ where: { listingId: listing.id } })
+    await prisma.auctionListing.delete({ where: { id: listing.id } })
+    await prisma.sellerProfile.deleteMany({ where: { userId: seller.id } })
+    await prisma.user.deleteMany({ where: { id: { in: [seller.id, b1.id, b2.id] } } })
+  })
+
   it('placeAuctionBid idempotency', async () => {
     const seller = await prisma.user.create({
       data: { email: `idem-${Date.now()}@t`, name: 'S', passwordHash: 'x' },
